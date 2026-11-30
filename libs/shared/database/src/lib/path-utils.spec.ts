@@ -85,7 +85,7 @@ describe('path-utils', () => {
         process.env[IPTVNATOR_DATA_DIR_ENV] = '   ';
 
         expect(getIptvnatorDataRoot()).toBe(
-            join(tempRoot, 'home', '.iptvnator')
+            join(tempRoot, 'home', '.iptvminator')
         );
     });
 
@@ -97,13 +97,25 @@ describe('path-utils', () => {
         expect(existsSync(e2eDataDir)).toBe(true);
     });
 
-    it('falls back to ~/.iptvnator when the env override is blank', () => {
+    it('falls back to ~/.iptvminator when the env override is blank', () => {
         process.env[IPTVNATOR_E2E_DATA_DIR_ENV] = '   ';
 
-        const expectedRoot = join(tempRoot, 'home', '.iptvnator');
+        const expectedRoot = join(tempRoot, 'home', '.iptvminator');
 
         expect(getIptvnatorDataRoot()).toBe(expectedRoot);
         expect(existsSync(expectedRoot)).toBe(true);
+    });
+
+    it('never uses or creates the official IPTVnator ~/.iptvnator folder', () => {
+        const officialRoot = join(tempRoot, 'home', '.iptvnator');
+
+        expect(getIptvnatorDatabasePath()).toBe(
+            join(tempRoot, 'home', '.iptvminator', 'databases', 'iptvnator.db')
+        );
+        expect(getIptvnatorDatabasePath().startsWith(officialRoot)).toBe(
+            false
+        );
+        expect(existsSync(officialRoot)).toBe(false);
     });
 
     it('places the databases directory and database file under the data root', () => {

@@ -1,6 +1,6 @@
 {
-    "appId": "com.fourgray.iptvnator",
-    "productName": "IPTVnator",
+    "appId": "com.iptvminator.app",
+    "productName": "IPTVminator",
     "artifactName": "${name}-${version}-${os}-${arch}.${ext}",
     "fileAssociations": [
         {
@@ -62,8 +62,8 @@
         "**/embedded-mpv-runtime.json"
     ],
     "extraMetadata": {
-        "name": "iptvnator",
-        "productName": "IPTVnator",
+        "name": "iptvminator",
+        "productName": "IPTVminator",
         "desktopName": "iptvnator",
         "main": "electron-backend/main.js"
     },

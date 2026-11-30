@@ -32,7 +32,7 @@ conflict reported by some Linux graphics configurations.
 
 The existing test-profile override redirects SQLite, Electron user data, and
 settings into this separate directory. Reuse it across launches to test
-persistence. Do not point it at `~/.iptvnator` or your usual Electron profile.
+persistence. Do not point it at `~/.iptvminator`, `~/.iptvnator` or your usual Electron profile.
 Do not run two development instances against the same test directory.
 
 Add a source manually, or import a backup into the development instance only.

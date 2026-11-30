@@ -89,7 +89,7 @@ root is resolved in this order:
 1. `IPTVNATOR_E2E_DATA_DIR` (E2E runs only)
 2. `IPTVNATOR_DATA_DIR` (an operator-selected data root for deployments
    with a mounted volume, for example `/data`)
-3. `~/.iptvnator`
+3. `~/.iptvminator` (this fork never uses the official app's `~/.iptvnator`)
 
 Electron selects a separate database when connected to a source server:
 `<data root>/server-profiles/<sha256(instanceId)>/databases/iptvnator.db`.

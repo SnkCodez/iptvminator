@@ -91,6 +91,13 @@ export interface AppUpdateServiceOptions {
     /** Persisted update channel at startup; `setChannel` follows later saves. */
     channel?: AppUpdateChannel;
     /**
+     * Turns off every update check, download, install and release-notes
+     * request, as in unpackaged development runs. iptvminator sets it so a
+     * packaged build never contacts the official repository or offers to
+     * install an official IPTVnator release over itself.
+     */
+    updatesDisabled?: boolean;
+    /**
      * Runs right before `quitAndInstall()`. Lets the unsaved-settings close
      * guard stand down for the updater-driven window close, which on macOS
      * happens before `before-quit` and would otherwise be intercepted as a
@@ -165,7 +172,9 @@ function toReleaseInfo(
 
 export class AppUpdateService {
     private readonly currentVersion: string;
-    private readonly isPackaged: boolean;
+    /** Packaged and not disabled: the only case that may contact a feed. */
+    private readonly canCheck: boolean;
+    private readonly updatesDisabled: boolean;
     private readonly supportedSelfUpdate: boolean;
     private readonly catalogs: AppUpdateReleaseCatalogs;
     private readonly updater: AppUpdaterAdapter | null = null;
@@ -182,10 +191,11 @@ export class AppUpdateService {
             options.app,
             options.appVersion
         );
-        this.isPackaged = options.app.isPackaged;
+        this.updatesDisabled = options.updatesDisabled === true;
+        this.canCheck = options.app.isPackaged && !this.updatesDisabled;
         this.channel = options.channel ?? DEFAULT_APP_UPDATE_CHANNEL;
         this.supportedSelfUpdate = isSelfUpdateSupported(
-            options.app.isPackaged,
+            this.canCheck,
             options.platform ?? process.platform,
             options.processEnv ?? process.env
         );
@@ -198,11 +208,13 @@ export class AppUpdateService {
         );
         this.status = {
             currentVersion: this.currentVersion,
-            manualDownloadUrl: appUpdateReleasesPageUrl(this.channel),
+            manualDownloadUrl: this.manualDownloadUrl(),
             status: getInitialStatus(this.supportedSelfUpdate),
             supportedSelfUpdate: this.supportedSelfUpdate,
             channel: this.channel,
             installedChannel: appVersionChannel(this.currentVersion),
+            // setStatus() spreads the previous status, so this flag stays.
+            ...(this.updatesDisabled ? { disabled: true as const } : {}),
         };
 
         if (this.supportedSelfUpdate) {
@@ -237,7 +249,7 @@ export class AppUpdateService {
             this.status.status ===
                 ELECTRON_BRIDGE_APP_UPDATE_STATUSES.Downloaded;
 
-        if (busy || !this.isPackaged) {
+        if (busy || !this.canCheck) {
             this.setStatus({});
             return;
         }
@@ -265,7 +277,7 @@ export class AppUpdateService {
     }
 
     private async checkSavedChannel(): Promise<void> {
-        if (!this.isPackaged) {
+        if (!this.canCheck) {
             this.setStatus({
                 status: ELECTRON_BRIDGE_APP_UPDATE_STATUSES.Unsupported,
             });
@@ -298,7 +310,7 @@ export class AppUpdateService {
     }
 
     async checkForUpdatesOnStartup(): Promise<ElectronBridgeAppUpdateStatus> {
-        if (!this.isPackaged) {
+        if (!this.canCheck) {
             return this.getStatus();
         }
 
@@ -309,7 +321,19 @@ export class AppUpdateService {
     getReleaseNotes(
         request: ElectronBridgeAppUpdateReleaseNotesRequest = {}
     ): Promise<ElectronBridgeAppUpdateReleaseNotes> {
+        if (this.updatesDisabled) {
+            return Promise.reject(
+                new Error('App updates are disabled in this build.')
+            );
+        }
         return this.catalogs.getReleaseNotes(this.channel, request);
+    }
+
+    /** Empty when updates are disabled, so no UI opens the official page. */
+    private manualDownloadUrl(): string {
+        return this.updatesDisabled
+            ? ''
+            : appUpdateReleasesPageUrl(this.channel);
     }
 
     async downloadUpdate(): Promise<ElectronBridgeAppUpdateStatus> {
@@ -500,7 +524,7 @@ export class AppUpdateService {
             ...this.status,
             ...update,
             currentVersion: this.currentVersion,
-            manualDownloadUrl: appUpdateReleasesPageUrl(this.channel),
+            manualDownloadUrl: this.manualDownloadUrl(),
             supportedSelfUpdate: this.supportedSelfUpdate,
             channel: this.channel,
             installedChannel: this.status.installedChannel,

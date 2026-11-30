@@ -10,6 +10,12 @@ export const IPTVNATOR_E2E_DATA_DIR_ENV = 'IPTVNATOR_E2E_DATA_DIR';
  */
 export const IPTVNATOR_DATA_DIR_ENV = 'IPTVNATOR_DATA_DIR';
 
+/**
+ * Default data folder in the home directory. iptvminator uses its own folder
+ * so it never reads or writes the official IPTVnator's `~/.iptvnator`.
+ */
+export const IPTVMINATOR_HOME_DATA_DIR = '.iptvminator';
+
 function ensureDirectory(dirPath: string): string {
     if (!existsSync(dirPath)) {
         mkdirSync(dirPath, { recursive: true });
@@ -31,7 +37,7 @@ export function getIptvnatorDataRoot(): string {
         return ensureDirectory(dataDir);
     }
 
-    return ensureDirectory(join(homedir(), '.iptvnator'));
+    return ensureDirectory(join(homedir(), IPTVMINATOR_HOME_DATA_DIR));
 }
 
 export function getIptvnatorDatabaseDirectory(): string {

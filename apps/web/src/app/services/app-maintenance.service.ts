@@ -28,6 +28,7 @@ export class AppMaintenanceService {
         ) {
             const status = await window.electron.getAppUpdateStatus();
             if (
+                status.disabled ||
                 status.status === 'downloading' ||
                 status.status === 'downloaded'
             )

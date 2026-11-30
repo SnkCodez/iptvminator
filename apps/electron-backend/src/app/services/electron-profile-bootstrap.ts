@@ -1,14 +1,14 @@
 import { app } from 'electron';
 import { getElectronUserDataPath } from '@iptvnator/shared/database';
-import { selectLegacyProfile } from './legacy-profile';
+import { resolveElectronUserDataPath } from './electron-user-data';
 import { activateSourceServerProfile } from './source-server-config';
 
 activateSourceServerProfile();
 
-const override = getElectronUserDataPath();
-const current = override ?? app.getPath('userData');
-const legacy = selectLegacyProfile(
-    process.env.IPTVNATOR_E2E_DATA_DIR?.trim() || app.getPath('appData'),
-    current
+app.setPath(
+    'userData',
+    resolveElectronUserDataPath(
+        app.getPath('appData'),
+        getElectronUserDataPath()
+    )
 );
-if (legacy || override) app.setPath('userData', legacy ?? current);

@@ -26,10 +26,7 @@ import {
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { dialogSize } from '@iptvnator/ui/dialog/dialog-size';
-import {
-    SERVER_GUIDES,
-    SettingsServerAboutDialogComponent,
-} from './settings-server-about-dialog.component';
+import { SettingsServerAboutDialogComponent } from './settings-server-about-dialog.component';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -80,7 +77,6 @@ import {
 })
 export class SettingsServerSectionComponent {
     private readonly dialog = inject(MatDialog);
-    readonly guides = SERVER_GUIDES;
     readonly sync = inject(SourceSyncService);
     readonly supportsHosting = inject(RuntimeCapabilitiesService)
         .supportsHostedServer;

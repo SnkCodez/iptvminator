@@ -24,21 +24,6 @@
                     ) | translate
                 }}
             </h3>
-            <div class="settings-section__actions">
-                <a
-                    mat-button
-                    [href]="guides.connection"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    data-test-id="source-server-help"
-                    >{{
-                        (supportsHosting
-                            ? 'HOSTED_SERVER.CLIENT_GUIDE'
-                            : 'SOURCE_SYNC.SETUP_GUIDE'
-                        ) | translate
-                    }}</a
-                >
-            </div>
         </div>
         <p class="settings-section__desc">
             {{

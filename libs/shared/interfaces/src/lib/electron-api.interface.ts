@@ -290,8 +290,17 @@ export interface ElectronBridgeAppUpdateStatus {
     progress?: ElectronBridgeAppUpdateProgress;
     error?: string;
     supportedSelfUpdate: boolean;
-    /** Release page for the configured channel; opened for manual installs. */
+    /**
+     * Release page for the configured channel; opened for manual installs.
+     * Empty when the build disabled app updates.
+     */
     manualDownloadUrl: string;
+    /**
+     * True when this build turned app updates off (iptvminator). The UI then
+     * shows a "disabled" note and hides every check, download, install,
+     * release-notes and channel action. Absent in builds with updates.
+     */
+    disabled?: true;
     /** Channel the updater checks (`Settings.updateChannel`, mirrored). */
     channel: AppUpdateChannel;
     /**

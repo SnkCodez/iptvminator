@@ -446,16 +446,12 @@ export function configureSettingsComponentTestBed(
 }
 
 /**
- * `ngOnInit` kicks off a version check and a LAN address lookup; both are
- * stubbed on the owning facades so tests stay deterministic.
+ * `ngOnInit` kicks off a LAN address lookup; it is stubbed on the owning
+ * facade so tests stay deterministic.
  */
 export function stubSettingsSideEffects(
     settingsComponent: SettingsComponent
 ): void {
-    jest.spyOn(
-        settingsComponent.appUpdate,
-        'checkAppVersion'
-    ).mockImplementation();
     jest.spyOn(
         settingsComponent.remoteControl,
         'fetchLocalIpAddresses'

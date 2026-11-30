@@ -5,13 +5,12 @@ import {
     ELECTRON_BRIDGE_APP_UPDATE_STATUSES,
     ElectronBridgeAppUpdateStatus,
 } from '@iptvnator/shared/interfaces';
-import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import { TranslateModule } from '@ngx-translate/core';
 import { MockProvider } from 'ng-mocks';
-import { NEVER, of, throwError } from 'rxjs';
+import { of } from 'rxjs';
 import { ElectronServiceStub } from '../services/electron.service.stub';
 import { AppUpdateReleaseNotesDialogComponent } from './app-update-release-notes-dialog.component';
 import { SettingsAppUpdateFacade } from './settings-app-update.facade';
-import { SettingsAppVersionService } from './settings-app-version.service';
 import {
     createElectronStub,
     DEFAULT_APP_UPDATE_STATUS,
@@ -27,7 +26,6 @@ describe('SettingsAppUpdateFacade', () => {
     let facade: SettingsAppUpdateFacade;
     let matDialog: MatDialog;
     let dataService: DataService;
-    let translate: TranslateService;
     const originalElectron = window.electron;
 
     /** Lets the facade's async status load settle */
@@ -44,11 +42,6 @@ describe('SettingsAppUpdateFacade', () => {
                 SettingsAppUpdateFacade,
                 { provide: DataService, useClass: ElectronServiceStub },
                 MockProvider(MatDialog, { open: jest.fn() }),
-                MockProvider(SettingsAppVersionService, {
-                    getAppVersion: jest.fn().mockReturnValue(of('1.0.0')),
-                    isVersionOutdated:
-                        SettingsAppVersionService.prototype.isVersionOutdated,
-                }),
             ],
             imports: [TranslateModule.forRoot()],
         });
@@ -56,7 +49,6 @@ describe('SettingsAppUpdateFacade', () => {
         facade = TestBed.inject(SettingsAppUpdateFacade);
         matDialog = TestBed.inject(MatDialog);
         dataService = TestBed.inject(DataService);
-        translate = TestBed.inject(TranslateService);
     });
 
     afterEach(() => {
@@ -219,108 +211,14 @@ describe('SettingsAppUpdateFacade', () => {
         );
     });
 
-    describe('Installed version without the release check', () => {
-        it('shows the installed version before GitHub answers', () => {
-            (
-                TestBed.inject(SettingsAppVersionService)
-                    .getAppVersion as jest.Mock
-            ).mockReturnValue(NEVER);
+    it('shows the installed version without asking GitHub for releases', () => {
+        jest.spyOn(dataService, 'getAppVersion').mockReturnValue('0.0.1');
+        const fresh = TestBed.runInInjectionContext(
+            () => new SettingsAppUpdateFacade()
+        );
 
-            facade.checkAppVersion();
-
-            expect(facade.version()).toBe('1.0.0');
-            expect(facade.updateMessage()).toBe('');
-        });
-
-        it('keeps the installed version when GitHub cannot be reached', async () => {
-            (
-                TestBed.inject(SettingsAppVersionService)
-                    .getAppVersion as jest.Mock
-            ).mockReturnValue(
-                throwError(() => new Error('rate limit exceeded'))
-            );
-
-            facade.checkAppVersion();
-            // An unhandled observable error is rethrown on a timer.
-            await flush();
-
-            expect(facade.version()).toBe('1.0.0');
-            expect(facade.updateMessage()).toBe('');
-        });
-    });
-
-    describe('Version check', () => {
-        const latestVersion = '1.0.0';
-        const currentVersion = '0.1.0';
-
-        beforeEach(() => {
-            const appVersion = TestBed.inject(SettingsAppVersionService);
-            (appVersion.getAppVersion as jest.Mock).mockReturnValue(
-                of(latestVersion)
-            );
-
-            jest.spyOn(translate, 'instant').mockImplementation((key) => {
-                if (key === 'SETTINGS.NEW_VERSION_AVAILABLE') {
-                    return 'New version available';
-                }
-                if (key === 'SETTINGS.LATEST_VERSION') {
-                    return 'Latest version installed';
-                }
-                return key;
-            });
-        });
-
-        it('should return true if version is outdated', () => {
-            jest.spyOn(dataService, 'getAppVersion').mockReturnValue(
-                currentVersion
-            );
-
-            expect(facade.isCurrentVersionOutdated(latestVersion)).toBe(true);
-        });
-
-        it('should update notification message if version is outdated', () => {
-            jest.spyOn(dataService, 'getAppVersion').mockReturnValue(
-                currentVersion
-            );
-
-            facade.showVersionInformation(latestVersion);
-
-            expect(facade.updateMessage()).toBe('New version available: 1.0.0');
-            expect(translate.instant).toHaveBeenCalledWith(
-                'SETTINGS.NEW_VERSION_AVAILABLE'
-            );
-        });
-
-        it('reports the installed version as current when it matches', () => {
-            jest.spyOn(dataService, 'getAppVersion').mockReturnValue(
-                latestVersion
-            );
-
-            facade.showVersionInformation(latestVersion);
-
-            expect(facade.updateMessage()).toBe('Latest version installed');
-            expect(facade.version()).toBe(latestVersion);
-        });
-
-        it('rewords the version note after a language switch on this page', () => {
-            (translate.instant as jest.Mock).mockRestore();
-            translate.setTranslation('en', {
-                SETTINGS: { LATEST_VERSION: 'Latest version installed' },
-            });
-            translate.setTranslation('ru', {
-                SETTINGS: { LATEST_VERSION: 'Установлена последняя версия' },
-            });
-            translate.use('en');
-            jest.spyOn(dataService, 'getAppVersion').mockReturnValue(
-                latestVersion
-            );
-
-            facade.showVersionInformation(latestVersion);
-            expect(facade.updateMessage()).toBe('Latest version installed');
-
-            translate.use('ru');
-
-            expect(facade.updateMessage()).toBe('Установлена последняя версия');
-        });
+        expect(fresh.version()).toBe('0.0.1');
+        expect('checkAppVersion' in fresh).toBe(false);
+        expect('updateMessage' in fresh).toBe(false);
     });
 });

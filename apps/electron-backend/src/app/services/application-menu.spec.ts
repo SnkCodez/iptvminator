@@ -56,11 +56,61 @@ describe('application menu', () => {
                     'windowMenu',
                 ])
             );
-            expect(template[0].label === 'IPTVnator').toBe(
+            expect(template[0].label === 'IPTVminator').toBe(
                 platform === 'darwin'
             );
         }
     );
+
+    it.each(['darwin', 'win32', 'linux'] as const)(
+        'offers no update entry when app updates are disabled on %s',
+        (platform) => {
+            const template = applicationMenuTemplate(
+                platform,
+                jest.fn(),
+                labels,
+                { updatesEnabled: false }
+            );
+            const children = template.flatMap((item) =>
+                Array.isArray(item.submenu)
+                    ? (item.submenu as MenuItemConstructorOptions[])
+                    : []
+            );
+
+            expect(
+                children.some((item) => item.id === 'app-check-for-updates')
+            ).toBe(false);
+            expect(template.some((item) => item.role === 'help')).toBe(false);
+            expect(
+                children.some((item) => item.id === 'app-settings')
+            ).toBe(true);
+        }
+    );
+
+    it('installs the menu without an update entry in iptvminator', () => {
+        const webContents = {
+            on: jest.fn(),
+            getURL: jest.fn(() => 'http://localhost:4200'),
+            isLoadingMainFrame: jest.fn(() => false),
+            send: jest.fn(),
+        };
+        installApplicationMenu({
+            isDestroyed: () => false,
+            webContents,
+        } as unknown as BrowserWindow);
+
+        const template = (Menu.setApplicationMenu as jest.Mock).mock.calls.at(
+            -1
+        )?.[0] as MenuItemConstructorOptions[];
+        const children = template.flatMap((item) =>
+            Array.isArray(item.submenu)
+                ? (item.submenu as MenuItemConstructorOptions[])
+                : []
+        );
+        expect(
+            children.some((item) => item.id === 'app-check-for-updates')
+        ).toBe(false);
+    });
 
     it.each(['darwin', 'win32', 'linux'] as const)(
         'keeps native reload accelerators off the Recent shortcut on %s',

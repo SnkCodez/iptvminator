@@ -58,10 +58,7 @@ test('@settings @pwa validates the address inline without losing the token', asy
     await expect(page.locator('#server mat-error')).toContainText('http://');
     await expect(page.getByTestId('source-server-token')).toHaveValue(token);
     await expect(page.getByTestId('source-server-message')).toBeEmpty();
-    await expect(page.getByTestId('source-server-help')).toHaveAttribute(
-        'href',
-        /docker\/README.md#connect-your-clients$/
-    );
+    await expect(page.getByTestId('source-server-help')).toHaveCount(0);
     await address.fill(server);
     await address.press('Tab');
     await expect(address).toHaveAttribute('aria-invalid', 'false');
@@ -249,7 +246,6 @@ test('@settings @ui server help fits both themes and a narrow translated view', 
     await selectUiLanguage(page, 'de');
     await page.goto('/workspace/settings/server');
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(page.getByTestId('source-server-help')).toBeVisible();
     await expect(page.getByTestId('source-server-url')).toBeVisible();
     await expect(page.getByTestId('source-server-connect')).toBeInViewport();
     expect(

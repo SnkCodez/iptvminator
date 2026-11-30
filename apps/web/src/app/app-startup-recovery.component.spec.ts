@@ -58,8 +58,54 @@ describe('startup recovery build identity', () => {
                 '[data-test-id="startup-version"]'
             ) as HTMLElement;
             expect(identity.textContent?.replace(/\s+/g, ' ').trim()).toBe(
-                `IPTVnator 0.25.0 · ${expected}`
+                `IPTVminator 0.25.0 · ${expected}`
             );
+        }
+    );
+
+    it.each([
+        [undefined, true],
+        [true, false],
+    ] as const)(
+        'with disabled=%s shows the update check button: %s',
+        async (disabled, visible) => {
+            const status: ElectronBridgeAppUpdateStatus = {
+                currentVersion: '0.25.0',
+                installedChannel: 'stable',
+                channel: 'stable',
+                status: 'unsupported',
+                supportedSelfUpdate: false,
+                manualDownloadUrl: '',
+                ...(disabled ? { disabled } : {}),
+            };
+            (window as { electron?: unknown }).electron = {
+                getAppUpdateStatus: () => Promise.resolve(status),
+            };
+            await TestBed.configureTestingModule({
+                imports: [
+                    AppStartupRecoveryComponent,
+                    TranslateModule.forRoot(),
+                ],
+                providers: [
+                    provideMockStore(),
+                    {
+                        provide: AppMaintenanceService,
+                        useValue: { canCheckForUpdates: true },
+                    },
+                ],
+            }).compileComponents();
+            const fixture = TestBed.createComponent(
+                AppStartupRecoveryComponent
+            );
+            fixture.detectChanges();
+            await fixture.whenStable();
+            fixture.detectChanges();
+
+            expect(
+                fixture.nativeElement.querySelector(
+                    '[data-test-id="startup-check-updates"]'
+                ) !== null
+            ).toBe(visible);
         }
     );
 });

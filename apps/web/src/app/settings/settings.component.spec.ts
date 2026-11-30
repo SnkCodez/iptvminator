@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
+import { HttpTestingController } from '@angular/common/http/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { of } from 'rxjs';
@@ -14,7 +15,6 @@ import {
     VideoPlayer,
 } from '@iptvnator/shared/interfaces';
 import { MockStore } from '@ngrx/store/testing';
-import { AppConfig } from '../../environments/environment';
 import { SettingsComponent } from './settings.component';
 import {
     configureSettingsComponentTestBed,
@@ -128,7 +128,6 @@ describe('SettingsComponent', () => {
         await lifecycleFixture.whenStable();
 
         expect(appUpdateInit).toHaveBeenCalledTimes(1);
-        expect(lifecycleComponent.appUpdate.checkAppVersion).toHaveBeenCalled();
         expect(embeddedMpvLoad).toHaveBeenCalled();
         expect(
             lifecycleComponent.remoteControl.fetchLocalIpAddresses
@@ -151,25 +150,18 @@ describe('SettingsComponent', () => {
         expect(nativeElement.querySelector('.settings-intro')).toBeNull();
     });
 
-    it('skips the GitHub version comparison in the production PWA', async () => {
+    it('never asks GitHub for the official release in the browser', async () => {
         fixture.destroy();
-        const production = AppConfig.production;
-        AppConfig.production = true;
-        Object.defineProperty(navigator, 'serviceWorker', {
-            configurable: true,
-            value: {},
-        });
         Reflect.deleteProperty(window, 'electron');
-        try {
-            fixture = TestBed.createComponent(SettingsComponent);
-            const pwa = fixture.componentInstance;
-            stubSettingsSideEffects(pwa);
-            await pwa.ngOnInit();
-            expect(pwa.appUpdate.checkAppVersion).not.toHaveBeenCalled();
-        } finally {
-            AppConfig.production = production;
-            Reflect.deleteProperty(navigator, 'serviceWorker');
-        }
+        fixture = TestBed.createComponent(SettingsComponent);
+        const browser = fixture.componentInstance;
+        stubSettingsSideEffects(browser);
+        await browser.ngOnInit();
+
+        expect('checkAppVersion' in browser.appUpdate).toBe(false);
+        TestBed.inject(HttpTestingController).expectNone((request) =>
+            request.url.includes('api.github.com')
+        );
     });
 
     describe('Section pages', () => {

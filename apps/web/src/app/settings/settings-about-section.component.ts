@@ -22,7 +22,6 @@ import {
 import { UpdateChannelOption } from './settings.models';
 import { markSectionForCheckOnFormEvents } from './settings-section-form-render';
 import { provideFormFieldDefaults } from '@iptvnator/ui/components/form-field-defaults';
-import { APP_ICONS } from '@iptvnator/ui/components/app-icons';
 import { PwaUpdateService } from '../services/pwa-update.service';
 
 interface SettingsUpdateStatusChip {
@@ -47,11 +46,9 @@ interface SettingsUpdateStatusChip {
     styleUrls: ['./settings-about-section.component.scss'],
 })
 export class SettingsAboutSectionComponent {
-    protected readonly appIcons = APP_ICONS;
     readonly isDesktop = input(false);
     readonly version = input<string | undefined>();
     readonly buildCommit = input<string | undefined>();
-    readonly updateMessage = input<string | undefined>();
     protected readonly pwaUpdates = inject(PwaUpdateService);
     protected readonly pwaUpdateStatus = computed(() => {
         if (this.pwaUpdates.checking() && !this.pwaUpdates.canReload())
@@ -103,6 +100,7 @@ export class SettingsAboutSectionComponent {
     readonly canSelectUpdateChannel = computed(
         () =>
             this.isDesktop() &&
+            !this.appUpdatesDisabled() &&
             this.form() !== null &&
             this.updateChannelOptions().length > 0
     );
@@ -262,10 +260,24 @@ export class SettingsAboutSectionComponent {
     readonly canOpenManualAppUpdate = computed(() => {
         const status = this.appUpdateStatus();
 
-        return Boolean(status && !status.supportedSelfUpdate);
+        return Boolean(
+            status?.manualDownloadUrl && !status.supportedSelfUpdate
+        );
     });
 
+    /**
+     * True when the build turned app updates off (iptvminator): About then
+     * shows only a "disabled" note, without check, release-notes, release
+     * or channel actions.
+     */
+    readonly appUpdatesDisabled = computed(
+        () => this.appUpdateStatus()?.disabled === true
+    );
+
     readonly appUpdateStatusLabelKey = computed(() => {
+        if (this.appUpdatesDisabled()) {
+            return 'SETTINGS.APP_UPDATE_DISABLED';
+        }
         const status =
             this.appUpdateStatus()?.status ??
             ELECTRON_BRIDGE_APP_UPDATE_STATUSES.Idle;

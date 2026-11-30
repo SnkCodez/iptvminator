@@ -69,18 +69,19 @@ The published v0.19 Linux DEB's `app.asar/package.json` names the app
 `electron-backend`. Later packages set `productName: IPTVnator`. Electron
 resolves different `userData` directories from those identities; a later
 `app.setName('iptvnator')` does not reset the cached path. The shared
-`~/.iptvnator/databases/iptvnator.db` is independent of that path, so cached
+`~/.iptvminator/databases/iptvnator.db` is independent of that path, so cached
 Xtream sources can remain visible while the complete IndexedDB list is in
 the older profile. Linux usually places these profiles below `~/.config/`.
 Snap/Flatpak confinement and a changed installation type can give them
 different roots; recovery does not scan unrelated profiles or sandbox roots.
 
 `electron-profile-bootstrap.ts` runs before eager main-process imports such
-as `electron-conf`. If the current profile has no IndexedDB, Local Storage,
-Preferences, or `config.json` yet, it reuses the known `electron-backend` profile containing
-`IndexedDB/file__0.indexeddb.leveldb`, preserving its settings as well. It never
-switches an already-used current profile. E2E overrides keep both profiles and
-SQLite under the isolated test root.
+as `electron-conf`. In iptvminator it always sets `userData` to its own
+`<appData>/iptvminator` folder (`electron-user-data.ts`) and never adopts the
+official app's `electron-backend` profile, because writing there would modify
+the official IPTVnator's data. The read-only `DB_RECOVER_LEGACY_PLAYLISTS`
+recovery below still reads a disposable copy of that profile. E2E overrides
+keep both profiles and SQLite under the isolated test root.
 
 `PlaylistsService` sends the complete current-profile IndexedDB list through
 `DB_MIGRATE_APP_PLAYLISTS`. The worker validates every ID (including duplicates)

@@ -151,9 +151,10 @@ function writeWindowsHelperFixture(helperPath, importedDllName) {
 }
 
 test('Linux package identity does not expose the internal Electron backend project name', () => {
-    assert.equal(electronBuilderConfig.productName, 'IPTVnator');
-    assert.equal(electronBuilderConfig.extraMetadata?.name, 'iptvnator');
-    assert.equal(electronBuilderConfig.extraMetadata?.productName, 'IPTVnator');
+    assert.equal(electronBuilderConfig.appId, 'com.iptvminator.app');
+    assert.equal(electronBuilderConfig.productName, 'IPTVminator');
+    assert.equal(electronBuilderConfig.extraMetadata?.name, 'iptvminator');
+    assert.equal(electronBuilderConfig.extraMetadata?.productName, 'IPTVminator');
     assert.equal(electronBuilderConfig.linux?.executableName, 'iptvnator');
     assert.equal(electronBuilderConfig.extraMetadata?.desktopName, 'iptvnator');
     assert.ok(

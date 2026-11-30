@@ -34,7 +34,7 @@ $ pnpm nx serve electron-backend
 ```
 
 To start Electron with an empty, isolated data directory instead of your normal
-`~/.iptvnator` folder, set `IPTVNATOR_E2E_DATA_DIR` for that run:
+`~/.iptvminator` folder, set `IPTVNATOR_E2E_DATA_DIR` for that run:
 
 ```
 $ rm -rf .tmp/iptvnator-empty && mkdir -p .tmp/iptvnator-empty

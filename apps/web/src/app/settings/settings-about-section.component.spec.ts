@@ -26,7 +26,6 @@ function configureComponent(
 ) {
     fixture.componentRef.setInput('isDesktop', true);
     fixture.componentRef.setInput('version', '0.22.0');
-    fixture.componentRef.setInput('updateMessage', '');
     fixture.componentRef.setInput('appUpdateStatus', status);
     fixture.detectChanges();
 }
@@ -148,6 +147,80 @@ describe('SettingsAboutSectionComponent app updates', () => {
             'SETTINGS.APP_UPDATE_IDLE'
         );
         expect(getButton(fixture, 'app-update-open-release')).toBeTruthy();
+    });
+
+    it('shows only a disabled note when the build disabled app updates', () => {
+        fixture.componentRef.setInput(
+            'form',
+            new FormGroup({ updateChannel: new FormControl('stable') })
+        );
+        fixture.componentRef.setInput(
+            'updateChannelOptions',
+            SETTINGS_UPDATE_CHANNEL_OPTIONS
+        );
+        configureComponent(fixture, {
+            currentVersion: '0.25.0',
+            manualDownloadUrl: '',
+            status: ELECTRON_BRIDGE_APP_UPDATE_STATUSES.Unsupported,
+            supportedSelfUpdate: false,
+            channel: 'stable',
+            installedChannel: 'stable',
+            disabled: true,
+        });
+
+        expect(fixture.componentInstance.appUpdatesDisabled()).toBe(true);
+        expect(fixture.componentInstance.appUpdateStatusLabelKey()).toBe(
+            'SETTINGS.APP_UPDATE_DISABLED'
+        );
+        expect(
+            fixture.nativeElement.querySelector(
+                '[data-test-id="app-update-status"]'
+            )?.textContent
+        ).toContain('SETTINGS.APP_UPDATE_DISABLED');
+        for (const id of [
+            'app-update-check',
+            'app-update-save-and-check',
+            'app-update-release-notes',
+            'app-update-open-release',
+            'app-update-download',
+            'app-update-install',
+            'app-update-channel',
+        ]) {
+            expect(getButton(fixture, id)).toBeNull();
+        }
+    });
+
+    it('keeps update actions for builds with updates', () => {
+        configureComponent(fixture, {
+            currentVersion: '0.25.0',
+            manualDownloadUrl:
+                'https://github.com/4gray/iptvnator/releases/latest',
+            status: ELECTRON_BRIDGE_APP_UPDATE_STATUSES.Idle,
+            supportedSelfUpdate: true,
+            channel: 'stable',
+            installedChannel: 'stable',
+        });
+
+        expect(fixture.componentInstance.appUpdatesDisabled()).toBe(false);
+        expect(getButton(fixture, 'app-update-check')).not.toBeNull();
+    });
+
+    it('shows the IPTVminator name', () => {
+        configureComponent(fixture, {
+            currentVersion: '0.25.0',
+            manualDownloadUrl: '',
+            status: ELECTRON_BRIDGE_APP_UPDATE_STATUSES.Unsupported,
+            supportedSelfUpdate: false,
+            channel: 'stable',
+            installedChannel: 'stable',
+            disabled: true,
+        });
+
+        expect(
+            fixture.nativeElement
+                .querySelector('[data-test-id="app-name"]')
+                ?.textContent?.trim()
+        ).toBe('IPTVminator');
     });
 });
 

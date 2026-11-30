@@ -63,6 +63,19 @@ describe('AppMaintenanceService', () => {
         expect(navigate).not.toHaveBeenCalled();
     });
 
+    it('opens About without checking when the build disabled updates', async () => {
+        const check = jest.fn();
+        window.electron = {
+            checkForAppUpdate: check,
+            getAppUpdateStatus: jest
+                .fn()
+                .mockResolvedValue({ status: 'unsupported', disabled: true }),
+        } as unknown as typeof original;
+        await TestBed.inject(AppMaintenanceService).checkForUpdates();
+        expect(navigate).toHaveBeenCalledWith('/workspace/settings/about');
+        expect(check).not.toHaveBeenCalled();
+    });
+
     it.each(['downloading', 'downloaded'])(
         'keeps an update that is %s intact',
         async (status) => {

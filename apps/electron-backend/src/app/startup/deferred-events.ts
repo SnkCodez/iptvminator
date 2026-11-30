@@ -40,6 +40,7 @@ import XtreamEvents from '../events/xtream.events';
 import { registerStreamProbeHandlers } from '../events/stream-probe';
 import { registerConnectivityGuardHandlers } from '../events/connectivity-guard.events';
 import { AppUpdateService } from '../services/app-update.service';
+import { appUpdatesDisabled } from '../constants';
 import {
     onAppUpdateChannelChange,
     readStoredAppUpdateChannel,
@@ -70,6 +71,7 @@ export function bootstrapDeferredEvents(
         app,
         appVersion: context.appVersion,
         channel: readStoredAppUpdateChannel(),
+        updatesDisabled: appUpdatesDisabled,
         getMainWindow: () => App.mainWindow,
         updater: () => autoUpdater,
         // quitAndInstall() closes the windows before 'before-quit' fires

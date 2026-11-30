@@ -2,14 +2,6 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
 import { DialogShellComponent } from '@iptvnator/ui/components';
 
-const guide = 'https://github.com/4gray/iptvnator/blob/master/docker/README.md';
-
-export const SERVER_GUIDES = {
-    desktop: guide + '#run-the-server-from-the-desktop-app',
-    https: guide + '#optional-https-and-cloudflare-tunnel',
-    connection: guide + '#connect-your-clients',
-};
-
 @Component({
     imports: [DialogShellComponent, TranslateModule],
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,12 +19,6 @@ export const SERVER_GUIDES = {
                 <section>
                     <h3>{{ 'HOSTED_SERVER.TITLE' | translate }}</h3>
                     <p>{{ 'SOURCE_SYNC.ABOUT_DESKTOP' | translate }}</p>
-                    <a
-                        [href]="guides.desktop"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        >{{ 'HOSTED_SERVER.SETUP_GUIDE' | translate }}</a
-                    >
                 </section>
 
                 <section>
@@ -40,12 +26,6 @@ export const SERVER_GUIDES = {
                         {{ 'SOURCE_SYNC.ABOUT_SEPARATE_TITLE' | translate }}
                     </h3>
                     <p>{{ 'SOURCE_SYNC.ABOUT_SEPARATE' | translate }}</p>
-                    <a
-                        [href]="guides.connection"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        >{{ 'HOSTED_SERVER.CLIENT_GUIDE' | translate }}</a
-                    >
                 </section>
             </div>
         </app-dialog-shell>
@@ -77,13 +57,6 @@ export const SERVER_GUIDES = {
             font-size: 14px;
             font-weight: 600;
         }
-
-        a {
-            color: var(--app-selection-text-color);
-            text-underline-offset: 3px;
-        }
     `,
 })
-export class SettingsServerAboutDialogComponent {
-    readonly guides = SERVER_GUIDES;
-}
+export class SettingsServerAboutDialogComponent {}

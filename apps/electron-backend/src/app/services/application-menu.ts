@@ -13,6 +13,7 @@ import {
     normalizeAppLanguage,
     type ElectronBridgeAppMenuAction,
 } from '@iptvnator/shared/interfaces';
+import { appUpdatesDisabled } from '../constants';
 
 interface MenuLabels {
     settings: string;
@@ -52,7 +53,8 @@ export function readMenuLabels(directory: string, locale: string): MenuLabels {
 export function applicationMenuTemplate(
     platform: NodeJS.Platform,
     dispatch: (action: ElectronBridgeAppMenuAction) => void,
-    labels: MenuLabels
+    labels: MenuLabels,
+    { updatesEnabled = true }: { updatesEnabled?: boolean } = {}
 ): MenuItemConstructorOptions[] {
     const settings: MenuItemConstructorOptions = {
         id: 'app-settings',
@@ -70,12 +72,12 @@ export function applicationMenuTemplate(
         ...(mac
             ? [
                   {
-                      label: 'IPTVnator',
+                      label: 'IPTVminator',
                       submenu: [
                           { role: 'about' },
                           { type: 'separator' },
                           settings,
-                          updates,
+                          ...(updatesEnabled ? [updates] : []),
                           { type: 'separator' },
                           { role: 'services' },
                           { type: 'separator' },
@@ -122,7 +124,8 @@ export function applicationMenuTemplate(
             ],
         },
         { role: 'windowMenu' },
-        ...(!mac
+        // Help holds only the updates entry on Windows/Linux.
+        ...(!mac && updatesEnabled
             ? [
                   {
                       role: 'help',
@@ -169,7 +172,8 @@ export function installApplicationMenu(window: BrowserWindow): void {
                 pending = action;
             else send(action);
         },
-        readMenuLabels(directory, app.getLocale())
+        readMenuLabels(directory, app.getLocale()),
+        { updatesEnabled: !appUpdatesDisabled }
     );
     Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }

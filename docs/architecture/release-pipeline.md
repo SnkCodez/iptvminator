@@ -460,6 +460,18 @@ frontend and backend builds and before electron-builder reads it
 5. Only the newest `NIGHTLY_KEEP_RELEASES` (20) nightlies are kept; older
    ones are deleted together with their tags.
 
+**iptvminator fork.** `appUpdatesDisabled` (`apps/electron-backend/src/app/constants.ts`)
+turns every update path off. `AppUpdateService` gets `updatesDisabled` and
+behaves as in an unpackaged run even when packaged: status `unsupported`,
+`disabled: true`, an empty `manualDownloadUrl`, no updater adapter, no
+GitHub release or release-notes request. The native menu omits "Check for
+Updates…" (and the Windows/Linux Help menu that only held it). Settings →
+About shows `SETTINGS.APP_UPDATE_DISABLED` without check, release-notes,
+release or channel actions; startup recovery hides its update button;
+`AppMaintenanceService` opens About without checking; the renderer's legacy
+GitHub version check is skipped in Electron. The fork has no release feed, so
+it never offers an official IPTVnator release.
+
 **In the app.** `Settings.updateChannel` (`stable` / `nightly`, default
 `stable`) is a normal renderer setting mirrored into the main-process config
 by `SETTINGS_UPDATE` (`APP_UPDATE_CHANNEL`), because the startup check runs
