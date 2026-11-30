@@ -385,6 +385,46 @@ test('generated Electron package metadata mirrors the root package identity', as
     });
 });
 
+test('the generated package installs as IPTVminator, never over the official IPTVnator', async () => {
+    // The generator overrides electron-builder.json with the root package
+    // name, so check what it actually produces, not the parent config.
+    const { buildElectronBuilderMetadata } = await import(
+        './generate-electron-builder-metadata.mjs'
+    );
+    const { extraMetadata } = buildElectronBuilderMetadata(
+        packageMetadata,
+        electronBuilderConfig
+    );
+    assert.equal(extraMetadata.name, 'iptvminator');
+    assert.equal(extraMetadata.productName, 'IPTVminator');
+
+    // Resolve the folder exactly as electron-builder's NSIS target does.
+    const builderRequire = createRequire(require.resolve('electron-builder'));
+    const libRequire = createRequire(
+        builderRequire.resolve('app-builder-lib/package.json')
+    );
+    const { getWindowsInstallationDirName } = libRequire(
+        './out/targets/targetUtil'
+    );
+    const { sanitizeFileName } = libRequire('builder-util/out/filename');
+    const appInfo = {
+        sanitizedName: sanitizeFileName(extraMetadata.name),
+        productFilename: sanitizeFileName(extraMetadata.productName),
+    };
+    const nsis = electronBuilderConfig.nsis ?? {};
+    const useProductName = nsis.oneClick === false || nsis.perMachine === true;
+    const installDir = getWindowsInstallationDirName(appInfo, useProductName);
+
+    assert.equal(installDir.toLowerCase(), 'iptvminator');
+    // %LOCALAPPDATA%\Programs\iptvnator belongs to the official app.
+    assert.notEqual(installDir.toLowerCase(), 'iptvnator');
+    // The installer file name comes from the same generated name.
+    assert.match(
+        electronBuilderConfig.win.artifactName,
+        /^\$\{name\}-\$\{version\}-windows-/
+    );
+});
+
 test('nx-electron packaging prepares metadata before make/package', () => {
     assert.equal(makerOptions.extends, generatedMetadataConfigPath);
     assert.deepEqual(
