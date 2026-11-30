@@ -549,7 +549,7 @@ adb shell dumpsys package com.amazon.webview.chromium | grep versionName
 - **"App not installed" / `INSTALL_FAILED_UPDATE_INCOMPATIBLE`**: the installed
   APK was signed with another key (a local build, another fork). Uninstall it
   first (Settings → Applications → Manage installed applications, or
-  `adb uninstall org.tvshell.iptvnator`); builds from this repository share one
+  `adb uninstall com.iptvminator.tv`); builds from this repository share one
   key and update each other with `adb install -r`.
 - **Downloader refuses to install**: enable *Apps from unknown sources* (or
   *Install unknown apps → Downloader*) in Developer options and use the direct

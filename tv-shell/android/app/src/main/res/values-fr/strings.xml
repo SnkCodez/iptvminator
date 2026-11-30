@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">IPTVnator</string>
+    <string name="app_name">IPTVminator</string>
     <string name="file_picker_unavailable">Aucun sélecteur de documents n\'est disponible sur cet appareil.</string>
     <string name="loading">Chargement d’IPTVnator…</string>
     <string name="load_error_title">Le lecteur n\'a pas pu être chargé</string>
@@ -15,7 +15,7 @@
     <string name="renderer_gone_loop">La vue web s\'arrête en boucle (mémoire insuffisante ?). Essayez une playlist plus petite, ou effacez les données de l\'application dans les réglages.</string>
     <string name="retry">Réessayer</string>
     <string name="device_settings_shortcut">Réglages de l’appareil</string>
-    <string name="settings_title">Réglages de IPTVnator</string>
+    <string name="settings_title">Réglages de IPTVminator</string>
     <string name="done">Terminé</string>
     <string name="cannot_open_link">Aucune application ne peut ouvrir ce lien.</string>
     <string name="press_back_again">Appuyez encore sur Retour pour quitter</string>

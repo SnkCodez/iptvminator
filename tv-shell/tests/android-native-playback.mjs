@@ -15,7 +15,9 @@ import { checkNativeControls, createNativeControlFixtures } from './native-contr
 const serial = process.argv[2];
 assert.ok(serial?.startsWith('emulator-') && process.env.ANDROID_HOME,
     'Set ANDROID_HOME and pass an emulator serial.');
-const app = 'org.tvshell.iptvnator';
+const app = 'com.iptvminator.tv';
+// Activities keep the Java package; only the installed application id changed.
+const appClasses = 'org.tvshell.iptvnator';
 const adb = (...args) => execFileSync(join(process.env.ANDROID_HOME, 'platform-tools/adb'),
     ['-s', serial, ...args], { encoding: 'utf8', timeout: 20000 });
 const dumpLayout = () => adb('exec-out', 'uiautomator', 'dump', '--compressed', '/dev/tty');
@@ -156,7 +158,7 @@ try {
         }
     });
 
-    adb('shell', 'am', 'start', '-n', `${app}/.ui.MainActivity`);
+    adb('shell', 'am', 'start', '-n', `${app}/${appClasses}.ui.MainActivity`);
     device = (await _android.devices({ omitDriverInstall: true })).find((item) => item.serial() === serial);
     assert.ok(device, 'Emulator was not found.');
     let page = await (await device.webView({ pkg: app })).page();
@@ -378,7 +380,7 @@ try {
         return Boolean(top) && !top.includes(app);
     }).toBe(true);
     adb('shell', 'am', 'start', '-a', 'android.intent.action.MAIN',
-        '-c', 'android.intent.category.LAUNCHER', '-n', `${app}/.ui.MainActivity`);
+        '-c', 'android.intent.category.LAUNCHER', '-n', `${app}/${appClasses}.ui.MainActivity`);
     await expect.poll(topActivity).toContain('.ui.MainActivity');
     assert.equal(page.url(), channelRoute);
     await page.waitForFunction(() => window.__nativeResult !== undefined);
@@ -399,7 +401,7 @@ try {
     // Leave Overview before relaunching: its scaled task card has different touch coordinates.
     adb('shell', 'input', 'keyevent', 'KEYCODE_HOME');
     adb('shell', 'am', 'start', '-a', 'android.intent.action.MAIN',
-        '-c', 'android.intent.category.LAUNCHER', '-n', `${app}/.ui.MainActivity`);
+        '-c', 'android.intent.category.LAUNCHER', '-n', `${app}/${appClasses}.ui.MainActivity`);
     await expect.poll(topActivity).toContain('.ui.MainActivity');
     await page.waitForFunction(() => window.__nativeResult !== undefined);
     const recentsResult = await page.evaluate(() => window.__nativeResult);
@@ -674,7 +676,7 @@ try {
     await waitNative();
     await waitAudio();
     const lastNativeCreate = () => adb('logcat', '-b', 'events', '-d', '-v', 'epoch', '-s', 'wm_on_create_called')
-        .split('\n').findLast((line) => line.includes(app + '.ui.NativePlayerActivity')) ?? '';
+        .split('\n').findLast((line) => line.includes(appClasses + '.ui.NativePlayerActivity')) ?? '';
     const oldRotation = adb('shell', 'settings', 'get', 'system', 'user_rotation').trim();
     const oldAutoRotation = adb('shell', 'settings', 'get', 'system', 'accelerometer_rotation').trim();
     try {
@@ -784,7 +786,7 @@ try {
     ).toBe(true);
     adb('shell', 'am', 'force-stop', app);
     await device.close();
-    adb('shell', 'am', 'start', '-n', `${app}/.ui.MainActivity`);
+    adb('shell', 'am', 'start', '-n', `${app}/${appClasses}.ui.MainActivity`);
     device = (await _android.devices({ omitDriverInstall: true })).find((item) => item.serial() === serial);
     const restoredPage = await (await device.webView({ pkg: app })).page();
     await expect.poll(() => restoredPage.evaluate((id) => {
