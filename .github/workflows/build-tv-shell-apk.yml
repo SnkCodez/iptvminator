@@ -208,7 +208,7 @@ jobs:
           APK=app/build/outputs/apk/release/app-release.apk
           test -f "$APK"
           VERSION=$(grep -oP "versionName '\K[^']+" app/build.gradle)
-          OUT="iptvnator-tv-shell-${VERSION}-${HEAD_SHA::7}.apk"
+          OUT="iptvminator-tv-${VERSION}.apk"
           mkdir -p ../../dist
           cp "$APK" "../../dist/$OUT"
           cp app/build/generated/media3Ffmpeg/source/ffmpeg-*.tar.xz ../../dist/
@@ -258,6 +258,6 @@ jobs:
           gh release create "$TAG" "dist/${APK_NAME}" dist/ffmpeg-*.tar.xz \
             --target "$GITHUB_SHA" \
             "${FLAGS[@]}" \
-            --title "IPTVnator Android TV ${APK_VERSION} (build ${GITHUB_RUN_NUMBER})" \
+            --title "IPTVminator Android TV ${APK_VERSION} (build ${GITHUB_RUN_NUMBER})" \
             --notes "IPTVnator for Fire TV / Android TV (experimental). Install with the Downloader app (APK link below) or with \`adb install -r\`. Unless the repository provides a release key, the APK is signed with the versioned debug key (tv-shell/android/app/debug.keystore), so newer builds install over older ones. See tv-shell/README.md."
           echo "Release: https://github.com/${GITHUB_REPOSITORY}/releases/tag/${TAG}"
