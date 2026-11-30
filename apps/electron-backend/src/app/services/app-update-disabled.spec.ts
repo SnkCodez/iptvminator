@@ -5,6 +5,9 @@ import { AppUpdateService } from './app-update.service';
 class FakeUpdater extends EventEmitter {
     autoDownload = true;
     autoInstallOnAppQuit = true;
+    allowPrerelease = false;
+    allowDowngrade = false;
+    channel: string | null = null;
     setFeedURL = jest.fn();
     checkForUpdates = jest.fn().mockResolvedValue(null);
     downloadUpdate = jest.fn().mockResolvedValue([]);
