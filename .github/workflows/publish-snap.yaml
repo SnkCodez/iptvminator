@@ -17,7 +17,8 @@ permissions:
 jobs:
     verify-snap:
         name: Verify public-release Snap assets
-        if: ${{ (github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v') && github.event.release.draft == false) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master') }}
+        # IPTVminator does not publish to the Snap Store: runs only upstream.
+        if: ${{ github.repository == '4gray/iptvnator' && ((github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v') && github.event.release.draft == false) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master')) }}
         runs-on: ubuntu-latest
         timeout-minutes: 45
         env:
