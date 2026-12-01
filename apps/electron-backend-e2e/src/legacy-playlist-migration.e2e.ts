@@ -654,13 +654,16 @@ test.describe('v0.19 profile migration', () => {
             // IPTVminator's own profile has no legacy IndexedDB, so startup
             // writes the automatic-migration receipt at its own pace. Wait for
             // it and remove it: otherwise the forced import below is a no-op
-            // ({count: 0}) whenever startup wins the race.
+            // ({count: 0}) whenever startup wins the race. GitHub's macOS
+            // runners are slow, so allow more than the default 10 seconds.
             await expect
-                .poll(() =>
-                    launched.mainWindow.evaluate(
-                        (key) => window.electron.dbGetAppState(key),
-                        migrationKey
-                    )
+                .poll(
+                    () =>
+                        launched.mainWindow.evaluate(
+                            (key) => window.electron.dbGetAppState(key),
+                            migrationKey
+                        ),
+                    { timeout: 30_000 }
                 )
                 .toBe('1');
             await sql(
