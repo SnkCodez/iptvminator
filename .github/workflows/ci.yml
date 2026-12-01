@@ -318,11 +318,13 @@ jobs:
 
             # The standalone analyzer supports Angular's esbuild output.
             # Keep its Linux/macOS-only package out of the workspace install.
+            # IPTVminator does not use Codecov: uploads run only upstream.
             - name: Upload renderer bundle analysis to Codecov
               if: >-
-                  github.event_name != 'pull_request' ||
+                  github.repository == '4gray/iptvnator' &&
+                  (github.event_name != 'pull_request' ||
                   (github.event.pull_request.head.repo.full_name == github.repository &&
-                  github.event.pull_request.user.login != 'dependabot[bot]')
+                  github.event.pull_request.user.login != 'dependabot[bot]'))
               continue-on-error: true
               timeout-minutes: 3
               run: >-
@@ -675,7 +677,7 @@ jobs:
                   retention-days: 14
 
             - name: Upload unit test results to Codecov
-              if: ${{ !cancelled() && hashFiles('coverage/**/junit.xml') != '' }}
+              if: ${{ github.repository == '4gray/iptvnator' && !cancelled() && hashFiles('coverage/**/junit.xml') != '' }}
               uses: codecov/codecov-action@v7
               with:
                   report_type: test_results
@@ -686,7 +688,7 @@ jobs:
                   token: ${{ secrets.CODECOV_TOKEN }}
 
             - name: Upload unit coverage to Codecov
-              if: ${{ !cancelled() && steps.unit-coverage.outcome == 'success' }}
+              if: ${{ github.repository == '4gray/iptvnator' && !cancelled() && steps.unit-coverage.outcome == 'success' }}
               uses: codecov/codecov-action@v7
               with:
                   files: ./coverage/merged/lcov.info,./coverage/merged/cobertura-coverage.xml
