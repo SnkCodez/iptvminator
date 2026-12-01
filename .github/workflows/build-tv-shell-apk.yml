@@ -255,9 +255,12 @@ jobs:
           # Latest rule to the normal release.
           FLAGS=(--prerelease --latest=false)
           if [ "$PRERELEASE" != "true" ]; then FLAGS=(); fi
+          # IPTVminator creates it as a draft: only people with write access
+          # see it until it is published by hand from the Releases page.
           gh release create "$TAG" "dist/${APK_NAME}" dist/ffmpeg-*.tar.xz \
             --target "$GITHUB_SHA" \
+            --draft \
             "${FLAGS[@]}" \
             --title "IPTVminator Android TV ${APK_VERSION} (build ${GITHUB_RUN_NUMBER})" \
             --notes "IPTVminator for Fire TV / Android TV (experimental). Install with the Downloader app (APK link below) or with \`adb install -r\`. Unless the repository provides a release key, the APK is signed with the versioned debug key (tv-shell/android/app/debug.keystore), so newer builds install over older ones. See tv-shell/README.md."
-          echo "Release: https://github.com/${GITHUB_REPOSITORY}/releases/tag/${TAG}"
+          echo "Draft release ${TAG}: https://github.com/${GITHUB_REPOSITORY}/releases"

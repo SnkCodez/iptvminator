@@ -322,9 +322,11 @@ and actual playlist titles.
 
 The `Build TV shell APK` workflow runs on pull requests and `master` pushes that
 touch `tv-shell/` (artifact only) and on demand (**Actions → Build TV shell APK
-→ Run workflow**; tick `create_release` to also publish a GitHub release
-`tv-shell-v0.1.0-N`). The release is a **pre-release never marked "Latest"**
-unless you untick `prerelease`: keep it on in the IPTVnator repository itself,
+→ Run workflow**; tick `create_release` to also create a GitHub release
+`tv-shell-v0.1.0-N`). IPTVminator creates it as a **draft**, visible only to
+people with write access; publish it by hand from the Releases page. The
+release is a **pre-release never marked "Latest"** unless you untick
+`prerelease`: keep it on in the IPTVnator repository itself,
 where a Latest release without the desktop updater's files would break
 auto-update; a fork publishing for its own users can untick it. It builds the PWA
 (`pnpm nx build web --configuration=pwa`, as the Docker image does), checks the
