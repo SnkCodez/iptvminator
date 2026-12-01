@@ -399,6 +399,14 @@ includes the matching FFmpeg source archive with its artifacts.
 | Menu | context menu of the focused item; on the picture: playback options when Media3 is available, otherwise open the stream in an external player; **long press**: IPTVnator settings. The HDMI-CEC context-menu key and Y on a game controller do the same |
 | ▶⏸ ⏪ ⏩ | play/pause, −15 s, +30 s |
 
+The screen has three zones: the left bar, the top bar and the content. In the
+left bar ▲ ▼ move icon by icon down to Settings and stop at the ends, and ▶
+enters the content where you left it on that page. In the content ◀ at the
+left edge returns to the current section's icon and ▲ at the top reaches the
+top bar; ▲ ▼ never jump into the left bar. ▼ from the top bar returns to the
+content. Dialogs, menus and fullscreen keep their own navigation
+(`tests/tv-zones.mjs`).
+
 A physical keyboard can edit a D-pad-focused text field directly. Left and
 Right adjust the focused timeline or volume slider in fullscreen. Right
 from a channel goes through its available row actions on the way to the preview.
@@ -482,7 +490,7 @@ from a channel goes through its available row actions on the way to the preview.
 WWW=/path/to/dist/apps/web tv-shell/devserver/run-dev.sh        # http://127.0.0.1:43330
 # in a browser: F9 = Back, F10 = Menu, F8 = Play/Pause, F7 = external player
 # remote-control tests (Playwright, also run by the workflow) against the dev server
-node tv-shell/tests/tv-remote.mjs ; node tv-shell/tests/tv-longlist.mjs
+node tv-shell/tests/tv-remote.mjs ; node tv-shell/tests/tv-longlist.mjs ; node tv-shell/tests/tv-zones.mjs
 
 # native document-picker regression: a debug APK must already be installed
 # on an English-language Android emulator (physical devices are excluded)

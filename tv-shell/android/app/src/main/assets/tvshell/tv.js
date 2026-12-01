@@ -337,11 +337,13 @@
             weightedDistance(majorAxisDistance(dir, src, r2), minorAxisDistance(dir, src, r2));
     }
 
-    function findNext(dir, srcRect, scope, exclude) {
+    /** `allow`: optional filter, e.g. the workspace zones a move may reach. */
+    function findNext(dir, srcRect, scope, exclude, allow) {
         var list = candidates(scope, exclude, true);
         var best = null;
         for (var i = 0; i < list.length; i++) {
             var c = list[i];
+            if (allow && !allow(c.el)) continue;
             if (exclude && (exclude.contains(c.el) || c.el.contains(exclude))) {
                 // nested: a card and the button inside it. Allow leaving a child
                 // for its parent only when the parent is in the direction.
@@ -554,11 +556,102 @@
         return el;
     }
 
+    // ------------------------------------------------------------- zones
+    // The workspace splits the screen into the left rail, the top bar and the content. Spatial
+    // navigation alone crossed between them: a rail icon far below (Settings) lost to a nearer
+    // card, and Right from the rail landed in the top bar. With the TV layout:
+    //   rail     Up/Down step icon by icon in order and stop at the ends; Right enters the content
+    //   content  Left may reach the rail (on the current section's icon), Up may reach the top bar;
+    //            Down and Right stay in the content
+    //   top bar  Down returns to the content, Left may reach the rail, Up and Right stay in it
+    // Overlays and fullscreen keep their own scope and are not affected.
+    var RAIL_SELECTOR = '.app-rail';
+    var HEADER_SELECTOR = 'app-workspace-shell-header';
+    var lastContentFocus = null; // { el, path }: where Right from the rail returns to on this page
+
+    function zoneOf(el, rail, header) {
+        if (!el || el === document.body) return null;
+        if (rail && rail.contains(el)) return 'rail';
+        if (header && header.contains(el)) return 'header';
+        if (el.closest && el.closest('.cdk-overlay-container')) return 'overlay';
+        return 'content';
+    }
+
+    /** The zones of the workspace, or null where they do not apply. */
+    function workspaceZones(scope) {
+        if (touchLayout || scope !== document || document.fullscreenElement) return null;
+        var rail = document.querySelector(RAIL_SELECTOR);
+        if (!rail || !isVisible(rail)) return null;
+        return { rail: rail, header: document.querySelector(HEADER_SELECTOR) };
+    }
+
+    /** May a move in `dir` from the `from` zone land on an element of the `to` zone? */
+    function zoneAllows(from, to, dir) {
+        if (to === from) return true;
+        if (to === 'rail') return dir === 'left';
+        if (from === 'content') return to === 'header' && dir === 'up';
+        if (from === 'header') return to === 'content' && dir === 'down';
+        return false;
+    }
+
+    function railItems(rail) {
+        return candidates(rail, null).sort(function (a, b) { return a.rect.top - b.rect.top; });
+    }
+
+    /** The rail icon of the section on screen, if it is marked. */
+    function currentRailItem(rail) {
+        var mark = rail.querySelector('[aria-current="page"],.is-active,.active');
+        return mark && mark.isConnected && qualifies(mark) ? mark : null;
+    }
+
+    /** Where Right from the rail lands: the content element focused last on this page, else the top-left one. */
+    function contentEntry(zones, from) {
+        var kept = lastContentFocus && lastContentFocus.path === location.pathname ? lastContentFocus.el : null;
+        if (kept && kept.isConnected && inView(kept.getBoundingClientRect()) && qualifies(kept)) return kept;
+        var list = candidates(document, null);
+        var best = null, bestScore = Infinity;
+        for (var i = 0; i < list.length; i++) {
+            // Snack bars and tooltips live in the overlay container, outside the content zone.
+            if (zoneOf(list[i].el, zones.rail, zones.header) !== 'content') continue;
+            var score = list[i].rect.top * 3 + list[i].rect.left; // reading order, top-left first
+            if (score < bestScore) {
+                bestScore = score;
+                best = list[i].el;
+            }
+        }
+        return best ? listEntry(best, from) : null;
+    }
+
+    function moveInRail(dir, active, zones) {
+        if (dir === 'left') return false;
+        if (dir === 'right') {
+            var entry = contentEntry(zones, active);
+            if (!entry) return false;
+            setFocus(entry);
+            return true;
+        }
+        var items = railItems(zones.rail);
+        for (var i = 0; i < items.length; i++) {
+            if (items[i].el !== active) continue;
+            var next = items[i + (dir === 'down' ? 1 : -1)];
+            if (!next) return false; // the ends stay
+            setFocus(next.el);
+            return true;
+        }
+        return false;
+    }
+
     function move(dir, retried) {
         var scope = navigationScope();
         var active = document.activeElement;
         if (!retried && isContainerFocus(active) && enterContainer(active)) return true;
         var exclude = active && active !== document.body ? active : null;
+        var zones = exclude ? workspaceZones(scope) : null;
+        var zone = zones ? zoneOf(exclude, zones.rail, zones.header) : null;
+        if (zone === 'rail') return moveInRail(dir, exclude, zones);
+        var allow = zone === 'content' || zone === 'header' ? function (el) {
+            return zoneAllows(zone, zoneOf(el, zones.rail, zones.header), dir);
+        } : null;
         var src = sourceRect();
         if (exclude && (exclude.tagName === 'VIDEO' || exclude.tagName === 'AUDIO')) {
             // The picture is huge and its controls sit inside it: navigate
@@ -571,7 +664,7 @@
         reach[dir === 'up' ? 'top' : dir === 'down' ? 'bottom' : dir] = dir === 'up' || dir === 'down' ? window.innerHeight : window.innerWidth;
         var next;
         try {
-            next = findNext(dir, src, scope, exclude);
+            next = findNext(dir, src, scope, exclude, allow);
         } finally {
             reach.top = reach.right = reach.bottom = reach.left = 0;
         }
@@ -579,6 +672,10 @@
         // that list's selected entry, else its first, instead of whichever entry is level with the
         // source: the Live TV rail icon sits beside the 4th category.
         if (next && exclude && (dir === 'left' || dir === 'right')) next = { el: listEntry(next.el, exclude) };
+        // Left into the rail returns to the icon of the section on screen.
+        if (next && zones && zoneOf(next.el, zones.rail, zones.header) === 'rail') {
+            next = { el: currentRailItem(zones.rail) || next.el };
+        }
         // Channel list beside a preview player: keep the row's own actions reachable. When
         // Right leaves the row, prefer the picture over unrelated controls beside the list.
         // Left from that picture returns to the playing channel, not an overlay button in its
@@ -1663,6 +1760,9 @@
             for (var i = 0; i < previous.length; i++) if (previous[i] !== t) previous[i].classList.remove(FOCUS_CLASS);
             paintFocus(t);
             lastRect = rectOf(t);
+            if (zoneOf(t, document.querySelector(RAIL_SELECTOR), document.querySelector(HEADER_SELECTOR)) === 'content') {
+                lastContentFocus = { el: t, path: location.pathname };
+            }
         }, true);
         // When the focused element disappears (virtual scroll recycling, route
         // change), re-establish focus near the previous position.

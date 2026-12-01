@@ -21,8 +21,9 @@ F9 for Back, F10 for Menu, and F8 for Play/Pause.
 
 ## Validate changes
 
-- With the dev server running, run `node tv-shell/tests/tv-remote.mjs` and
-  `node tv-shell/tests/tv-longlist.mjs` for Chromium remote-control coverage.
+- With the dev server running, run `node tv-shell/tests/tv-remote.mjs`,
+  `node tv-shell/tests/tv-longlist.mjs` and `node tv-shell/tests/tv-zones.mjs`
+  for Chromium remote-control coverage.
 - Run `node --test tv-shell/tests/*.test.mjs` for reference server and fixture
   checks. Run `./gradlew :backend:check` from `tv-shell/android` for the Java backend.
 - For WebView and native bridge changes, follow the [Android emulator checks](README.md#developing-and-testing-on-a-pc).

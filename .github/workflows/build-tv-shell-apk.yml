@@ -148,6 +148,7 @@ jobs:
           status=0
           node "$SHELL_DIR/tests/tv-remote.mjs" --shots "$SHOTS/remote" || status=1
           node "$SHELL_DIR/tests/tv-longlist.mjs" --shots "$SHOTS/longlist" || status=1
+          node "$SHELL_DIR/tests/tv-zones.mjs" --shots "$SHOTS/zones" || status=1
           if [ "$status" != 0 ]; then
             echo "--- dev server log"
             cat "$LOG"

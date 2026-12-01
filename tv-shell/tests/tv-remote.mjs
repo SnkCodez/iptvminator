@@ -116,9 +116,12 @@ await key('Enter');
 await page.waitForURL('**/workspace/sources');
 const addM3u = page.getByRole('button', { name: 'Add M3U', exact: true });
 await expect(addM3u).toBeVisible();
-// Past the last rail link, Down enters the welcome: its "Add source" action,
-// then the source types, one per row.
-await key('ArrowDown', 3);
+// Down stays in the rail: past the last link it reaches Settings and stops there
+// (tests/tv-zones.mjs covers the zones in full).
+await key('ArrowDown', 4);
+await expect(page.getByRole('link', { name: 'Open settings', exact: true })).toBeFocused();
+// Right enters the welcome: its "Add source" action, then the source types, one per row.
+await key('ArrowRight');
 await expect(page.getByRole('button', { name: 'Add source', exact: true })).toBeFocused();
 await key('ArrowDown');
 await expect(addM3u).toBeFocused();
