@@ -404,8 +404,13 @@ left bar ▲ ▼ move icon by icon down to Settings and stop at the ends, and �
 enters the content where you left it on that page. In the content ◀ at the
 left edge returns to the current section's icon and ▲ at the top reaches the
 top bar; ▲ ▼ never jump into the left bar. ▼ from the top bar returns to the
-content. Dialogs, menus and fullscreen keep their own navigation
-(`tests/tv-zones.mjs`).
+content. In the content the arrows follow the current row or column first,
+scrolling it (also past rows a long list has not drawn yet), so no row,
+category or item is skipped: ▲ and ◀ leave the content only from its first
+row or item, and ▼ and ▶ stop at the end of a list or a row instead of
+jumping to another column. Dialogs, menus and fullscreen keep their own
+navigation (`tests/tv-zones.mjs`, which uses the mock provider's large
+`many`/`pass` catalog for the long lists).
 
 A physical keyboard can edit a D-pad-focused text field directly. Left and
 Right adjust the focused timeline or volume slider in fullscreen. Right

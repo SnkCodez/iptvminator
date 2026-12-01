@@ -9,6 +9,9 @@
  *   Up / Down in the content   never enter the rail; Up from the top reaches the top bar
  *   Down from the top bar      returns to the content (never the rail)
  *   every stop                 shows the focus ring, on screen
+ *   long lists                 (mock user `many`) Up and Left leave the content only from its
+ *                              first row / item, after scrolling back through every category,
+ *                              section and item, even when the rows above are not drawn yet
  *
  *   node tests/tv-zones.mjs [--url http://127.0.0.1:43330] [--provider http://127.0.0.1:43331] [--shots dir]
  */
@@ -55,6 +58,7 @@ function where(page) {
     });
 }
 const say = (w) => `[${w.zone}] "${w.label}"`;
+const KEY_DIR = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
 
 async function press(page, key) {
     await page.keyboard.press(key);
@@ -228,6 +232,238 @@ for (const [width, height] of [[1280, 720], [960, 540]]) {
         check(false, 'Sources: the Stalker filter is on screen');
     }
     await page.screenshot({ path: join(SHOTS, `${width}x${height}-sources.png`) });
+    await context.close();
+    await longLists(width, height);
+}
+
+// ------------------------------------------------------------------ long lists
+// A large catalog (mock user `many`: 14 categories per type, long lists) and a long viewing
+// history. Every scrolling screen is walked to its end and back with the remote only.
+
+/** Focused element, its zone, its category/section, and whether anything is still scrolled past it. */
+function stop(page, dir) {
+    return page.evaluate((dir) => {
+        const a = document.activeElement;
+        if (!a || a === document.body) return { zone: 'none', label: '(nothing)', key: '(nothing)', visible: false, atEdge: true };
+        const r = a.getBoundingClientRect();
+        const label = (a.getAttribute('aria-label') || a.innerText || a.tagName).replace(/\s+/g, ' ').trim().slice(0, 60);
+        // Category: the synthetic names carry it ("Film Group 03 Movie 07"); else the nearest section heading.
+        const group = (label.match(/(Live|Film|Show) Group \d\d/) || [])[0] || null;
+        // Section: the <section> holding the element (a dashboard rail, a settings section), named by its class.
+        const box = a.closest('section');
+        const section = box ? box.className.split(' ')[0] + ':' + [...box.parentElement.children].indexOf(box) : null;
+        // Row: the cards a horizontal row scrolls (a dashboard rail's viewport).
+        const row = a.closest('.rail__viewport, [class*="row"]');
+        const rowKey = row ? [...document.querySelectorAll('.rail__viewport, [class*="row"]')].indexOf(row) : null;
+        // Anything left to scroll towards `dir` in an ancestor (page included)?
+        const vertical = dir === 'up' || dir === 'down';
+        let atEdge = true;
+        for (let n = a.parentElement; n; n = n.parentElement) {
+            const s = n === document.body ? document.scrollingElement : n;
+            const cs = getComputedStyle(n);
+            const scrolls = s === document.scrollingElement || /(auto|scroll|overlay)/.test(vertical ? cs.overflowY : cs.overflowX);
+            if (!scrolls) continue;
+            const pos = vertical ? s.scrollTop : s.scrollLeft;
+            const max = vertical ? s.scrollHeight - s.clientHeight : s.scrollWidth - s.clientWidth;
+            if ((dir === 'up' || dir === 'left') ? pos > 1 : max - pos > 1) atEdge = false;
+            if (n === document.body) break;
+        }
+        return {
+            zone: a.closest('.app-rail') ? 'rail'
+                : a.closest('.cdk-overlay-container') ? 'overlay'
+                : a.closest('app-workspace-shell-header') ? 'header'
+                : 'content',
+            label,
+            key: `${label}@${Math.round(r.left)},${Math.round(r.top)}`,
+            group,
+            section,
+            rowKey,
+            top: Math.round(r.top),
+            atEdge,
+            visible: (a.classList.contains('tv-focus') || !!a.closest('.tv-focus')) &&
+                r.width > 0 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth,
+        };
+    }, dir);
+}
+
+/** After focus left the content from the marked element: is everything around it at its edge towards `dir`? */
+function leftFromEdge(page, dir) {
+    return page.evaluate((dir) => {
+        const a = document.querySelector('[data-zones-test-last]');
+        if (!a) return true;
+        const vertical = dir === 'up' || dir === 'down';
+        for (let n = a.parentElement; n; n = n.parentElement) {
+            const s = n === document.body ? document.scrollingElement : n;
+            const cs = getComputedStyle(n);
+            if (s !== document.scrollingElement && !/(auto|scroll|overlay)/.test(vertical ? cs.overflowY : cs.overflowX)) continue;
+            const pos = vertical ? s.scrollTop : s.scrollLeft;
+            const max = vertical ? s.scrollHeight - s.clientHeight : s.scrollWidth - s.clientWidth;
+            if ((dir === 'up' || dir === 'left') ? pos > 1 : max - pos > 1) return false;
+            if (n === document.body) break;
+        }
+        return true;
+    }, dir);
+}
+
+/**
+ * Press `key` until focus leaves the content or stops moving. Returns the content stops, the
+ * stop that left the content (or null) and the last content stop before it, with whether the
+ * content was scrolled to its edge when focus left it (tv.js may scroll first in that same press).
+ */
+async function walk(page, key, max, sameRow = false) {
+    const dir = KEY_DIR[key];
+    const stops = [await stop(page, dir)];
+    let still = 0;
+    for (let i = 0; i < max; i++) {
+        await page.evaluate(() => {
+            document.querySelectorAll('[data-zones-test-last]').forEach((e) => e.removeAttribute('data-zones-test-last'));
+            document.activeElement?.setAttribute('data-zones-test-last', '');
+        });
+        await page.keyboard.press(key);
+        await page.waitForTimeout(140);
+        const s = await stop(page, dir);
+        if (s.zone !== 'content') {
+            const edge = { ...stops[stops.length - 1], atEdge: await leftFromEdge(page, dir) };
+            return { stops, left: s, edge };
+        }
+        if (sameRow && s.rowKey !== stops[0].rowKey) break;
+        if (s.key === stops[stops.length - 1].key) {
+            if (++still >= 3) break;
+            continue;
+        }
+        still = 0;
+        stops.push(s);
+    }
+    return { stops, left: null, edge: stops[stops.length - 1] };
+}
+
+function names(stops, field) {
+    return [...new Set(stops.map((s) => s[field]).filter(Boolean))];
+}
+
+/**
+ * Down to the end, then Up to the top bar: Up passes every category and section Down passed,
+ * and leaves the content only from its first row (nothing above, scrolled or not drawn).
+ */
+async function upAndDown(page, name) {
+    const down = await walk(page, 'ArrowDown', 160);
+    check(!down.left, `${name}: Down stays in the content to its end` + (down.left ? ` (left to [${down.left.zone}] "${down.left.label}")` : ''));
+    const hidden = down.stops.find((s) => !s.visible);
+    const up = await walk(page, 'ArrowUp', 220);
+    const hiddenUp = up.stops.find((s) => !s.visible);
+    check(!hidden && !hiddenUp, `${name}: the focus is visible at every stop` + (hidden || hiddenUp ? ` (not on "${(hidden || hiddenUp).label}")` : ''));
+    check(!!up.left && up.left.zone === 'header', `${name}: Up from the end reaches the top bar` + (up.left ? ` ([${up.left.zone}] "${up.left.label}")` : ' (never left the content)'));
+    check(!up.left || up.edge.atEdge, `${name}: Up leaves the content only from its first row` +
+        (up.left && !up.edge.atEdge ? ` (left from "${up.edge.label}" with content still scrolled above)` : ''));
+    for (const field of ['group', 'section']) {
+        const missed = names(down.stops, field).filter((g) => !names(up.stops, field).includes(g));
+        const label = field === 'group' ? 'category' : 'section';
+        check(missed.length === 0, `${name}: Up passes every ${label} Down passed (${names(down.stops, field).length})` +
+            (missed.length ? ` — skipped: ${missed.slice(0, 6).join(', ')}${missed.length > 6 ? ', …' : ''}` : ''));
+    }
+    console.log(`    ${name}: ${down.stops.length} stops down, ${up.stops.length} up`);
+}
+
+/** Along a row: Right to its end (or 30 stops), then Left back to the rail without skipping items. */
+async function acrossRow(page, name) {
+    const right = await walk(page, 'ArrowRight', 30, true);
+    check(!right.left, `${name}: Right stays in the content along the row` + (right.left ? ` (left to [${right.left.zone}] "${right.left.label}")` : ''));
+    const left = await walk(page, 'ArrowLeft', 60);
+    check(!!left.left && left.left.zone === 'rail', `${name}: Left from the row's end reaches the left bar` + (left.left ? ` ([${left.left.zone}] "${left.left.label}")` : ' (never left the content)'));
+    check(!left.left || left.edge.atEdge, `${name}: Left leaves the content only from the row's first item` +
+        (left.left && !left.edge.atEdge ? ` (left from "${left.edge.label}" with the row still scrolled)` : ''));
+    const passed = new Set(left.stops.map((s) => s.label));
+    const missed = right.stops.map((s) => s.label).filter((l) => !passed.has(l));
+    check(missed.length === 0, `${name}: Left passes every item Right passed (${right.stops.length})` +
+        (missed.length ? ` — skipped: ${missed.slice(0, 4).join(', ')}` : ''));
+}
+
+async function focusContent(page, selector) {
+    const ok = await page.evaluate((selector) => {
+        const el = [...document.querySelectorAll(selector)].find((e) => {
+            const r = e.getBoundingClientRect();
+            return r.width > 0 && r.top >= 0 && r.top < innerHeight && !e.closest('.app-rail, app-workspace-shell-header');
+        });
+        el?.focus();
+        return !!el;
+    }, selector);
+    await page.waitForTimeout(150);
+    return ok;
+}
+
+async function longLists(width, height) {
+    console.log(`\n6. long lists (${width}×${height}): every scrolling screen, to the end and back, remote only`);
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch: false });
+    const page = await context.newPage();
+    await open(page, '/workspace/sources');
+    await page.getByRole('button', { name: 'Add Xtream', exact: true }).click();
+    const dialog = page.locator('mat-dialog-container');
+    await dialog.waitFor();
+    for (const [name, value] of [['title', 'Large portal'], ['serverUrl', PROVIDER], ['username', 'many'], ['password', 'pass']]) {
+        await dialog.locator(`input[formcontrolname="${name}"]`).fill(value);
+    }
+    await dialog.getByRole('button', { name: 'Add playlist', exact: true }).click();
+    await page.waitForURL(/\/workspace\/xtreams\/[^/]+\//, { timeout: 20000 });
+    const id = new URL(page.url()).pathname.split('/')[3];
+    const source = `/workspace/xtreams/${id}`;
+    // Load each catalog once, then a viewing history: Home and Recently viewed get long rows.
+    for (const type of ['vod', 'series', 'live']) await open(page, `${source}/${type}`);
+    await page.evaluate((playlistId) => {
+        const now = Date.now();
+        const items = [];
+        for (let g = 0; g < 14; g++) {
+            for (let i = 1; i <= 4; i++) {
+                for (const [type, base] of [['movie', 120000], ['series', 130000], ['live', 110000]]) {
+                    items.push({ id: `${type}:${base + g * 100 + i}`, viewedAt: new Date(now - items.length * 60000).toISOString() });
+                }
+            }
+        }
+        localStorage.setItem('xtream-recent-items', JSON.stringify({ [playlistId]: items }));
+    }, id);
+
+    const screens = [
+        ['Home', '/workspace/dashboard', null, true],
+        // Entered with Right from the rail: the app focuses the rail again after loading this page.
+        ['Live TV categories', `${source}/live`, null, false],
+        ['Live TV channels', `${source}/live`, 'mat-card', true],
+        ['Movies', `${source}/vod`, 'mat-card', true],
+        ['Series', `${source}/series`, 'mat-card', true],
+        ['Episodes', `${source}/series/1301/130101`, 'button[aria-label^="Play episode"]', false],
+        ['Recently added', `${source}/recently-added`, null, true],
+        ['Recently viewed', '/workspace/global-recent', null, true],
+        ['Settings', '/workspace/settings', null, false],
+    ];
+    for (const [name, path, selector, rows] of screens) {
+        await open(page, path);
+        await page.waitForTimeout(800);
+        if (selector) {
+            if (!(await focusContent(page, selector))) {
+                check(false, `${name}: ${selector} is on screen`);
+                continue;
+            }
+        } else {
+            await focusRail(page, 0);
+            const entered = await press(page, 'ArrowRight');
+            if (entered.zone !== 'content') {
+                check(false, `${name}: Right from the rail enters the content (${say(entered)})`);
+                continue;
+            }
+        }
+        const first = await stop(page, 'down');
+        await upAndDown(page, name);
+        if (rows) {
+            await open(page, path);
+            await page.waitForTimeout(800);
+            if (selector) await focusContent(page, selector);
+            else {
+                await focusRail(page, 0);
+                await press(page, 'ArrowRight');
+            }
+            await acrossRow(page, name);
+        }
+        await page.screenshot({ path: join(SHOTS, `${width}x${height}-long-${name.replace(/\W+/g, '-')}.png`) });
+        if (!first.visible) check(false, `${name}: the first stop shows the focus ring`);
+    }
     await context.close();
 }
 

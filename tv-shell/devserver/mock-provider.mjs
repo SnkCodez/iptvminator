@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 /**
  * Tiny stand-in for an IPTV provider, used only to exercise the shell locally:
- *   GET /player_api.php?username&password[&action]   (Xtream Codes API subset)
+ *   GET /player_api.php?username&password[&action]   (Xtream Codes API subset;
+ *       user/pass: the small catalog the suites use, many/pass: 14 categories per
+ *       type with long lists, for tests/tv-zones.mjs)
  *   GET /sample.m3u                                  (M3U playlist)
  *   GET /live|movie|series/...                        (a short WebM clip, if available)
  *
@@ -97,11 +99,50 @@ for (let i = 1; i <= 5; i++) {
     });
 }
 
-function seriesInfo(seriesId) {
-    const show = series.find((s) => String(s.series_id) === String(seriesId)) ?? series[0];
+/**
+ * A large catalog for the remote-control zone tests (username `many`): many categories and
+ * long lists, so every screen scrolls and virtual lists only render part of their rows.
+ */
+function largeCatalog() {
+    const pad = (n) => String(n).padStart(2, '0');
+    const groups = (base, label) => Array.from({ length: 14 }, (_, i) => ({ category_id: String(base + i + 1), category_name: `${label} ${pad(i + 1)}`, parent_id: 0 }));
+    const live = groups(1100, 'Live Group');
+    const vod = groups(1200, 'Film Group');
+    const shows = groups(1300, 'Show Group');
+    const liveStreamsLarge = [];
+    const vodStreamsLarge = [];
+    const seriesLarge = [];
+    live.forEach((cat, c) => {
+        for (let i = 1; i <= 25; i++) {
+            const id = 110000 + c * 100 + i;
+            liveStreamsLarge.push({ ...liveStreams[0], num: liveStreamsLarge.length + 1, name: `${cat.category_name} Channel ${pad(i)}`, stream_id: id, epg_channel_id: `big${id}`, category_id: cat.category_id });
+        }
+    });
+    vod.forEach((cat, c) => {
+        for (let i = 1; i <= 25; i++) {
+            const id = 120000 + c * 100 + i;
+            vodStreamsLarge.push({ ...vodStreams[0], num: id, name: `${cat.category_name} Movie ${pad(i)}`, stream_id: id, category_id: cat.category_id, added: String(1700000000 + id) });
+        }
+    });
+    shows.forEach((cat, c) => {
+        for (let i = 1; i <= 12; i++) {
+            const id = 130000 + c * 100 + i;
+            seriesLarge.push({ ...series[0], num: id, name: `${cat.category_name} Show ${pad(i)}`, series_id: id, category_id: cat.category_id, last_modified: String(1700000000 + id) });
+        }
+    });
+    return { liveCategories: live, vodCategories: vod, seriesCategories: shows, liveStreams: liveStreamsLarge, vodStreams: vodStreamsLarge, series: seriesLarge, seasons: 3, episodesPerSeason: 12 };
+}
+const catalogs = {
+    user: { liveCategories, vodCategories, seriesCategories, liveStreams, vodStreams, series, seasons: 2, episodesPerSeason: 4 },
+    many: largeCatalog(),
+};
+
+function seriesInfo(seriesId, catalog = catalogs.user) {
+    const show = catalog.series.find((s) => String(s.series_id) === String(seriesId)) ?? catalog.series[0];
+    const seasonNumbers = Array.from({ length: catalog.seasons }, (_, i) => i + 1);
     const episodes = {};
-    for (let season = 1; season <= 2; season++) {
-        episodes[String(season)] = Array.from({ length: 4 }, (_, i) => ({
+    for (const season of seasonNumbers) {
+        episodes[String(season)] = Array.from({ length: catalog.episodesPerSeason }, (_, i) => ({
             id: String(show.series_id * 100 + season * 10 + i + 1),
             episode_num: i + 1,
             title: `S${season}E${i + 1}`,
@@ -113,7 +154,7 @@ function seriesInfo(seriesId) {
         }));
     }
     return {
-        seasons: [1, 2].map((n) => ({ season_number: n, name: `Season ${n}`, cover: '', air_date: '2020-01-01', episode_count: 4, overview: '' })),
+        seasons: seasonNumbers.map((n) => ({ season_number: n, name: `Season ${n}`, cover: '', air_date: '2020-01-01', episode_count: catalog.episodesPerSeason, overview: '' })),
         info: { ...show },
         episodes,
     };
@@ -176,11 +217,14 @@ createServer((req, res) => {
     if (url.pathname === '/player_api.php') {
         const username = q.get('username') || '';
         const password = q.get('password') || '';
-        if (username !== 'user' || password !== 'pass') {
+        // `user` serves the small catalog the suites rely on; `many` the large one (tests/tv-zones.mjs).
+        const catalog = password === 'pass' && Object.hasOwn(catalogs, username) ? catalogs[username] : undefined;
+        if (!catalog) {
             res.writeHead(200, { 'Content-Type': 'application/json' });
             return res.end(JSON.stringify({ user_info: { auth: 0, status: 'Disabled' } }));
         }
         const action = q.get('action') || '';
+        const inCategory = (list) => (q.get('category_id') ? list.filter((s) => s.category_id === q.get('category_id')) : list);
         let body;
         switch (action) {
             case '':
@@ -188,29 +232,29 @@ createServer((req, res) => {
                 body = accountInfo(username, password);
                 break;
             case 'get_live_categories':
-                body = liveCategories;
+                body = catalog.liveCategories;
                 break;
             case 'get_vod_categories':
-                body = vodCategories;
+                body = catalog.vodCategories;
                 break;
             case 'get_series_categories':
-                body = seriesCategories;
+                body = catalog.seriesCategories;
                 break;
             case 'get_live_streams':
-                body = q.get('category_id') ? liveStreams.filter((s) => s.category_id === q.get('category_id')) : liveStreams;
+                body = inCategory(catalog.liveStreams);
                 break;
             case 'get_vod_streams':
-                body = q.get('category_id') ? vodStreams.filter((s) => s.category_id === q.get('category_id')) : vodStreams;
+                body = inCategory(catalog.vodStreams);
                 break;
             case 'get_series':
-                body = q.get('category_id') ? series.filter((s) => s.category_id === q.get('category_id')) : series;
+                body = inCategory(catalog.series);
                 break;
             case 'get_series_info':
-                body = seriesInfo(q.get('series_id'));
+                body = seriesInfo(q.get('series_id'), catalog);
                 break;
             case 'get_vod_info': {
                 const id = q.get('vod_id');
-                const movie = vodStreams.find((v) => String(v.stream_id) === String(id)) ?? vodStreams[0];
+                const movie = catalog.vodStreams.find((v) => String(v.stream_id) === String(id)) ?? catalog.vodStreams[0];
                 body = { info: { movie_image: '', plot: 'A movie.', duration: '01:30:00', rating: '7.5' }, movie_data: { ...movie, container_extension: 'mp4' } };
                 break;
             }

@@ -238,6 +238,9 @@
 
     /** The checks that cost: the disabled state, the ancestor walk, the style, the container test. */
     function qualifies(el) {
+        // A row's scroll arrows (tabindex -1) are for the pointer: the D-pad scrolls a row by
+        // moving along it, and stopping on an arrow between two cards would be a dead step.
+        if (el.classList && el.classList.contains('rail__chev')) return false;
         if (isDisabled(el) || !isShown(el) || !ensureFocusable(el)) return false;
         // Landing zones (dialog container, scroll owners, detail shells)
         // are never navigation targets: their children are.
@@ -375,6 +378,55 @@
             node = node.parentElement;
         }
         return document.scrollingElement || document.documentElement;
+    }
+
+    /** How far `scroller` can still scroll towards `dir`. */
+    function scrollRoom(scroller, dir) {
+        switch (dir) {
+            case 'up': return scroller.scrollTop;
+            case 'left': return scroller.scrollLeft;
+            case 'down': return scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop;
+            default: return scroller.scrollWidth - scroller.clientWidth - scroller.scrollLeft;
+        }
+    }
+
+    /**
+     * The nearest ancestor of `el` (the page included) that can still scroll towards `dir`, or null
+     * when every one is at its edge in that direction.
+     */
+    function scrolledAncestor(el, dir) {
+        var vertical = dir === 'up' || dir === 'down';
+        for (var node = el && el.parentElement; node && node !== document.body && node !== document.documentElement; node = node.parentElement) {
+            var cs = getComputedStyle(node);
+            if (!/(auto|scroll|overlay)/.test(vertical ? cs.overflowY : cs.overflowX)) continue;
+            if (scrollRoom(node, dir) > 1) return node;
+        }
+        var page = document.scrollingElement || document.documentElement;
+        return scrollRoom(page, dir) > 1 ? page : null;
+    }
+
+    /**
+     * Is `el` an entry of a list running along `dir`: a row of cards for Left/Right, a column of
+     * entries for Up/Down? Its peers share its tag and first class and line up with it.
+     */
+    function isListItem(el, dir) {
+        var token = el && el.classList && el.classList[0];
+        if (!token || !window.CSS || !CSS.escape) return false;
+        var sel = el.tagName.toLowerCase() + '.' + CSS.escape(token);
+        var r = el.getBoundingClientRect();
+        var vertical = dir === 'up' || dir === 'down';
+        var box = el.parentElement;
+        for (var depth = 0; box && box !== document.body && depth < 4; depth++, box = box.parentElement) {
+            var peers = box.querySelectorAll(sel);
+            if (peers.length < 2) continue;
+            for (var i = 0; i < peers.length; i++) {
+                if (peers[i] === el) continue;
+                var p = peers[i].getBoundingClientRect();
+                if (p.width > 0 && Math.abs(vertical ? p.left - r.left : p.top - r.top) < 2) return true;
+            }
+            return false;
+        }
+        return false;
     }
 
     function scrollInDirection(scroller, dir, item) {
@@ -652,6 +704,13 @@
         var allow = zone === 'content' || zone === 'header' ? function (el) {
             return zoneAllows(zone, zoneOf(el, zones.rail, zones.header), dir);
         } : null;
+        // In the content a move first follows its own row or column (candidates in its beam): what
+        // is further along, scrolled away or not drawn yet by a virtual list, comes before anything
+        // else, so no row, category or item is skipped. With nothing left along it, Up and Left
+        // leave the content (top bar, rail); Down and Right stop at the end of a row or a list.
+        var media = exclude && (exclude.tagName === 'VIDEO' || exclude.tagName === 'AUDIO');
+        var guided = zone === 'content' && !media;
+        var leaving = guided && (dir === 'up' || dir === 'left');
         var src = sourceRect();
         if (exclude && (exclude.tagName === 'VIDEO' || exclude.tagName === 'AUDIO')) {
             // The picture is huge and its controls sit inside it: navigate
@@ -664,7 +723,14 @@
         reach[dir === 'up' ? 'top' : dir === 'down' ? 'bottom' : dir] = dir === 'up' || dir === 'down' ? window.innerHeight : window.innerWidth;
         var next;
         try {
-            next = findNext(dir, src, scope, exclude, allow);
+            var along = guided ? function (el) {
+                return zoneOf(el, zones.rail, zones.header) === 'content' && beamsOverlap(dir, src, el.getBoundingClientRect());
+            } : null;
+            next = findNext(dir, src, scope, exclude, along || allow);
+            var scrollAlong = guided && !next ? scrolledAncestor(exclude, dir) : null;
+            if (guided && !next && !scrollAlong && (leaving || !isListItem(exclude, dir))) {
+                next = findNext(dir, src, scope, exclude, allow);
+            }
         } finally {
             reach.top = reach.right = reach.bottom = reach.left = 0;
         }
@@ -710,6 +776,20 @@
             setFocus(next.el);
             return true;
         }
+        if (scrollAlong) {
+            // Scroll along and look again; repeated until the list reaches its edge, so a row or a
+            // category (also one a virtual list has not drawn yet) is never skipped. One item at a
+            // time from a list item, so the next row is drawn before the next look.
+            if (scrollInDirection(scrollAlong, dir, exclude)) {
+                movePainted = false;
+                setTimeout(function () {
+                    if (!move(dir, true)) movePainted = true;
+                }, 60);
+                return true;
+            }
+            return false;
+        }
+        if (guided) return false; // every scroller is at its edge in this direction: stay
         if (!retried) {
             var scroller = scrollableAncestor(exclude || (scope === document ? document.body : scope), dir);
             var virtualList = exclude && /^cdk-virtual-scroll-viewport$/i.test(scroller && scroller.tagName);
