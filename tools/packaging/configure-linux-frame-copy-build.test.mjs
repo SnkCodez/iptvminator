@@ -305,7 +305,7 @@ test('Linux CI no longer builds a runtime or Linux packages', () => {
     for (const profile of ['system', 'portable', 'flatpak']) {
         assert.doesNotMatch(
             buildWorkflow,
-            new RegExp(`linux_profile: ${profile}(?:\s|$)`)
+            new RegExp(`linux_profile: ${profile}(?:\\s|$)`)
         );
     }
     assert.doesNotMatch(
