@@ -640,12 +640,34 @@ test.describe('v0.19 profile migration', () => {
         await seedLegacyProfile(dataDir, 'xtream-2', true, true);
         // Leave the startup offer unanswered; the test drives the failing
         // import itself, then retries recovery explicitly.
-        const declined = await launchWithRecoveryChoice(dataDir, 0, false, true);
+        const declined = await launchWithRecoveryChoice(
+            dataDir,
+            0,
+            false,
+            true
+        );
         let launched = {
             electronApp: declined.app,
             mainWindow: declined.page,
         };
         try {
+            // IPTVminator's own profile has no legacy IndexedDB, so startup
+            // writes the automatic-migration receipt at its own pace. Wait for
+            // it and remove it: otherwise the forced import below is a no-op
+            // ({count: 0}) whenever startup wins the race.
+            await expect
+                .poll(() =>
+                    launched.mainWindow.evaluate(
+                        (key) => window.electron.dbGetAppState(key),
+                        migrationKey
+                    )
+                )
+                .toBe('1');
+            await sql(
+                launched.electronApp,
+                dataDir,
+                `DELETE FROM app_state WHERE key = '${migrationKey}'`
+            );
             await expect(
                 launched.mainWindow.evaluate(
                     (sources) =>
