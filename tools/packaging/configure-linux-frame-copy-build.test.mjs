@@ -298,148 +298,27 @@ test('preserves unrelated fpm dependencies and normalizes only frame-copy depend
     ]);
 });
 
-test('Linux CI builds one cached source runtime and packages three isolated profiles', () => {
-    assert.match(buildWorkflow, /^ {4}linux-embedded-mpv-runtime:$/m);
+test('Linux CI no longer builds a runtime or Linux packages', () => {
+    // IPTVminator packages only Windows and macOS.
+    assert.doesNotMatch(buildWorkflow, /^ {4}linux-embedded-mpv-runtime:$/m);
+    assert.doesNotMatch(buildWorkflow, /^ {4}build-linux:$/m);
     for (const profile of ['system', 'portable', 'flatpak']) {
-        assert.match(
+        assert.doesNotMatch(
             buildWorkflow,
-            new RegExp(`linux_profile: ${profile}(?:\\s|$)`)
+            new RegExp(`linux_profile: ${profile}(?:\s|$)`)
         );
     }
-    assert.doesNotMatch(buildWorkflow, /linux_profile: standard/);
-    assert.match(
-        buildWorkflow,
-        /configure-linux-frame-copy-build\.mjs --profile/
-    );
-    assert.match(
-        buildWorkflow,
-        /configure-linux-frame-copy-build\.mjs[\s\S]*--foreign-deb/
-    );
-    assert.match(
-        buildWorkflow,
-        /apt-cache policy[\s\S]*meson=1\.7\.2[\s\S]*toolchain-sha256/
-    );
-    assert.match(
-        buildWorkflow,
-        /key: \$\{\{ steps\.linux-runtime-cache-key\.outputs\.key \}\}/
-    );
-    const cacheStep = workflowStep(
-        'Restore pinned Linux runtime and immutable source inputs'
-    );
-    assert.match(cacheStep, /dist\/linux-frame-copy-runtime-source-inputs/);
-    assert.doesNotMatch(cacheStep, /linux-frame-copy-runtime-sources\.tar\.xz/);
-    assert.doesNotMatch(cacheStep, /THIRD_PARTY_NOTICES/);
-
-    const complianceStep = workflowStep(
-        'Generate Linux runtime notices and assemble source compliance'
-    );
-    assert.doesNotMatch(complianceStep, /^\s+if:/m);
-    assert.match(
-        complianceStep,
-        /generate-linux-runtime-notices\.cjs generate/
-    );
-    assert.match(complianceStep, /git rev-parse HEAD/);
-    assert.match(complianceStep, /git diff --binary HEAD/);
-    assert.match(
-        complianceStep,
-        /tar[\s\S]*linux-frame-copy-runtime-sources\.tar\.xz/
-    );
-    assert.match(
-        complianceStep,
-        /linux-source-archive-contract\.cjs create[\s\S]*source-archive-binding\.json/
-    );
-    assert.ok(
-        complianceStep.indexOf(
-            '--file dist/compliance/linux-frame-copy-runtime-sources.tar.xz'
-        ) < complianceStep.indexOf('linux-source-archive-contract.cjs create')
-    );
-    assert.match(complianceStep, /source-index\.json/);
-    assert.match(complianceStep, /THIRD_PARTY_NOTICES\.txt/);
-    assert.match(complianceStep, /embedded-mpv-notices\.json/);
-    assert.match(
-        complianceStep,
-        /SOURCE_INPUT_ROOT.*license-inputs[\s\S]*SOURCE_BUNDLE_ROOT.*license-inputs/
-    );
-    assert.match(
-        complianceStep,
-        /new Set\(expectedArchiveHashes\)\.size[\s\S]*archives\.length !== expectedArchiveHashes\.length/
-    );
-    assert.match(complianceStep, /prepare-linux-runtime-source-snapshot\.cjs/);
     assert.doesNotMatch(
-        complianceStep,
-        /cp -a "\$\{SOURCE_INPUT_ROOT\}\/git\/\."/
-    );
-    assert.ok(
-        complianceStep.indexOf('prepare-linux-runtime-source-snapshot.cjs') <
-            complianceStep.indexOf(
-                '--file dist/compliance/linux-frame-copy-runtime-sources.tar.xz'
-            )
-    );
-    assert.match(
-        complianceStep,
-        /libplacebo-source-record\.json[\s\S]*sourceGitCommit[\s\S]*sourceSubmodules/
-    );
-    assert.match(
-        complianceStep,
-        /prepare-linux-runtime-source-snapshot\.cjs assert-vcs-free/
-    );
-    assert.ok(
-        complianceStep.indexOf(
-            'prepare-linux-runtime-source-snapshot.cjs assert-vcs-free'
-        ) <
-            complianceStep.indexOf(
-                '--file dist/compliance/linux-frame-copy-runtime-sources.tar.xz'
-            )
-    );
-    assert.match(
         buildWorkflow,
-        /hashFiles\([^\n]*prepare-linux-runtime-source-snapshot\.cjs/
+        /Build and stage pinned LGPL Linux runtime/
     );
-    assert.match(
-        buildWorkflow,
-        /hashFiles\([^\n]*linux-source-archive-contract\.cjs/
-    );
-
-    const buildStep = workflowStep('Build and stage pinned LGPL Linux runtime');
-    assert.match(buildStep, /generate-linux-runtime-notices\.cjs collect/);
-    assert.match(
-        buildStep,
-        /linux-frame-copy-runtime-source-inputs[\s\S]*archives[\s\S]*git\/libplacebo/
-    );
-    assert.ok(
-        buildStep.indexOf('git clean -ffdqx') <
-            buildStep.indexOf(
-                'cp -a "${IPTVNATOR_EMBEDDED_MPV_LINUX_BUILD_ROOT}/sources/libplacebo"'
-            )
-    );
-    assert.doesNotMatch(buildStep, /linux-frame-copy-runtime-sources\.tar\.xz/);
-    assert.match(
-        buildWorkflow,
-        /IPTVNATOR_LINUX_FRAME_COPY_PROFILE: \$\{\{ matrix\.linux_profile/
-    );
-    const makeStep = workflowStep('Make Electron app');
-    assert.match(
-        makeStep,
-        /IPTVNATOR_LINUX_FRAME_COPY_PROFILE: \$\{\{ matrix\.linux_profile/
-    );
-    assert.match(buildWorkflow, /linux-frame-copy-runtime-sources\.tar\.xz/);
-    assert.match(buildWorkflow, /name: linux-frame-copy-runtime-sources/);
-    assert.match(buildWorkflow, /sourceSha256[\s\S]*source-index\.json/);
-    assert.match(
-        buildWorkflow,
-        /sourceArchive\?\.name[\s\S]*sourceArchive\?\.sha256/
-    );
-    assert.match(buildWorkflow, /sourceArchive\?\.schemaVersion/);
-    assert.match(buildWorkflow, /sourceArchive\?\.repositoryRevision/);
-    assert.match(buildWorkflow, /execFileSync\('git', \['rev-parse', 'HEAD'\]/);
 });
 
 test('keeps non-Linux builds independent from the Linux runtime prerequisite', () => {
     const crossPlatformJob = buildWorkflowConfig.jobs?.['build-cross-platform'];
-    const linuxJob = buildWorkflowConfig.jobs?.['build-linux'];
 
     assert.ok(crossPlatformJob);
-    assert.ok(linuxJob);
+    assert.equal(buildWorkflowConfig.jobs?.['build-linux'], undefined);
     assert.deepEqual(crossPlatformJob.needs, [
         'nightly-version',
         'appstream-website',
@@ -456,30 +335,6 @@ test('keeps non-Linux builds independent from the Linux runtime prerequisite', (
         ]
     );
     assert.equal(crossPlatformJob.strategy['fail-fast'], false);
-    assert.deepEqual(linuxJob.needs, [
-        'linux-embedded-mpv-runtime',
-        'nightly-version',
-    ]);
-    assert.deepEqual(
-        linuxJob.strategy.matrix.include.map(
-            ({ os, arch, linux_profile: profile }) => ({
-                os,
-                arch,
-                profile,
-            })
-        ),
-        [
-            { os: 'linux', arch: 'x64', profile: 'system' },
-            { os: 'linux', arch: 'x64', profile: 'portable' },
-            { os: 'linux', arch: 'x64', profile: 'flatpak' },
-        ]
-    );
-    assert.equal(
-        linuxJob.name,
-        'Build on ${{ matrix.os }} ${{ matrix.arch }} (${{ matrix.linux_profile }})'
-    );
-    assert.equal(linuxJob.strategy['fail-fast'], false);
-    assert.deepEqual(linuxJob.steps, crossPlatformJob.steps);
     // Windows runners default to PowerShell, where the bash-style
     // "${NIGHTLY_VERSION}" expands to nothing and the version script rejects
     // the empty value; the step must pin bash on every host.
@@ -492,22 +347,20 @@ test('keeps non-Linux builds independent from the Linux runtime prerequisite', (
     assert.deepEqual(buildWorkflowConfig.jobs['create-release'].needs, [
         'nightly-version',
         'build-cross-platform',
-        'build-linux',
     ]);
-    assert.match(buildWorkflow, /steps:\s+&electron-build-steps/);
-    assert.match(buildWorkflow, /steps:\s+\*electron-build-steps/);
+    // With one build job left, its steps are no longer shared via an anchor.
+    assert.doesNotMatch(buildWorkflow, /electron-build-steps/);
 });
 
-test('Linux runtime toolchain installs fontconfig generators without network wraps', () => {
-    const cacheKeyStep = workflowStep(
-        'Resolve Linux runtime toolchain cache key'
+test('the Linux runtime toolchain is no longer installed in CI', () => {
+    assert.doesNotMatch(
+        buildWorkflow,
+        /Resolve Linux runtime toolchain cache key/
     );
-    const installStep = workflowStep(
-        'Install pinned Linux runtime build dependencies'
+    assert.doesNotMatch(
+        buildWorkflow,
+        /Install pinned Linux runtime build dependencies/
     );
-
-    assert.match(cacheKeyStep, /\bapt-cache policy[\s\S]*\bgperf\b/);
-    assert.match(installStep, /^\s+gperf\s+\\$/m);
 });
 
 test('Linux CI verifies every package family and exercises intended environments', () => {
@@ -773,7 +626,7 @@ test('system package smoke environments install every direct helper runtime depe
 });
 
 test('Snap dependencies retry downloads and require assertions before local install', () => {
-    const step = buildWorkflowConfig.jobs['build-linux'].steps.find(
+    const step = buildWorkflowConfig.jobs['build-cross-platform'].steps.find(
         ({ name }) =>
             name === 'Verify Snap payloads and strict-confinement runtime'
     );
