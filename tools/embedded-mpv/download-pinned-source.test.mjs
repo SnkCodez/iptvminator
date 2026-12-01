@@ -153,26 +153,11 @@ test('ships and cache-keys every released Linux runtime tooling file', () => {
 
     assert.ok(releasedTooling.includes('download-pinned-source.mjs'));
 
-    // The archive must carry every build script the Linux builder needs, so
-    // the workflow's copy list has to stay in step with the released set.
-    const [, copiedBlock] =
-        workflow.match(
-            /cp \\\n((?:\s+\S+ \\\n)+)\s+"\$\{SOURCE_BUNDLE_ROOT\}\/tooling\/"/
-        ) ?? [];
-    assert.ok(copiedBlock, 'source bundle tooling copy step');
-    assert.deepEqual(
-        copiedBlock
-            .split('\n')
-            .map((line) => line.trim().replace(/ \\$/, ''))
-            .filter(Boolean)
-            .map((toolingPath) => path.posix.basename(toolingPath))
-            .sort(),
-        [...releasedTooling].sort()
-    );
-    assert.match(
-        workflow,
-        /hashFiles\([^)]*tools\/embedded-mpv\/download-pinned-source\.mjs[^)]*\)/
-    );
+    // IPTVminator packages only Windows and macOS: the build workflow no
+    // longer assembles the Linux runtime source bundle, so it has no tooling
+    // copy list that could drift from the released set.
+    assert.doesNotMatch(workflow, /SOURCE_BUNDLE_ROOT/);
+    assert.doesNotMatch(workflow, /^ {4}linux-embedded-mpv-runtime:/m);
 });
 
 test('uses the next mirror when the primary source is unavailable', () => {

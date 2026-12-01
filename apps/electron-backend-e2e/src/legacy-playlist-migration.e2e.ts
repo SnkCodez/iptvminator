@@ -364,7 +364,13 @@ test.describe('v0.19 profile migration', () => {
             dataDir,
         }) => {
             await seedLegacyProfile(dataDir, active);
-            let launched = await launchElectronApp(dataDir);
+            // IPTVminator never adopts the official app's old electron-backend
+            // profile: it offers recovery and copies the sources into its own.
+            const recovered = await launchWithRecoveryChoice(dataDir, 1);
+            let launched = {
+                electronApp: recovered.app,
+                mainWindow: recovered.page,
+            };
             try {
                 const page = launched.mainWindow;
                 await expect.poll(() => sourceCount(page)).toBe(65);
@@ -372,7 +378,7 @@ test.describe('v0.19 profile migration', () => {
                     await launched.electronApp.evaluate(({ app }) =>
                         app.getPath('userData')
                     )
-                ).toBe(join(dataDir, 'electron-backend'));
+                ).toBe(join(dataDir, 'user-data'));
                 await openSources(page);
                 await expect(
                     page.getByText('Legacy Stalker 0', { exact: true })
@@ -410,29 +416,11 @@ test.describe('v0.19 profile migration', () => {
                     userAgent: 'LegacySyntheticAgent',
                     count: 1,
                 });
+                // Recovery copies sources only: the official profile's renderer
+                // settings (volume, theme, language) stay in that profile.
                 expect(
                     await page.evaluate(() => localStorage.getItem('volume'))
-                ).toBe('0.37');
-                expect(
-                    await page.evaluate(
-                        () =>
-                            new Promise((resolve, reject) => {
-                                const r = indexedDB.open('ngStorage', 1);
-                                r.onerror = () => reject(r.error);
-                                r.onsuccess = () => {
-                                    const db = r.result,
-                                        q = db
-                                            .transaction('localStorage')
-                                            .objectStore('localStorage')
-                                            .get('settings');
-                                    q.onsuccess = () => {
-                                        db.close();
-                                        resolve(q.result);
-                                    };
-                                };
-                            })
-                    )
-                ).toMatchObject({ language: 'en', theme: 'dark' });
+                ).toBeNull();
                 expect(
                     await sql(
                         launched.electronApp,
@@ -454,34 +442,17 @@ test.describe('v0.19 profile migration', () => {
                         'SELECT count(*) AS count FROM recently_viewed'
                     )
                 ).toEqual([{ count: 1 }]);
-                // Retained source database is independent of current deletion.
-                expect(
-                    await page.evaluate(
-                        () =>
-                            new Promise<number>((resolve, reject) => {
-                                const r = indexedDB.open('iptvnator', 1);
-                                r.onerror = () => reject(r.error);
-                                r.onsuccess = () => {
-                                    const db = r.result,
-                                        q = db
-                                            .transaction('playlists')
-                                            .objectStore('playlists')
-                                            .count();
-                                    q.onsuccess = () => {
-                                        db.close();
-                                        resolve(q.result);
-                                    };
-                                };
-                            })
-                    )
-                ).toBe(65);
                 await page.evaluate(() =>
                     window.electron.dbDeletePlaylist('stalker-0')
                 );
             } finally {
                 await closeElectronApp(launched);
             }
-            launched = await launchElectronApp(dataDir);
+            const restarted = await launchWithRecoveryChoice(dataDir, 0);
+            launched = {
+                electronApp: restarted.app,
+                mainWindow: restarted.page,
+            };
             try {
                 await expect
                     .poll(() => sourceCount(launched.mainWindow))
@@ -667,7 +638,13 @@ test.describe('v0.19 profile migration', () => {
         dataDir,
     }) => {
         await seedLegacyProfile(dataDir, 'xtream-2', true, true);
-        let launched = await launchElectronApp(dataDir);
+        // Leave the startup offer unanswered; the test drives the failing
+        // import itself, then retries recovery explicitly.
+        const declined = await launchWithRecoveryChoice(dataDir, 0, false, true);
+        let launched = {
+            electronApp: declined.app,
+            mainWindow: declined.page,
+        };
         try {
             await expect(
                 launched.mainWindow.evaluate(
@@ -680,13 +657,10 @@ test.describe('v0.19 profile migration', () => {
                     legacyPlaylists()
                 )
             ).rejects.toThrow('Legacy playlist migration failed');
+            // IPTVminator's own profile has no legacy IndexedDB to migrate, so
+            // its automatic-migration receipt says nothing about this import;
+            // the failed import must simply leave the current library intact.
             expect(await sourceCount(launched.mainWindow)).toBe(1);
-            expect(
-                await launched.mainWindow.evaluate(
-                    (key) => window.electron.dbGetAppState(key),
-                    migrationKey
-                )
-            ).not.toBe('1');
             expect(
                 await sql(
                     launched.electronApp,
@@ -702,7 +676,8 @@ test.describe('v0.19 profile migration', () => {
         } finally {
             await closeElectronApp(launched);
         }
-        launched = await launchElectronApp(dataDir);
+        const retried = await launchWithRecoveryChoice(dataDir, 1, true);
+        launched = { electronApp: retried.app, mainWindow: retried.page };
         try {
             await expect.poll(() => sourceCount(launched.mainWindow)).toBe(65);
         } finally {

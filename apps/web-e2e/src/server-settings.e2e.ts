@@ -32,16 +32,8 @@ test('@settings @ui explains both server options and restores keyboard focus', a
         'favorites, viewing progress and history'
     );
     await expect(dialog).toContainText('Sync works without cloud services.');
-    await expect(
-        dialog.getByRole('link', {
-            name: 'How to run a server on this computer',
-        })
-    ).toHaveAttribute('href', /#run-the-server-from-the-desktop-app$/);
-    await expect(
-        dialog.getByRole('link', {
-            name: 'How to connect to an existing server',
-        })
-    ).toHaveAttribute('href', /#connect-your-clients$/);
+    // IPTVminator links to no upstream setup guides.
+    await expect(dialog.getByRole('link')).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
     await expect(help).toBeFocused();

@@ -63,7 +63,7 @@ In Android, choose **Settings → Connectivity** and tap **Scan QR code** under
 **Library connection**. Scan the **Pair a device** QR from the
 server's **Paired devices** section, or tap **Choose image** in the scanner to
 read it from a saved screenshot or photo. A phone camera also opens the QR's landing
-page, where **Open IPTVnator** opens the same pairing flow using
+page, where **Open IPTVminator** opens the same pairing flow using
 `iptvnator://pair?server=<encoded-origin>&invite=<invite-id>`. Android shows
 the exact server address and asks for confirmation before contacting it. Compare
 the six-digit code on Android with the pending request on the originating device

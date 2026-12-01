@@ -1,4 +1,5 @@
 import {
+    APP_DISPLAY_NAME,
     SOURCE_SERVER_CONNECTION_KEY,
     SOURCE_SERVER_DISABLED_KEY,
 } from '@iptvnator/shared/interfaces';
@@ -9,9 +10,9 @@ const path = '/connect-device.html';
 const page = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Connect to IPTVnator</title><script src="/connect-device.js" defer></script>
+<title>Connect to ${APP_DISPLAY_NAME}</title><script src="/connect-device.js" defer></script>
 </head><body><main><h1>Connect this browser</h1>
-<p id="status" role="status">Open a fresh pairing link from IPTVnator on the host computer.</p>
+<p id="status" role="status">Open a fresh pairing link from ${APP_DISPLAY_NAME} on the host computer.</p>
 <button id="connect" type="button" hidden>Connect this browser</button>
 </main></body></html>`;
 
@@ -48,7 +49,7 @@ if (/^[A-Za-z0-9_-]{1,200}$/.test(instance) && /^[A-Za-z0-9_-]{43}$/.test(invite
             } else if (response.headers.get('X-IPTVnator-Device-Status') === 'revoked') {
                 status.textContent = 'This browser was revoked on the host computer.';
             } else {
-                status.textContent = 'Open a fresh pairing link from IPTVnator on the host computer.';
+                status.textContent = 'Open a fresh pairing link from ${APP_DISPLAY_NAME} on the host computer.';
             }
         } catch {
             status.textContent = 'Could not contact the host computer. Try again.';

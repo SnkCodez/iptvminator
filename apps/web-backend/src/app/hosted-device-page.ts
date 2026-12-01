@@ -1,5 +1,6 @@
 import type { Express } from 'express';
 import {
+    APP_DISPLAY_NAME,
     HOSTED_BROWSER_TOKEN_PREFIX,
     SOURCE_SERVER_CONNECTION_KEY,
     SOURCE_SERVER_DISABLED_KEY,
@@ -10,7 +11,7 @@ const page = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pair IPTVnator</title>
+<title>Pair ${APP_DISPLAY_NAME}</title>
 <style>
 :root { color-scheme: light dark; font: 1rem/1.5 system-ui, sans-serif; }
 body { margin: 0; padding: 2rem 1rem; }
@@ -22,10 +23,10 @@ a { color: LinkText; }
 </head>
 <body><main>
 <h1>Pair this device</h1>
-<p id="pairing-help" role="status">Open a fresh pairing link from IPTVnator on the host computer.</p>
+<p id="pairing-help" role="status">Open a fresh pairing link from ${APP_DISPLAY_NAME} on the host computer.</p>
 <p><strong id="confirmation-code"></strong></p>
 <button type="button" class="action" id="pair-browser" hidden>Pair this browser</button>
-<a class="action" id="open-iptvnator" hidden>Open IPTVnator</a>
+<a class="action" id="open-iptvnator" hidden>Open ${APP_DISPLAY_NAME}</a>
 <noscript>Enable JavaScript to pair this browser.</noscript>
 </main></body></html>`;
 
@@ -36,7 +37,7 @@ const validSecret = value => typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/.
 const status = document.getElementById('pairing-help');
 const code = document.getElementById('confirmation-code');
 const button = document.getElementById('pair-browser');
-const freshLink = 'Open a fresh pairing link from IPTVnator on the host computer.';
+const freshLink = 'Open a fresh pairing link from ${APP_DISPLAY_NAME} on the host computer.';
 
 async function post(action, data) {
     const response = await fetch('/api/v1/device-pairing/' + action, {
@@ -59,7 +60,7 @@ if (validSecret(invite)) {
     open.href = link.href;
     open.hidden = false;
     button.hidden = false;
-    status.textContent = 'Pair this browser to open the web player, or open IPTVnator on Android.';
+    status.textContent = 'Pair this browser to open the web player, or open ${APP_DISPLAY_NAME} on Android.';
     button.onclick = async () => {
         if (button.disabled) return;
         button.disabled = true;

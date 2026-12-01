@@ -1,9 +1,11 @@
 name: CI
 
 on:
+    # Every branch is checked on push, so a branch is tested before it is
+    # merged into master.
     push:
         branches:
-            - master
+            - '**'
     pull_request:
         branches:
             - master
@@ -13,10 +15,11 @@ on:
 # unique group (run_id) because GitHub keeps at most one pending run per
 # group even with cancel-in-progress: false — a shared ref group would let a
 # rapid master push silently replace a queued sibling and leave a merged
-# commit without a lint/test record.
+# commit without a lint/test record. Pushes to other branches share one group
+# per branch, so a newer push cancels the older run of the same branch.
 concurrency:
-    group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
-    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    group: ${{ github.workflow }}-${{ github.event.pull_request.number || (github.event_name == 'push' && github.ref != 'refs/heads/master' && github.ref) || github.run_id }}
+    cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref != 'refs/heads/master') }}
 
 permissions:
     contents: read

@@ -5,6 +5,7 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
+    APP_DISPLAY_NAME,
     HOSTED_SERVER_HTTPS_PORT,
     HOSTED_SERVER_PORT,
 } from '@iptvnator/shared/interfaces';
@@ -285,7 +286,7 @@ test('lets a paired phone approve a TV and revokes access per device', async ({
             await device.goto(invite.href);
             const deepLink = new URL(
                 (await device
-                    .getByRole('link', { name: 'Open IPTVnator' })
+                    .getByRole('link', { name: `Open ${APP_DISPLAY_NAME}` })
                     .getAttribute('href'))!
             );
             expect(deepLink.protocol).toBe('iptvnator:');

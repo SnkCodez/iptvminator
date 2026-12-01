@@ -156,311 +156,6 @@ jobs:
                       fi
                   done
 
-    linux-embedded-mpv-runtime:
-        name: Build pinned Linux Embedded MPV runtime
-        needs: appstream-website
-        # Non-PR builds can start immediately after the PR-only job is skipped.
-        if: >-
-            ${{ !cancelled() &&
-                (github.event_name != 'pull_request' ||
-                (needs.appstream-website.result == 'success' &&
-                 needs.appstream-website.outputs.packaging == 'true')) }}
-        runs-on: ubuntu-22.04
-        timeout-minutes: 120
-        # Concurrency lives on the build jobs, not the workflow: cancelling a
-        # whole run could interrupt action-gh-release mid-update and leave the
-        # rolling draft with missing assets. PR build slots cancel superseded
-        # work; non-PR builds use run_id so back-to-back master pushes do not
-        # replace queued nightly builds, while create-release stays serialized
-        # per ref.
-        concurrency:
-            group: ${{ github.workflow }}-build-linux-runtime-${{ github.event.pull_request.number || github.run_id }}
-            cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
-        steps:
-            - name: Checkout code
-              uses: actions/checkout@v7
-
-            - name: Setup Node.js
-              uses: actions/setup-node@v7
-              with:
-                  node-version-file: '.nvmrc'
-
-            - name: Resolve Linux runtime toolchain cache key
-              id: linux-runtime-cache-key
-              shell: bash
-              run: |
-                  set -euo pipefail
-
-                  sudo apt-get update
-                  {
-                      apt-cache policy \
-                          binutils build-essential cmake curl git gperf \
-                          libasound2-dev libdrm-dev libegl-dev libgbm-dev \
-                          libgl-dev libpulse-dev libva-dev make nasm \
-                          ninja-build patchelf perl pkg-config python3-pip \
-                          tar xz-utils
-                      echo 'meson=1.7.2'
-                  } > "${RUNNER_TEMP}/linux-runtime-toolchain.txt"
-                  TOOLCHAIN_SHA256="$(sha256sum "${RUNNER_TEMP}/linux-runtime-toolchain.txt" | cut -d ' ' -f 1)"
-                  SOURCE_SHA256="${{ hashFiles('tools/embedded-mpv/build-linux-runtime.cjs', 'tools/embedded-mpv/build-linux-runtime.mjs', 'tools/embedded-mpv/download-pinned-source.mjs', 'tools/embedded-mpv/generate-linux-runtime-notices.cjs', 'tools/embedded-mpv/linux-runtime-manifest.cjs', 'tools/embedded-mpv/linux-source-archive-contract.cjs', 'tools/embedded-mpv/stage-runtime.mjs', 'tools/packaging/prepare-linux-runtime-source-snapshot.cjs') }}"
-                  echo "toolchain-sha256=${TOOLCHAIN_SHA256}" >> "${GITHUB_OUTPUT}"
-                  echo "key=linux-frame-copy-runtime-v5-ubuntu-22.04-${TOOLCHAIN_SHA256}-${SOURCE_SHA256}" >> "${GITHUB_OUTPUT}"
-
-            - name: Restore pinned Linux runtime and immutable source inputs
-              id: linux-runtime-cache
-              uses: actions/cache@v6
-              with:
-                  path: |
-                      vendor/embedded-mpv/linux-x64/include
-                      vendor/embedded-mpv/linux-x64/lib
-                      vendor/embedded-mpv/linux-x64/runtime-manifest.json
-                      dist/linux-frame-copy-runtime-source-inputs
-                  key: ${{ steps.linux-runtime-cache-key.outputs.key }}
-
-            - name: Install pinned Linux runtime build dependencies
-              if: steps.linux-runtime-cache.outputs.cache-hit != 'true'
-              shell: bash
-              run: |
-                  set -euo pipefail
-
-                  sudo apt-get install --no-install-recommends -y \
-                      binutils \
-                      build-essential \
-                      cmake \
-                      curl \
-                      git \
-                      gperf \
-                      libasound2-dev \
-                      libdrm-dev \
-                      libegl-dev \
-                      libgbm-dev \
-                      libgl-dev \
-                      libpulse-dev \
-                      libva-dev \
-                      make \
-                      nasm \
-                      ninja-build \
-                      patchelf \
-                      perl \
-                      pkg-config \
-                      python3-pip \
-                      tar \
-                      xz-utils
-                  python3 -m pip install --user 'meson==1.7.2'
-
-            - name: Build and stage pinned LGPL Linux runtime
-              if: steps.linux-runtime-cache.outputs.cache-hit != 'true'
-              shell: bash
-              run: |
-                  set -euo pipefail
-
-                  export PATH="${HOME}/.local/bin:${PATH}"
-                  export IPTVNATOR_EMBEDDED_MPV_LINUX_BUILD_ROOT="${RUNNER_TEMP}/linux-frame-copy-runtime-build"
-                  export RUNTIME_PREFIX="${RUNNER_TEMP}/linux-frame-copy-runtime-prefix"
-
-                  node tools/embedded-mpv/build-linux-runtime.mjs "${RUNTIME_PREFIX}"
-                  node tools/embedded-mpv/stage-runtime.mjs linux x64 "${RUNTIME_PREFIX}"
-
-                  export SOURCE_INPUT_ROOT="${GITHUB_WORKSPACE}/dist/linux-frame-copy-runtime-source-inputs"
-                  rm -rf "${SOURCE_INPUT_ROOT}"
-                  mkdir -p \
-                      "${SOURCE_INPUT_ROOT}/archives" \
-                      "${SOURCE_INPUT_ROOT}/git"
-
-                  git -C "${IPTVNATOR_EMBEDDED_MPV_LINUX_BUILD_ROOT}/sources/libplacebo" \
-                      submodule foreach --recursive git clean -ffdqx
-                  git -C "${IPTVNATOR_EMBEDDED_MPV_LINUX_BUILD_ROOT}/sources/libplacebo" \
-                      clean -ffdqx
-                  cp -a "${IPTVNATOR_EMBEDDED_MPV_LINUX_BUILD_ROOT}/archives/." "${SOURCE_INPUT_ROOT}/archives/"
-                  cp -a "${IPTVNATOR_EMBEDDED_MPV_LINUX_BUILD_ROOT}/sources/libplacebo" "${SOURCE_INPUT_ROOT}/git/libplacebo"
-                  node tools/embedded-mpv/generate-linux-runtime-notices.cjs collect \
-                      --runtime-manifest "${RUNTIME_PREFIX}/runtime-manifest.json" \
-                      --source-root "${IPTVNATOR_EMBEDDED_MPV_LINUX_BUILD_ROOT}/sources" \
-                      --output-root "${SOURCE_INPUT_ROOT}/license-inputs"
-
-            - name: Generate Linux runtime notices and assemble source compliance
-              shell: bash
-              run: |
-                  set -euo pipefail
-
-                  export RUNTIME_ROOT="${GITHUB_WORKSPACE}/vendor/embedded-mpv/linux-x64"
-                  export SOURCE_INPUT_ROOT="${GITHUB_WORKSPACE}/dist/linux-frame-copy-runtime-source-inputs"
-                  export SOURCE_BUNDLE_ROOT="${RUNNER_TEMP}/linux-frame-copy-runtime-sources"
-                  export LIBPLACEBO_SOURCE_RECORD="${RUNNER_TEMP}/libplacebo-source-record.json"
-
-                  test -f "${RUNTIME_ROOT}/runtime-manifest.json"
-                  test -d "${SOURCE_INPUT_ROOT}/archives"
-                  test -d "${SOURCE_INPUT_ROOT}/git/libplacebo"
-                  test -f "${SOURCE_INPUT_ROOT}/license-inputs/linux-runtime-license-inputs.json"
-
-                  rm -rf "${RUNTIME_ROOT}/notices" "${SOURCE_BUNDLE_ROOT}"
-                  node tools/embedded-mpv/generate-linux-runtime-notices.cjs generate \
-                      --runtime-manifest "${RUNTIME_ROOT}/runtime-manifest.json" \
-                      --license-input-root "${SOURCE_INPUT_ROOT}/license-inputs" \
-                      --output-root "${RUNTIME_ROOT}/notices"
-
-                  mkdir -p \
-                      "${SOURCE_BUNDLE_ROOT}/archives" \
-                      "${SOURCE_BUNDLE_ROOT}/git" \
-                      "${SOURCE_BUNDLE_ROOT}/license-inputs" \
-                      "${SOURCE_BUNDLE_ROOT}/metadata" \
-                      "${SOURCE_BUNDLE_ROOT}/notices" \
-                      "${SOURCE_BUNDLE_ROOT}/tooling"
-
-                  cp -a "${SOURCE_INPUT_ROOT}/archives/." "${SOURCE_BUNDLE_ROOT}/archives/"
-                  cp -a "${SOURCE_INPUT_ROOT}/license-inputs/." "${SOURCE_BUNDLE_ROOT}/license-inputs/"
-                  cp -a "${RUNTIME_ROOT}/notices/." "${SOURCE_BUNDLE_ROOT}/notices/"
-                  cp "${RUNTIME_ROOT}/runtime-manifest.json" "${SOURCE_BUNDLE_ROOT}/metadata/runtime-manifest.json"
-                  node tools/packaging/prepare-linux-runtime-source-snapshot.cjs prepare \
-                      --runtime-manifest "${RUNTIME_ROOT}/runtime-manifest.json" \
-                      --checkout "${SOURCE_INPUT_ROOT}/git/libplacebo" \
-                      --output "${SOURCE_BUNDLE_ROOT}/git/libplacebo" \
-                      --record-output "${LIBPLACEBO_SOURCE_RECORD}"
-                  cp \
-                      tools/embedded-mpv/build-linux-runtime.cjs \
-                      tools/embedded-mpv/build-linux-runtime.mjs \
-                      tools/embedded-mpv/download-pinned-source.mjs \
-                      tools/embedded-mpv/generate-linux-runtime-notices.cjs \
-                      tools/embedded-mpv/linux-runtime-manifest.cjs \
-                      tools/embedded-mpv/linux-source-archive-contract.cjs \
-                      tools/embedded-mpv/stage-runtime.mjs \
-                      tools/packaging/prepare-linux-runtime-source-snapshot.cjs \
-                      "${SOURCE_BUNDLE_ROOT}/tooling/"
-                  test -f "${SOURCE_BUNDLE_ROOT}/notices/THIRD_PARTY_NOTICES.txt"
-                  test -f "${SOURCE_BUNDLE_ROOT}/notices/embedded-mpv-notices.json"
-                  git rev-parse HEAD > "${SOURCE_BUNDLE_ROOT}/metadata/iptvnator-git-revision.txt"
-                  git diff --binary HEAD > "${SOURCE_BUNDLE_ROOT}/metadata/local-changes.patch"
-                  node <<'NODE'
-                  const crypto = require('node:crypto');
-                  const fs = require('node:fs');
-                  const path = require('node:path');
-                  const {
-                    EXPECTED_LIBPLACEBO_V7_360_1_SOURCE_SNAPSHOT_SHA256,
-                    validateLinuxRuntimeSourceSnapshot,
-                  } = require('./tools/packaging/prepare-linux-runtime-source-snapshot.cjs');
-
-                  const manifest = JSON.parse(
-                    fs.readFileSync(path.join(process.env.RUNTIME_ROOT, 'runtime-manifest.json'), 'utf8')
-                  );
-                  const archivesDirectory = path.join(process.env.SOURCE_BUNDLE_ROOT, 'archives');
-                  const archives = fs.readdirSync(archivesDirectory).sort().map((name) => {
-                    const contents = fs.readFileSync(path.join(archivesDirectory, name));
-                    return {
-                      name,
-                      sha256: crypto.createHash('sha256').update(contents).digest('hex'),
-                    };
-                  });
-                  const expectedArchiveHashes = Object.values(manifest.packages)
-                    .map(({ sourceSha256 }) => sourceSha256)
-                    .filter(Boolean)
-                    .sort();
-                  const actualArchiveHashes = archives.map(({ sha256 }) => sha256).sort();
-                  if (
-                    new Set(expectedArchiveHashes).size !== expectedArchiveHashes.length ||
-                    new Set(actualArchiveHashes).size !== actualArchiveHashes.length ||
-                    archives.length !== expectedArchiveHashes.length ||
-                    JSON.stringify(actualArchiveHashes) !== JSON.stringify(expectedArchiveHashes)
-                  ) {
-                    throw new Error(
-                      'Source bundle archives must match the exact unique pinned archive hash set.'
-                    );
-                  }
-
-                  const libplacebo = JSON.parse(
-                    fs.readFileSync(process.env.LIBPLACEBO_SOURCE_RECORD, 'utf8')
-                  );
-                  if (
-                    libplacebo.sourceGitCommit !== manifest.packages.libplacebo.sourceGitCommit ||
-                    JSON.stringify(libplacebo.sourceSubmodules) !==
-                    JSON.stringify(manifest.packages.libplacebo.sourceSubmodules)
-                  ) {
-                    throw new Error('Prepared libplacebo source identity does not match the runtime manifest.');
-                  }
-                  validateLinuxRuntimeSourceSnapshot(libplacebo.sourceSnapshot, {
-                    expectedSha256:
-                      EXPECTED_LIBPLACEBO_V7_360_1_SOURCE_SNAPSHOT_SHA256,
-                  });
-
-                  const notices = JSON.parse(
-                    fs.readFileSync(
-                      path.join(process.env.SOURCE_BUNDLE_ROOT, 'notices', 'embedded-mpv-notices.json'),
-                      'utf8'
-                    )
-                  );
-                  const repositoryRevision = fs
-                    .readFileSync(
-                      path.join(
-                        process.env.SOURCE_BUNDLE_ROOT,
-                        'metadata',
-                        'iptvnator-git-revision.txt'
-                      ),
-                      'utf8'
-                    )
-                    .trim();
-                  fs.writeFileSync(
-                    path.join(process.env.SOURCE_BUNDLE_ROOT, 'metadata', 'source-index.json'),
-                    `${JSON.stringify(
-                      {
-                        schemaVersion: 3,
-                        repositoryRevision,
-                        sourcePackages: manifest.packages,
-                        archives,
-                        libplacebo,
-                        legal: {
-                          manifest: 'notices/embedded-mpv-notices.json',
-                          noticeFile: notices.noticeFile,
-                          packages: notices.packages,
-                        },
-                      },
-                      null,
-                      2
-                    )}\n`
-                  );
-                  NODE
-                  (
-                      cd "${SOURCE_BUNDLE_ROOT}/archives"
-                      sha256sum * > "../metadata/archive-sha256.txt"
-                  )
-                  node tools/packaging/prepare-linux-runtime-source-snapshot.cjs assert-vcs-free \
-                      --directory "${SOURCE_BUNDLE_ROOT}"
-
-                  mkdir -p dist/compliance
-                  rm -f dist/compliance/linux-frame-copy-runtime-sources.tar.xz
-                  tar \
-                      --create \
-                      --xz \
-                      --sort=name \
-                      --mtime='UTC 1970-01-01' \
-                      --owner=0 \
-                      --group=0 \
-                      --numeric-owner \
-                      --file dist/compliance/linux-frame-copy-runtime-sources.tar.xz \
-                      --directory "${SOURCE_BUNDLE_ROOT}" \
-                      .
-                  rm -f "${RUNTIME_ROOT}/source-archive-binding.json"
-                  node tools/embedded-mpv/linux-source-archive-contract.cjs create \
-                      --archive dist/compliance/linux-frame-copy-runtime-sources.tar.xz \
-                      --repository-revision "$(git rev-parse HEAD)" \
-                      --output "${RUNTIME_ROOT}/source-archive-binding.json"
-                  test -s "${RUNTIME_ROOT}/source-archive-binding.json"
-
-            - name: Upload staged Linux runtime
-              uses: actions/upload-artifact@v7
-              with:
-                  name: linux-embedded-mpv-runtime
-                  path: vendor/embedded-mpv/linux-x64
-                  if-no-files-found: error
-                  retention-days: 7
-
-            - name: Upload Linux runtime source compliance
-              uses: actions/upload-artifact@v7
-              with:
-                  name: linux-frame-copy-runtime-sources
-                  path: dist/compliance/linux-frame-copy-runtime-sources.tar.xz
-                  if-no-files-found: error
-                  retention-days: 7
-
     build-cross-platform:
         name: Build on ${{ matrix.os }} ${{ matrix.arch }}
         needs: [nightly-version, appstream-website]
@@ -829,7 +524,7 @@ jobs:
               shell: bash
               run: *verify-appstream-website
 
-            - name: Override macOS arch in electron-builder.json
+            - name: Override macOS arch and signing in electron-builder.json
               if: matrix.os == 'macos'
               run: |
                   # Replace the mac arch array with just the target architecture
@@ -842,6 +537,14 @@ jobs:
                         target.arch = ['${{ matrix.arch }}'];
                       }
                     }
+                    // IPTVminator has no Apple certificate: ad-hoc sign (so the
+                    // app still launches on Apple silicon) and skip notarization.
+                    // Ad-hoc signing needs hardened runtime off to load Electron's
+                    // frameworks. Only this runner's copy changes.
+                    pkg.mac.identity = '-';
+                    pkg.mac.forceCodeSigning = false;
+                    pkg.mac.notarize = false;
+                    pkg.mac.hardenedRuntime = false;
                     fs.writeFileSync('electron-builder.json', JSON.stringify(pkg, null, 4));
                   "
 
@@ -859,86 +562,6 @@ jobs:
                     }
                     fs.writeFileSync('electron-builder.json', JSON.stringify(pkg, null, 4) + '\n');
                   "
-
-            - name: Validate macOS signing configuration
-              if: matrix.os == 'macos' && github.event_name != 'pull_request'
-              shell: bash
-              env:
-                  CSC_NAME: ${{ vars.CSC_NAME }}
-                  CSC_LINK: ${{ secrets.CSC_LINK }}
-                  CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
-                  APPLE_API_KEY_CONTENT: ${{ secrets.APPLE_API_KEY }}
-                  APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
-                  APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
-                  APPLE_ID: ${{ secrets.APPLE_ID }}
-                  APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
-                  APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-              run: |
-                  if [ -z "${CSC_NAME}" ]; then
-                      echo "::error::Missing CSC_NAME repository variable for deterministic macOS code signing."
-                      exit 1
-                  fi
-
-                  if [ -z "${CSC_LINK}" ] || [ -z "${CSC_KEY_PASSWORD}" ]; then
-                      echo "::error::Missing CSC_LINK or CSC_KEY_PASSWORD secret for macOS code signing."
-                      exit 1
-                  fi
-
-                  has_api_key_credentials=false
-                  if [ -n "${APPLE_API_KEY_CONTENT}" ] || [ -n "${APPLE_API_KEY_ID}" ] || [ -n "${APPLE_API_ISSUER}" ]; then
-                      if [ -z "${APPLE_API_KEY_CONTENT}" ] || [ -z "${APPLE_API_KEY_ID}" ] || [ -z "${APPLE_API_ISSUER}" ]; then
-                          echo "::error::APPLE_API_KEY, APPLE_API_KEY_ID, and APPLE_API_ISSUER must all be set for App Store Connect API key notarization."
-                          exit 1
-                      fi
-                      has_api_key_credentials=true
-                  fi
-
-                  has_apple_id_credentials=false
-                  if [ -n "${APPLE_ID}" ] || [ -n "${APPLE_APP_SPECIFIC_PASSWORD}" ] || [ -n "${APPLE_TEAM_ID}" ]; then
-                      if [ -z "${APPLE_ID}" ] || [ -z "${APPLE_APP_SPECIFIC_PASSWORD}" ] || [ -z "${APPLE_TEAM_ID}" ]; then
-                          echo "::error::APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD, and APPLE_TEAM_ID must all be set for Apple ID notarization."
-                          exit 1
-                      fi
-                      has_apple_id_credentials=true
-                  fi
-
-                  if [ "${has_api_key_credentials}" = false ] && [ "${has_apple_id_credentials}" = false ]; then
-                      echo "::error::Missing notarization credentials. Configure either APPLE_API_KEY + APPLE_API_KEY_ID + APPLE_API_ISSUER, or APPLE_ID + APPLE_APP_SPECIFIC_PASSWORD + APPLE_TEAM_ID."
-                      exit 1
-                  fi
-
-            - name: Prepare macOS notarization credentials
-              if: matrix.os == 'macos' && github.event_name != 'pull_request'
-              shell: bash
-              env:
-                  APPLE_API_KEY_CONTENT: ${{ secrets.APPLE_API_KEY }}
-                  APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
-                  APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
-                  APPLE_ID: ${{ secrets.APPLE_ID }}
-                  APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
-                  APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-              run: |
-                  if [ -n "${APPLE_API_KEY_CONTENT}" ]; then
-                      APPLE_API_KEY_PATH="${RUNNER_TEMP}/AuthKey_${APPLE_API_KEY_ID}.p8"
-                      printf '%s' "${APPLE_API_KEY_CONTENT}" > "${APPLE_API_KEY_PATH}"
-                      chmod 600 "${APPLE_API_KEY_PATH}"
-                      echo "APPLE_API_KEY=${APPLE_API_KEY_PATH}" >> "${GITHUB_ENV}"
-                      echo "APPLE_API_KEY_ID=${APPLE_API_KEY_ID}" >> "${GITHUB_ENV}"
-                      echo "APPLE_API_ISSUER=${APPLE_API_ISSUER}" >> "${GITHUB_ENV}"
-                      echo "APPLE_ID=" >> "${GITHUB_ENV}"
-                      echo "APPLE_APP_SPECIFIC_PASSWORD=" >> "${GITHUB_ENV}"
-                      echo "APPLE_TEAM_ID=" >> "${GITHUB_ENV}"
-                      exit 0
-                  fi
-
-                  if [ -n "${APPLE_ID}" ]; then
-                      echo "APPLE_API_KEY=" >> "${GITHUB_ENV}"
-                      echo "APPLE_API_KEY_ID=" >> "${GITHUB_ENV}"
-                      echo "APPLE_API_ISSUER=" >> "${GITHUB_ENV}"
-                      echo "APPLE_ID=${APPLE_ID}" >> "${GITHUB_ENV}"
-                      echo "APPLE_APP_SPECIFIC_PASSWORD=${APPLE_APP_SPECIFIC_PASSWORD}" >> "${GITHUB_ENV}"
-                      echo "APPLE_TEAM_ID=${APPLE_TEAM_ID}" >> "${GITHUB_ENV}"
-                  fi
 
             - name: Cache verified Electron distributions
               shell: bash
@@ -966,101 +589,15 @@ jobs:
                   fs.writeFileSync(path, JSON.stringify(config, null, 4) + '\n');
                   NODE
 
-            - name: Make Electron app (macOS)
-              if: matrix.os == 'macos' && github.event_name != 'pull_request'
-              env:
-                  GH_TOKEN: ${{ github.token }}
-                  CSC_NAME: ${{ vars.CSC_NAME }}
-                  CSC_LINK: ${{ secrets.CSC_LINK }}
-                  CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
-                  DEBUG: electron-builder,electron-notarize*
-                  IPTVNATOR_EMBEDDED_MPV_PLATFORM: ${{ matrix.embedded_mpv_platform }}
-                  IPTVNATOR_EMBEDDED_MPV_ARCH: ${{ matrix.embedded_mpv_arch }}
-                  # TEMPORARY MASTER ARTIFACT TEST: remove `|| github.ref == 'refs/heads/master'`
-                  # after the macOS Embedded MPV artifacts are built and manually tested.
-                  IPTVNATOR_REQUIRE_EMBEDDED_MPV: ${{ (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/master') && '1' || '0' }}
-              run: pnpm run make:app -- --publishPolicy=never
-
-            - name: Verify signed macOS app
-              if: matrix.os == 'macos' && github.event_name != 'pull_request'
-              shell: bash
-              run: |
-                  set -euo pipefail
-
-                  case "${{ matrix.arch }}" in
-                      x64)
-                          APP_PATH="dist/executables/mac/IPTVnator.app"
-                          ;;
-                      arm64)
-                          APP_PATH="dist/executables/mac-arm64/IPTVnator.app"
-                          ;;
-                      *)
-                          echo "::error::Unsupported macOS arch: ${{ matrix.arch }}"
-                          exit 1
-                          ;;
-                  esac
-
-                  print_debug_attrs() {
-                      echo "::group::Extended attributes"
-                      xattr -lr "${APP_PATH}" | sed -n '1,120p' || true
-                      echo "::endgroup::"
-                  }
-
-                  trap print_debug_attrs ERR
-
-                  if [ ! -d "${APP_PATH}" ]; then
-                      echo "::error::Expected app bundle not found at ${APP_PATH}"
-                      exit 1
-                  fi
-
-                  SIGNATURE_INFO="$(codesign -dv --verbose=4 "${APP_PATH}" 2>&1)"
-                  printf '%s\n' "${SIGNATURE_INFO}"
-
-                  if printf '%s\n' "${SIGNATURE_INFO}" | grep -q 'Signature=adhoc'; then
-                      echo "::error::macOS app is still ad-hoc signed."
-                      exit 1
-                  fi
-
-                  if printf '%s\n' "${SIGNATURE_INFO}" | grep -q 'TeamIdentifier=not set'; then
-                      echo "::error::macOS app is missing a TeamIdentifier."
-                      exit 1
-                  fi
-
-                  codesign --verify --deep --strict --verbose=4 "${APP_PATH}"
-                  spctl -a -vvv --type execute "${APP_PATH}"
-
-                  validate_stapled_ticket() {
-                      local output status
-                      if output="$(xcrun stapler validate "${APP_PATH}" 2>&1)"; then
-                          printf '%s\n' "$output"
-                          return 0
-                      else
-                          status=$?
-                      fi
-                      printf '%s\n' "$output" >&2
-
-                      # Apple can drop the connection while looking up an otherwise valid ticket.
-                      if grep -Eq 'NSURLErrorDomain Code=-1005([^0-9]|$)' <<< "$output"; then
-                          echo "::warning::Stapler lost its connection; retrying ticket validation in 5 seconds."
-                          sleep 5
-                          xcrun stapler validate "${APP_PATH}" || return $?
-                      else
-                          return "$status"
-                      fi
-                  }
-
-                  validate_stapled_ticket
-
             - name: Make Electron app
-              if: matrix.os != 'macos' || github.event_name == 'pull_request'
               env:
                   GH_TOKEN: ${{ github.token }}
                   IPTVNATOR_EMBEDDED_MPV_PLATFORM: ${{ matrix.embedded_mpv_platform || '' }}
                   IPTVNATOR_EMBEDDED_MPV_ARCH: ${{ matrix.embedded_mpv_arch || matrix.arch || '' }}
                   IPTVNATOR_LINUX_FRAME_COPY_PROFILE: ${{ matrix.linux_profile || '' }}
-                  # TEMPORARY PR TEST: change this back to '0' after manually
-                  # testing the macOS PR artifact with Embedded MPV included.
-                  IPTVNATOR_REQUIRE_EMBEDDED_MPV: ${{ (matrix.os == 'linux' || matrix.os == 'windows' || (matrix.os == 'macos' && github.event_name == 'pull_request')) && '1' || '0' }}
+                  # macOS (unsigned) uses this step too: require Embedded MPV
+                  # wherever the runtime is built, as the layout check below does.
+                  IPTVNATOR_REQUIRE_EMBEDDED_MPV: ${{ (matrix.os == 'linux' || matrix.os == 'windows' || (matrix.os == 'macos' && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'pull_request' || github.ref == 'refs/heads/master'))) && '1' || '0' }}
               run: pnpm run make:app -- --publishPolicy=never
 
             - name: Verify packaged worker layout
@@ -1538,57 +1075,13 @@ jobs:
                       dist/executables/**/*.blockmap
                   retention-days: 7
 
-    build-linux:
-        name: Build on ${{ matrix.os }} ${{ matrix.arch }} (${{ matrix.linux_profile }})
-        needs:
-            - linux-embedded-mpv-runtime
-            - nightly-version
-        # Explicit status checks keep a skipped planning job from propagating.
-        if: >-
-            ${{ !cancelled() && needs.linux-embedded-mpv-runtime.result == 'success' &&
-                (github.event_name == 'pull_request' || needs.nightly-version.result == 'success') }}
-        runs-on: ${{ matrix.runner }}
-        timeout-minutes: 120
-        concurrency:
-            group: ${{ github.workflow }}-build-${{ matrix.os }}-${{ matrix.linux_profile }}-${{ github.event.pull_request.number || github.run_id }}
-            cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-        strategy:
-            fail-fast: false
-            matrix:
-                include:
-                    - os: linux
-                      runner: ubuntu-22.04
-                      arch: x64
-                      linux_profile: system
-                      embedded_mpv_platform: linux
-                      embedded_mpv_arch: x64
-                      embedded_mpv_build_runtime: false
-                    - os: linux
-                      runner: ubuntu-22.04
-                      arch: x64
-                      linux_profile: portable
-                      embedded_mpv_platform: linux
-                      embedded_mpv_arch: x64
-                      embedded_mpv_build_runtime: false
-                    - os: linux
-                      runner: ubuntu-24.04
-                      arch: x64
-                      linux_profile: flatpak
-                      embedded_mpv_platform: linux
-                      embedded_mpv_arch: x64
-                      embedded_mpv_build_runtime: false
-
-        steps: *electron-build-steps
-
     create-release:
         name: Create Draft Release
         needs:
             - nightly-version
             - build-cross-platform
-            - build-linux
         if: >-
             ${{ !cancelled() && needs.build-cross-platform.result == 'success' &&
-                needs.build-linux.result == 'success' &&
                 ((github.event_name == 'pull_request' &&
                   github.event.pull_request.head.repo.full_name == github.repository) ||
                  (github.event_name != 'pull_request' && needs.nightly-version.result == 'success')) }}

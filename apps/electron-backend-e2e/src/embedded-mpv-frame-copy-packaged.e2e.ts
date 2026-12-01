@@ -6,6 +6,7 @@ import {
     type LaunchedElectronApp,
 } from './electron-test-fixtures';
 import { readFileSync, writeFileSync } from 'fs';
+import { APP_DISPLAY_NAME } from '@iptvnator/shared/interfaces';
 import { join } from 'path';
 import {
     assertNativeFallbackPrerequisites,
@@ -576,7 +577,7 @@ test.describe('Packaged Linux embedded MPV frame-copy runtime', () => {
             }, nativeSession.id);
             await expect
                 .poll(() => launchedFallbackApp.mainWindow.title())
-                .toContain('IPTVnator');
+                .toContain(APP_DISPLAY_NAME);
         } finally {
             await cleanupPackagedFrameCopySmoke({
                 apps: [frameCopyApp, fallbackApp],

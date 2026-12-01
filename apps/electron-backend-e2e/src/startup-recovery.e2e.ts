@@ -14,31 +14,14 @@ async function setSourceReadFailure(app: ElectronApplication, failed: boolean) {
         ipcMain.handle('DB_GET_APP_PLAYLIST_METAS', () => {
             throw new Error('Synthetic source read failure');
         });
-        const status = {
-            currentVersion: '0.25.0',
-            latestVersion: '0.25.0',
-            status: 'not-available',
-            supportedSelfUpdate: true,
-            manualDownloadUrl: 'https://github.com/4gray/iptvnator/releases',
-            channel: 'stable',
-            installedChannel: 'stable',
-        };
-        ipcMain.removeHandler('APP_UPDATE:GET_STATUS');
-        ipcMain.removeHandler('APP_UPDATE:CHECK');
-        ipcMain.handle('APP_UPDATE:GET_STATUS', () => status);
-        Reflect.set(globalThis, 'syntheticUpdateCheckCount', 0);
-        ipcMain.handle('APP_UPDATE:CHECK', () => {
-            Reflect.set(
-                globalThis,
-                'syntheticUpdateCheckCount',
-                Reflect.get(globalThis, 'syntheticUpdateCheckCount') + 1
-            );
-            return status;
-        });
+        // The app's own update status is left in place: IPTVminator ships with
+        // updates disabled, and recovery must not offer them.
     }, failed);
 }
 
-test('recovers settings and updates from a failed source read @electron @settings @persistence @window', async ({
+const UPDATES_DISABLED = 'Updates are disabled in this version';
+
+test('recovers settings from a failed source read without offering updates @electron @settings @persistence @window', async ({
     dataDir,
 }) => {
     const desktop = await launchElectronApp(dataDir);
@@ -83,29 +66,23 @@ test('recovers settings and updates from a failed source read @electron @setting
             page.getByTestId('settings-library-unavailable')
         ).toBeVisible();
 
-        // Native commands must use the same route-safe path as the screen.
-        await desktop.electronApp.evaluate(({ Menu }) => {
-            const menu = Menu.getApplicationMenu()!;
-            menu.getMenuItemById('app-check-for-updates')!.click();
-        });
-        await expect(page).toHaveURL(/\/workspace\/settings\/about/);
-        await expect(page.getByTestId('app-update-status-chip')).toHaveText(
-            'Up to date'
-        );
-
-        await desktop.electronApp.evaluate(({ Menu }) => {
-            Menu.getApplicationMenu()!
-                .getMenuItemById('app-check-for-updates')!
-                .click();
-        });
-        await expect
-            .poll(() =>
-                desktop.electronApp.evaluate(() =>
-                    Reflect.get(globalThis, 'syntheticUpdateCheckCount')
-                )
+        // Updates are disabled: no native menu command checks for them, and
+        // About says so instead of offering a check.
+        expect(
+            await desktop.electronApp.evaluate(
+                ({ Menu }) =>
+                    Menu.getApplicationMenu()!.getMenuItemById(
+                        'app-check-for-updates'
+                    ) === null
             )
-            .toBe(2);
+        ).toBe(true);
+        await openSettingsSection(page, 'about');
+        await expect(page.getByTestId('app-update-status')).toContainText(
+            UPDATES_DISABLED
+        );
+        await expect(page.getByTestId('app-update-check')).toHaveCount(0);
 
+        // Native commands must use the same route-safe path as the screen.
         await desktop.electronApp.evaluate(({ Menu }) => {
             Menu.getApplicationMenu()!.getMenuItemById('app-settings')!.click();
         });
@@ -136,15 +113,12 @@ test('recovers settings and updates from a failed source read @electron @setting
             window.history.pushState({}, '', '/workspace/dashboard');
             window.dispatchEvent(new PopStateEvent('popstate'));
         });
-        await expect(page.getByTestId('startup-check-updates')).toBeVisible();
+        await expect(page.getByTestId('startup-open-settings')).toBeVisible();
+        await expect(page.getByTestId('startup-check-updates')).toHaveCount(0);
         await expect(page.locator('mat-snack-bar-container')).toBeHidden();
         await page.screenshot({
             path: test.info().outputPath('recovery-light.png'),
         });
-        await page.getByTestId('startup-check-updates').click();
-        await expect(page.getByTestId('app-update-status-chip')).toHaveText(
-            'Up to date'
-        );
     } finally {
         await closeElectronApp(desktop);
     }

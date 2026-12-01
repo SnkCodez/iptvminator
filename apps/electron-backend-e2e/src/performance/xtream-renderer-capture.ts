@@ -1,5 +1,7 @@
 import type { CDPSession, ConsoleMessage, Page } from '@playwright/test';
 
+import { APP_DISPLAY_NAME } from '@iptvnator/shared/interfaces';
+
 import type {
     NumericDistribution,
     XtreamScenarioId,
@@ -91,7 +93,9 @@ export async function selectXtreamRendererTarget(
         ({ title, type, url }) =>
             type === 'page' &&
             !url.startsWith('devtools://') &&
-            title.toLocaleLowerCase().includes('iptvnator') &&
+            title
+                .toLocaleLowerCase()
+                .includes(APP_DISPLAY_NAME.toLocaleLowerCase()) &&
             /\/workspace(?:\/|$)/.test(url)
     );
     if (matches.length !== 1 || !matches[0]) {

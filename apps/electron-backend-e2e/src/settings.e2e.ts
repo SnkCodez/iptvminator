@@ -45,7 +45,7 @@ const epgFixtureXml = `<?xml version="1.0" encoding="UTF-8"?>
 `;
 
 test.describe('Electron Settings', () => {
-    test('@settings @electron shows manual app update fallback when self-update is unavailable', async ({
+    test('@settings @electron says app updates are disabled and offers no update actions', async ({
         dataDir,
     }) => {
         const app = await launchElectronApp(dataDir);
@@ -54,17 +54,21 @@ test.describe('Electron Settings', () => {
             await openSettings(app.mainWindow);
             await openSettingsSection(app.mainWindow, 'about');
 
-            await expect(app.mainWindow.getByTestId('app-update-status')).toBeVisible();
-            await expect(app.mainWindow.getByTestId('app-update-check')).toBeVisible();
+            // IPTVminator ships with updates disabled: About shows only the
+            // notice, never a check, release page, download or install.
             await expect(
-                app.mainWindow.getByTestId('app-update-open-release')
-            ).toBeVisible();
-            await expect(
-                app.mainWindow.getByTestId('app-update-download')
-            ).toHaveCount(0);
-            await expect(
-                app.mainWindow.getByTestId('app-update-install')
-            ).toHaveCount(0);
+                app.mainWindow.getByTestId('app-update-status')
+            ).toContainText('Updates are disabled in this version');
+            await expect(app.mainWindow.getByTestId('app-version')).toBeVisible();
+            for (const action of [
+                'app-update-check',
+                'app-update-open-release',
+                'app-update-release-notes',
+                'app-update-download',
+                'app-update-install',
+            ]) {
+                await expect(app.mainWindow.getByTestId(action)).toHaveCount(0);
+            }
         } finally {
             await closeElectronApp(app);
         }

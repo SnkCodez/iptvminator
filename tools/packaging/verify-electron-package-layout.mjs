@@ -57,6 +57,8 @@ const packageMetadata = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
 const electronBuilderConfig = JSON.parse(
     fs.readFileSync(electronBuilderConfigPath, 'utf8')
 );
+// The macOS bundle is named after productName; read it, never hard-code it.
+const macAppBundleName = `${electronBuilderConfig.productName}.app`;
 const flatpakFinishArgs = electronBuilderConfig.flatpak?.finishArgs ?? [];
 const linuxExecutableArgs = electronBuilderConfig.linux?.executableArgs ?? [];
 const snapConfigInspection = loadSnapConfigInspection();
@@ -114,7 +116,7 @@ function getMacResourceDirs() {
             directory: path.join(
                 outputRoot,
                 'mac',
-                'IPTVnator.app',
+                macAppBundleName,
                 'Contents',
                 'Resources'
             ),
@@ -124,7 +126,7 @@ function getMacResourceDirs() {
             directory: path.join(
                 outputRoot,
                 'mac-arm64',
-                'IPTVnator.app',
+                macAppBundleName,
                 'Contents',
                 'Resources'
             ),

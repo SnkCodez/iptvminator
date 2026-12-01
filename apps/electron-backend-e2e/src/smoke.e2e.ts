@@ -5,6 +5,7 @@ import {
     test,
     waitForAppReady,
 } from './electron-test-fixtures';
+import { APP_DISPLAY_NAME } from '@iptvnator/shared/interfaces';
 import {
     expectRendererReloadedOnRoute,
     reloadFromMainProcess,
@@ -56,7 +57,7 @@ test.describe('Electron App Smoke Test', () => {
                 .toBe(expectsVisibleWindow);
             await expect
                 .poll(async () => app.mainWindow.title())
-                .toContain('IPTVnator');
+                .toContain(APP_DISPLAY_NAME);
             await expect(
                 app.mainWindow.getByRole('link', {
                     name: 'Dashboard',

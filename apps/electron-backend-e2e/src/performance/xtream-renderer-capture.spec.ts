@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
+import { APP_DISPLAY_NAME } from '@iptvnator/shared/interfaces';
+
 interface CaptureModule {
     selectXtreamRendererTarget?: (session: FakeSession) => Promise<string>;
     startXtreamRendererCapture?: unknown;
@@ -52,17 +54,12 @@ const artifactModulePromise = import(artifactUrl.href)
     .then((module) => module as unknown as ArtifactModule)
     .catch(() => null);
 
-// The renderer target is picked by the page title: take it from the shipped
-// page, so renaming the app cannot leave the benchmark without a target.
-const APP_TITLE =
-    /<title>([^<]*)<\/title>/.exec(
-        readFileSync(
-            new URL('../../../web/src/index.html', import.meta.url),
-            'utf8'
-        )
-    )?.[1] ?? '';
+// The renderer target is picked by the page title: take the shared visible
+// name (checked against the shipped <title>), so renaming the app cannot
+// leave the benchmark without a target.
+const APP_TITLE = APP_DISPLAY_NAME;
 
-test('exports capture and persists the one exact IPTVnator renderer target', async () => {
+test('exports capture and persists the one exact app renderer target', async () => {
     assert.ok(APP_TITLE, 'apps/web index.html must declare a <title>');
     const module = await modulePromise;
     assert.ok(module, 'Xtream renderer capture module must exist');

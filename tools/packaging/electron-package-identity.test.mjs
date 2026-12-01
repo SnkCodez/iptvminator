@@ -334,7 +334,7 @@ test('GitHub Releases auto-update metadata is generated and uploaded', () => {
     const makeCommands = [
         ...buildAndMakeWorkflow.matchAll(/run: (pnpm run make:app[^\n]*)/g),
     ].map((match) => match[1].trim());
-    assert.ok(makeCommands.length >= 2, 'workflow must package Electron apps');
+    assert.ok(makeCommands.length >= 1, 'workflow must package Electron apps');
     assert.deepEqual(
         [...new Set(makeCommands)],
         ['pnpm run make:app -- --publishPolicy=never']
@@ -1202,4 +1202,37 @@ test('embedded MPV package validation rejects frame-copy helpers in Linux packag
     } finally {
         fs.rmSync(tempDir, { recursive: true, force: true });
     }
+});
+
+test('the window title and the packaged app share one visible name', () => {
+    // APP_DISPLAY_NAME is the one name runtime text and E2E tests use;
+    // apps/web/src/index.html's <title> becomes the window title, and
+    // productName names the .exe and the .app. All three must agree.
+    const sharedName = /APP_DISPLAY_NAME = '([^']+)'/.exec(
+        fs.readFileSync(
+            join(
+                currentDir,
+                '..',
+                '..',
+                'libs',
+                'shared',
+                'interfaces',
+                'src',
+                'lib',
+                'app-display-name.ts'
+            ),
+            'utf8'
+        )
+    )?.[1];
+    const indexHtml = fs.readFileSync(
+        join(currentDir, '..', '..', 'apps', 'web', 'src', 'index.html'),
+        'utf8'
+    );
+    const title = /<title>([^<]+)<\/title>/.exec(indexHtml)?.[1]?.trim();
+    assert.equal(sharedName, electronBuilderConfig.productName);
+    assert.equal(title, electronBuilderConfig.productName);
+    assert.equal(
+        electronBuilderConfig.extraMetadata?.productName,
+        electronBuilderConfig.productName
+    );
 });

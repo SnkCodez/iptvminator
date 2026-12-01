@@ -140,3 +140,4 @@ export type {
     ContentCertification,
     AgeRatingDisplay,
 } from './lib/content-certification';
+export * from './lib/app-display-name';

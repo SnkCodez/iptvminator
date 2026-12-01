@@ -16,6 +16,14 @@ const currentPlatform =
 const workspaceRoot = process.cwd();
 const executablesRoot = path.join(workspaceRoot, 'dist', 'executables');
 const remoteDebuggingPort = '9222';
+// electron-builder names the Windows .exe and the macOS bundle after
+// productName, and the Linux binary after linux.executableName.
+const electronBuilderConfig = JSON.parse(
+    fs.readFileSync(path.join(workspaceRoot, 'electron-builder.json'), 'utf8')
+);
+const productName = electronBuilderConfig.productName;
+const linuxExecutableName =
+    electronBuilderConfig.linux?.executableName ?? productName;
 
 function ensureFile(filePath) {
     return fs.existsSync(filePath) && fs.statSync(filePath).isFile();
@@ -56,10 +64,10 @@ function resolvePackagedExecutable() {
                 executable: path.join(
                     executablesRoot,
                     'mac',
-                    'IPTVnator.app',
+                    `${productName}.app`,
                     'Contents',
                     'MacOS',
-                    'IPTVnator'
+                    productName
                 ),
             },
             {
@@ -67,10 +75,10 @@ function resolvePackagedExecutable() {
                 executable: path.join(
                     executablesRoot,
                     'mac-arm64',
-                    'IPTVnator.app',
+                    `${productName}.app`,
                     'Contents',
                     'MacOS',
-                    'IPTVnator'
+                    productName
                 ),
             },
         ];
@@ -82,11 +90,11 @@ function resolvePackagedExecutable() {
     }
 
     if (currentPlatform === 'windows') {
-        return findUnpackedExecutable('win', ['IPTVnator.exe']);
+        return findUnpackedExecutable('win', [`${productName}.exe`]);
     }
 
     if (currentPlatform === 'linux') {
-        return findUnpackedExecutable('linux', ['IPTVnator', 'iptvnator']);
+        return findUnpackedExecutable('linux', [productName, linuxExecutableName]);
     }
 
     return undefined;

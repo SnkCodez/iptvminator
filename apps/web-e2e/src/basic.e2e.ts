@@ -1,4 +1,5 @@
 import { join } from 'path';
+import { APP_DISPLAY_NAME } from '@iptvnator/shared/interfaces';
 import { expect, test } from './fixtures';
 
 const fixturePath = join(__dirname, 'fixtures/test.m3u');
@@ -13,7 +14,7 @@ test('@web @m3u basic playlist import flow', async ({ page }) => {
     await page.goto('/');
 
     // Basic checks
-    expect(await page.title()).toBe('IPTVnator');
+    expect(await page.title()).toBe(APP_DISPLAY_NAME);
 
     // Upload playlist test
     await page.getByRole('button', { name: 'Add playlist' }).click();
