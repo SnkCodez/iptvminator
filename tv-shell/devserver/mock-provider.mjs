@@ -3,7 +3,8 @@
  * Tiny stand-in for an IPTV provider, used only to exercise the shell locally:
  *   GET /player_api.php?username&password[&action]   (Xtream Codes API subset;
  *       user/pass: the small catalog the suites use, many/pass: 14 categories per
- *       type with long lists, for tests/tv-zones.mjs)
+ *       type with long lists, for tests/tv-zones.mjs; slow/pass: the same with
+ *       movie and series details that answer 2.5 s late)
  *   GET /sample.m3u                                  (M3U playlist)
  *   GET /live|movie|series/...                        (a short WebM clip, if available)
  *
@@ -136,6 +137,8 @@ const catalogs = {
     user: { liveCategories, vodCategories, seriesCategories, liveStreams, vodStreams, series, seasons: 2, episodesPerSeason: 4 },
     many: largeCatalog(),
 };
+// `slow`: the large catalog with details that answer late, like a provider seen from a TV box.
+catalogs.slow = { ...catalogs.many, detailDelayMs: 2500 };
 
 function seriesInfo(seriesId, catalog = catalogs.user) {
     const show = catalog.series.find((s) => String(s.series_id) === String(seriesId)) ?? catalog.series[0];
@@ -265,8 +268,12 @@ createServer((req, res) => {
             default:
                 body = [];
         }
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        return res.end(JSON.stringify(body));
+        const send = () => {
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify(body));
+        };
+        if (catalog.detailDelayMs && /^get_(vod|series)_info$/.test(action)) return setTimeout(send, catalog.detailDelayMs);
+        return send();
     }
     if (url.pathname === '/sample.m3u') {
         res.writeHead(200, { 'Content-Type': 'audio/x-mpegurl' });

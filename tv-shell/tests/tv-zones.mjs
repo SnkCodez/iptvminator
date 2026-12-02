@@ -31,6 +31,8 @@ const opt = (name, def) => {
 const URL_ = opt('--url', 'http://127.0.0.1:43330');
 const PROVIDER = opt('--provider', 'http://127.0.0.1:43331');
 const SHOTS = opt('--shots', join(dirname(fileURLToPath(import.meta.url)), 'shots', 'zones'));
+// `--only open` or `--only long`: just that block, while working on it (CI runs everything).
+const ONLY = opt('--only', null);
 mkdirSync(SHOTS, { recursive: true });
 
 let failures = 0;
@@ -59,6 +61,11 @@ function where(page) {
 }
 const say = (w) => `[${w.zone}] "${w.label}"`;
 const KEY_DIR = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+// Focus tests evaluated in the page (open and return): the main action, an exact label, a name inside the label.
+const PRIMARY = 'button.play-btn:not(.play-btn--secondary)';
+const IS_PRIMARY = `return a.matches('${PRIMARY}');`;
+const IS_LABEL = "return (a.getAttribute('aria-label') || a.innerText || '').replace(/\\s+/g, ' ').trim() === arg;";
+const HAS_NAME = "return (a.getAttribute('aria-label') || a.innerText || '').replace(/\\s+/g, ' ').includes(arg);";
 
 async function press(page, key) {
     await page.keyboard.press(key);
@@ -107,6 +114,14 @@ async function addSource(page) {
 const browser = await chromium.launch();
 for (const [width, height] of [[1280, 720], [960, 540]]) {
     console.log(`\n######## ${width}×${height}`);
+    if (ONLY === 'open') {
+        await openAndReturn(width, height);
+        continue;
+    }
+    if (ONLY === 'long') {
+        await longLists(width, height);
+        continue;
+    }
     const context = await browser.newContext({ viewport: { width, height }, hasTouch: false });
     const page = await context.newPage();
     console.log('0. no source yet: Right from the rail enters the welcome (a role="status" region)');
@@ -234,6 +249,190 @@ for (const [width, height] of [[1280, 720], [960, 540]]) {
     await page.screenshot({ path: join(SHOTS, `${width}x${height}-sources.png`) });
     await context.close();
     await longLists(width, height);
+    await openAndReturn(width, height);
+}
+
+// ----------------------------------------------------------- open and return
+// OK opens something; the new page's main action (Play / Continue) gets the focus, also on a slow
+// TV where the details are drawn seconds later; Back returns to the exact entry that opened it.
+
+/** Focus the first visible element matching `selector` (optionally whose text matches `text`) outside the rail and top bar. */
+async function focusFirstMatch(page, selector, text) {
+    const label = await page.evaluate(([selector, source]) => {
+        const re = source ? new RegExp(source) : null;
+        const el = [...document.querySelectorAll(selector)].find((e) => {
+            const r = e.getBoundingClientRect();
+            return r.width > 0 && r.height > 0 && !e.closest('.app-rail, app-workspace-shell-header') &&
+                (!re || re.test(e.getAttribute('aria-label') || e.innerText || ''));
+        });
+        // Below the fold (an episode further down): bring it in first, as moving to it would.
+        el?.scrollIntoView({ block: 'nearest' });
+        el?.focus();
+        return el ? (el.getAttribute('aria-label') || el.innerText || '').replace(/\s+/g, ' ').trim() : null;
+    }, [selector, text ? text.source : null]);
+    await page.waitForTimeout(250);
+    return label;
+}
+
+/** Hide the details for `ms` after the next OK, like a TV box that draws them seconds later. */
+function slowTv(page, ms) {
+    return page.evaluate((ms) => {
+        const style = document.createElement('style');
+        style.id = 'zones-test-slow-tv';
+        style.textContent = 'app-portal-detail-shell, app-portal-inline-player { display: none !important; }';
+        document.addEventListener('keydown', function once(e) {
+            if (e.key !== 'Enter') return;
+            document.removeEventListener('keydown', once, true);
+            document.head.appendChild(style);
+            setTimeout(() => style.remove(), ms);
+        }, true);
+    }, ms);
+}
+
+/** Poll for up to `ms`: does the focus satisfy `test` (evaluated in the page)? Also reports any stop in the rail. */
+async function waitForFocus(page, ms, test, arg) {
+    let inRail = null;
+    const start = Date.now();
+    while (Date.now() - start < ms) {
+        const s = await page.evaluate(([source, arg]) => {
+            const a = document.activeElement;
+            const ok = !!a && a !== document.body && new Function('a', 'arg', source)(a, arg) &&
+                (a.classList.contains('tv-focus') || !!a.closest('.tv-focus'));
+            return {
+                ok,
+                rail: !!a && !!a.closest('.app-rail'),
+                label: a && a !== document.body ? (a.getAttribute('aria-label') || a.innerText || a.tagName).replace(/\s+/g, ' ').trim().slice(0, 50) : '(nothing)',
+            };
+        }, [test, arg]);
+        if (s.rail && !inRail) inRail = s.label;
+        if (s.ok) return { ok: true, label: s.label, inRail };
+        await page.waitForTimeout(150);
+    }
+    const last = await stop(page, 'down');
+    return { ok: false, label: last.label, inRail };
+}
+
+/** OK on the focused entry: Play gets the focus (never the rail meanwhile); Back returns to the entry. */
+async function openDetails(page, name, label) {
+    if (!label) {
+        check(false, `${name}: an entry to open is on screen`);
+        return;
+    }
+    await slowTv(page, 3000);
+    await page.keyboard.press('Enter');
+    const open = await waitForFocus(page, 10000, IS_PRIMARY);
+    check(!open.inRail, `${name}: while the details load the focus never jumps to the left bar` + (open.inRail ? ` (went to "${open.inRail}")` : ''));
+    check(open.ok, `${name}: OK on "${label.slice(0, 40)}" lands on the main action` + (open.ok ? ` ("${open.label}")` : ` (ended on "${open.label}")`));
+    await page.keyboard.press('F9');
+    const back = await waitForFocus(page, 8000, IS_LABEL, label);
+    check(back.ok, `${name}: Back returns to "${label.slice(0, 40)}"` + (back.ok ? '' : ` (ended on "${back.label}")`));
+}
+
+async function openAndReturn(width, height) {
+    console.log(`\n7. open and return (${width}×${height}): OK lands on Play, Back on the opened entry, on a slow TV`);
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch: false });
+    const page = await context.newPage();
+    await open(page, '/workspace/sources');
+    await page.getByRole('button', { name: 'Add Xtream', exact: true }).click();
+    const dialog = page.locator('mat-dialog-container');
+    await dialog.waitFor();
+    // `slow`: the large catalog whose movie and series details answer 2.5 s late.
+    for (const [name, value] of [['title', 'Slow portal'], ['serverUrl', PROVIDER], ['username', 'slow'], ['password', 'pass']]) {
+        await dialog.locator(`input[formcontrolname="${name}"]`).fill(value);
+    }
+    await dialog.getByRole('button', { name: 'Add playlist', exact: true }).click();
+    await page.waitForURL(/\/workspace\/xtreams\/[^/]+\//, { timeout: 20000 });
+    const id = new URL(page.url()).pathname.split('/')[3];
+    const source = `/workspace/xtreams/${id}`;
+    for (const type of ['vod', 'series', 'live']) await open(page, `${source}/${type}`);
+    await page.evaluate((playlistId) => {
+        const now = Date.now();
+        const recent = [];
+        for (let i = 1; i <= 6; i++) {
+            for (const [type, base] of [['movie', 120000], ['series', 130000]]) {
+                recent.push({ id: `${type}:${base + i}`, viewedAt: new Date(now - recent.length * 60000).toISOString() });
+            }
+        }
+        localStorage.setItem('xtream-recent-items', JSON.stringify({ [playlistId]: recent }));
+        localStorage.setItem('xtream-favorites', JSON.stringify({ [playlistId]: ['movie:120203', 'movie:120204', 'series:130203'] }));
+    }, id);
+
+    await open(page, `${source}/vod`);
+    await openDetails(page, 'Movies', await focusFirstMatch(page, 'mat-card'));
+    await open(page, `${source}/series`);
+    await openDetails(page, 'Series', await focusFirstMatch(page, 'mat-card'));
+    await open(page, '/workspace/dashboard');
+    await openDetails(page, 'Home', await focusFirstMatch(page, 'a.rail__card-link', /Movie \d\d/));
+    await open(page, '/workspace/global-recent');
+    await page.locator('button, [role="tab"]').filter({ hasText: /^\s*(movie\s+)?Movies\s*$/ }).first().click();
+    await page.waitForTimeout(800);
+    await openDetails(page, 'Recently viewed', await focusFirstMatch(page, '.content-card__activation', /Movie \d\d/));
+    await open(page, '/workspace/global-favorites');
+    await page.locator('button, [role="tab"]').filter({ hasText: /^\s*(movie\s+)?Movies\s*$/ }).first().click();
+    await page.waitForTimeout(800);
+    await openDetails(page, 'Favorites', await focusFirstMatch(page, '.content-card__activation', /Movie \d\d/));
+    // Search: the top bar's search box on the source's search page.
+    await open(page, `${source}/search`);
+    await page.locator('app-workspace-shell-header input[type="search"]').fill('Movie 07');
+    await page.waitForTimeout(3000);
+    await openDetails(page, 'Search', await focusFirstMatch(page, '.content-card__activation, mat-card, a[href]', /Film Group \d\d Movie 07/));
+
+    // Episodes: OK plays inside the details page; Back closes the player and returns to the episode.
+    await open(page, `${source}/series/1301/130101`);
+    await page.waitForTimeout(2800);
+    const episode = await focusFirstMatch(page, 'button[aria-label^="Play episode 2"]');
+    if (!episode) check(false, 'Episodes: an episode is on screen');
+    else {
+        const detailsPath = new URL(page.url()).pathname;
+        await page.keyboard.press('Enter');
+        // Back once the episode's player is on screen (the slow provider can take a few seconds).
+        await page.locator('app-portal-inline-player .player-shell').waitFor({ state: 'visible', timeout: 10000 }).catch(() => undefined);
+        await page.waitForTimeout(500);
+        await page.keyboard.press('F9');
+        // The focus never left the episode, so wait for the player to close before looking.
+        await page.locator('app-portal-inline-player .player-shell').waitFor({ state: 'detached', timeout: 6000 }).catch(() => undefined);
+        const back = await waitForFocus(page, 6000, IS_LABEL, episode);
+        const player = await page.locator('app-portal-inline-player .player-shell').count();
+        check(player === 0 && new URL(page.url()).pathname === detailsPath,
+            `Episodes: Back closes the episode's player and stays on the series (${player ? 'player still open' : new URL(page.url()).pathname === detailsPath ? 'closed' : 'left the series'})`);
+        check(back.ok, `Episodes: Back returns to "${episode}"` + (back.ok ? '' : ` (ended on "${back.label}")`));
+    }
+
+    // A live channel: OK redraws the list around the player; the focus stays on that channel.
+    await open(page, `${source}/live`);
+    const channel = await focusFirstMatch(page, 'mat-card', /Channel 0[2-9]/);
+    if (!channel) check(false, 'Live TV: a channel is on screen');
+    else {
+        const nameOnly = channel.match(/Live Group \d\d Channel \d\d/)[0];
+        await page.keyboard.press('Enter');
+        const stay = await waitForFocus(page, 5000, HAS_NAME, nameOnly);
+        await page.waitForTimeout(1000);
+        const still = await waitForFocus(page, 300, HAS_NAME, nameOnly);
+        check(stay.ok && still.ok, `Live TV: OK on "${nameOnly}" keeps the focus on that channel` + (still.ok ? '' : ` (ended on "${still.label}")`));
+    }
+
+    // Settings from the rail, and a dialog from the top bar: Back returns to the icon or button.
+    await open(page, '/workspace/dashboard');
+    await focusRail(page, -1);
+    const settingsIcon = (await where(page)).label;
+    await page.keyboard.press('Enter');
+    await page.waitForURL(/\/workspace\/settings/);
+    await page.waitForTimeout(1200);
+    await page.keyboard.press('F9');
+    // The rail keeps its icons across pages: wait for Settings to close before looking at the focus.
+    await page.waitForURL((url) => !url.pathname.startsWith('/workspace/settings'), { timeout: 6000 }).catch(() => undefined);
+    await page.waitForTimeout(600);
+    const fromSettings = await waitForFocus(page, 6000, IS_LABEL, settingsIcon);
+    check(fromSettings.ok, `Settings: Back returns to the "${settingsIcon}" icon` + (fromSettings.ok ? '' : ` (ended on "${fromSettings.label}")`));
+    await page.locator('app-workspace-shell-header [aria-label="Add playlist"]').focus();
+    await page.waitForTimeout(200);
+    await page.keyboard.press('Enter');
+    const inDialog = await waitForFocus(page, 3000, "return !!a.closest('.cdk-overlay-container');");
+    await page.keyboard.press('F9');
+    const fromDialog = await waitForFocus(page, 3000, IS_LABEL, 'Add playlist');
+    check(inDialog.ok && fromDialog.ok, 'Dialog: OK focuses the dialog and Back returns to "Add playlist"' +
+        (inDialog.ok && fromDialog.ok ? '' : ` (in the dialog: ${inDialog.ok}, after Back: "${fromDialog.label}")`));
+    await context.close();
 }
 
 // ------------------------------------------------------------------ long lists

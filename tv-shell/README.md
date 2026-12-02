@@ -409,8 +409,18 @@ scrolling it (also past rows a long list has not drawn yet), so no row,
 category or item is skipped: ▲ and ◀ leave the content only from its first
 row or item, and ▼ and ▶ stop at the end of a list or a row instead of
 jumping to another column. Dialogs, menus and fullscreen keep their own
-navigation (`tests/tv-zones.mjs`, which uses the mock provider's large
-`many`/`pass` catalog for the long lists).
+navigation.
+
+OK that opens a page (a movie, a series, a search result, Recently viewed,
+Favorites, Settings) lands on its main action, Play / Continue, as soon as it
+is drawn, however long the provider or the box takes; until then the focus
+does not move to the nearest element (on a slow box that was the left bar).
+Back to the page it was opened from returns to the entry that opened it, and
+an episode or movie playing inside its details page is closed first. OK on a
+channel keeps the focus on that channel. Rating and duration chips are not
+stops. `tests/tv-zones.mjs` covers it all with the mock provider's large
+`many`/`pass` catalog and its slow `slow`/`pass` twin, hiding the details for a
+few seconds after OK to imitate a slow box.
 
 A physical keyboard can edit a D-pad-focused text field directly. Left and
 Right adjust the focused timeline or volume slider in fullscreen. Right

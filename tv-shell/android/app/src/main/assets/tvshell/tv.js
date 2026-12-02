@@ -241,6 +241,9 @@
         // A row's scroll arrows (tabindex -1) are for the pointer: the D-pad scrolls a row by
         // moving along it, and stopping on an arrow between two cards would be a dead step.
         if (el.classList && el.classList.contains('rail__chev')) return false;
+        // Details chips (an age rating, a duration) only open an explanation on hover: on the TV
+        // they are not stops between the title and the Play row.
+        if (!touchLayout && el.classList && el.classList.contains('meta-chip__facet')) return false;
         if (isDisabled(el) || !isShown(el) || !ensureFocusable(el)) return false;
         // Landing zones (dialog container, scroll owners, detail shells)
         // are never navigation targets: their children are.
@@ -943,6 +946,8 @@
 
     // ------------------------------------------------------------ key input
     function onKeyDown(event) {
+        // A key the user pressed ends any wait for a page to place the focus (open and return).
+        if (event.isTrusted) lastUserKeyAt = performance.now();
         if (event.defaultPrevented && !event.__tvshell) return;
         var dir = DIR[event.key];
         var active = document.activeElement;
@@ -1001,6 +1006,7 @@
             return;
         }
         if (event.key === 'Enter') {
+            if (event.repeat !== true) noteActivation(active);
             if (!active || active === document.body) {
                 if (focusFirst()) {
                     event.preventDefault();
@@ -1153,6 +1159,8 @@
             document.exitFullscreen().catch(function () { /* ignore */ });
             return true;
         }
+        // A movie or an episode playing inside its details page: close it and return to its entry.
+        if (!touchLayout && closeInlinePlayer()) return true;
         // Focus parked on the video: leave "player mode" first. The video is
         // itself a candidate, so it is excluded here; with nothing else to land
         // on (a bare player page) Back falls through to the page-level Back.
@@ -1802,13 +1810,184 @@
         history.pushState = function () {
             navDepth += 1;
             var result = pushState.apply(this, arguments);
+            onRouteChange('push');
             scheduleRefocus();
             return result;
         };
         window.addEventListener('popstate', function () {
             if (navDepth > 0) navDepth -= 1;
+            onRouteChange('pop');
             scheduleRefocus();
         });
+    }
+
+    // ------------------------------------------------------ open and return
+    // OK that opens a page (a movie, a series, a search result, Settings) lands on that page's main
+    // action (Play / Continue) as soon as it is drawn, however long that takes; Back to the page it
+    // was opened from lands on the entry that opened it. While a page settles there is no "nearby"
+    // refocus: on a slow TV the details are not drawn yet and the nearest element is the rail.
+    var PRIMARY_SELECTOR = 'button.play-btn:not(.play-btn--secondary)';
+    var SETTLE_MS = 10000;
+    var pendingOpen = null; // the entry OK was pressed on, until its page opens (or it is replaced)
+    var opened = [];        // entries that opened a page, newest last: { path, tag, label, rect }
+    var lastActivated = null;
+    var settling = null;
+    var lastUserKeyAt = 0;
+
+    function entryLabel(el) {
+        return (el.getAttribute('aria-label') || el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 160);
+    }
+
+    function isActionable(el) {
+        return !!el && el !== document.body && el.isConnected && !isContainerFocus(el) &&
+            (NATIVE_FOCUSABLE.test(el.tagName) || el.hasAttribute(MADE_FOCUSABLE) || el.hasAttribute('tabindex') ||
+                INTERACTIVE_ROLE.test(el.getAttribute('role') || ''));
+    }
+
+    /** OK on `el`: remember it, and follow it when it is replaced without a page change (a channel). */
+    function noteActivation(el) {
+        if (touchLayout || !el || el === document.body || el.closest('.cdk-overlay-container')) return;
+        var entry = { el: el, path: location.pathname, tag: el.tagName, label: entryLabel(el), rect: rectOf(el), at: performance.now() };
+        pendingOpen = entry;
+        lastActivated = entry;
+        var checks = 0;
+        var watch = setInterval(function () {
+            checks += 1;
+            if (pendingOpen !== entry || checks > 16) {
+                clearInterval(watch);
+                return;
+            }
+            if (!entry.el.isConnected && location.pathname === entry.path) {
+                // The list was redrawn around the opened entry (a channel's player layout): stay on
+                // it. A page change still to come (the router updates the address after the new
+                // page is in place) keeps `pendingOpen` and takes over with the main action.
+                clearInterval(watch);
+                settle(function () { return returnTo(entry, true); });
+            }
+        }, 125);
+    }
+
+    /**
+     * A new history entry (`push`) right after OK opens a page, also when the address stays the
+     * same (Recently viewed and Favorites open the details over the list); otherwise, and on
+     * `pop`, a page an entry was opened from is a return to that entry.
+     */
+    function onRouteChange(kind) {
+        var path = location.pathname;
+        var open = pendingOpen && performance.now() - pendingOpen.at < 3000 ? pendingOpen : null;
+        pendingOpen = null;
+        // OK on the top bar's Back navigates back too: that is a return, not an open.
+        if (open && open.el.closest && open.el.closest(HEADER_SELECTOR) && open.el.matches('[data-tv-back],.header-back,[data-test-id="workspace-header-back"]')) open = null;
+        if (!(kind === 'push' && open)) {
+            for (var i = opened.length - 1; i >= 0; i--) {
+                if (opened[i].path !== path) continue;
+                var back = opened[i];
+                opened.length = i;
+                settle(function () { return returnTo(back, false); });
+                return;
+            }
+        }
+        if (kind === 'push' && open) {
+            opened.push({ path: open.path, tag: open.tag, label: open.label, rect: open.rect });
+            if (opened.length > 30) opened.shift();
+            var since = performance.now();
+            settle(function () {
+                if (focusPrimary()) return true;
+                // A page without a main action (a category, a Settings section) keeps a deliberate focus.
+                return performance.now() - since > 1500 && isActionable(document.activeElement) &&
+                    zoneOf(document.activeElement, document.querySelector(RAIL_SELECTOR), null) !== 'rail';
+            });
+        }
+    }
+
+    /** Repeat `step` until it reports done, a key is pressed or SETTLE_MS pass; no nearby refocus meanwhile. */
+    function settle(step) {
+        if (settling) clearInterval(settling.timer);
+        var own = { started: performance.now(), timer: 0 };
+        own.timer = setInterval(function () {
+            var done = lastUserKeyAt > own.started || performance.now() - own.started > SETTLE_MS || step();
+            if (!done) return;
+            clearInterval(own.timer);
+            if (settling === own) settling = null;
+            scheduleRefocus();
+        }, 100);
+        settling = own;
+    }
+
+    /** The page's main action, once it is drawn and enabled. */
+    function focusPrimary() {
+        // A dialog or a menu opened instead of a page: it keeps its own focus.
+        if (navigationScope() !== document) return true;
+        var list = document.querySelectorAll(PRIMARY_SELECTOR);
+        for (var i = 0; i < list.length; i++) {
+            var button = list[i];
+            if (button.closest(RAIL_SELECTOR) || button.closest(HEADER_SELECTOR) || button.closest('.cdk-overlay-container')) continue;
+            if (isDisabled(button) || !isShown(button) || !inView(button.getBoundingClientRect())) continue;
+            if (document.activeElement !== button) setFocus(button);
+            return true;
+        }
+        return false;
+    }
+
+    /** Focus the element `entry` describes: the same tag and label, nearest its old place. `loose`: label containment. */
+    function returnTo(entry, loose) {
+        if (navigationScope() !== document) return true; // a dialog or a menu keeps its own focus
+        var nodes = document.querySelectorAll(CANDIDATE_SELECTOR);
+        var best = null, bestScore = Infinity;
+        for (var i = 0; i < nodes.length; i++) {
+            var node = nodes[i];
+            if (node.closest('.cdk-overlay-container')) continue;
+            var label = entryLabel(node);
+            var exact = node.tagName === entry.tag && label === entry.label;
+            if (!exact && !(loose && entry.label.length > 3 && label.indexOf(entry.label) !== -1)) continue;
+            if (isDisabled(node) || !isShown(node)) continue;
+            var r = node.getBoundingClientRect();
+            if (r.width < 2 || r.height < 2) continue;
+            var dx = r.left - entry.rect.left, dy = r.top - entry.rect.top;
+            var score = (exact ? 0 : 1e9) + dx * dx + dy * dy;
+            if (score < bestScore) {
+                bestScore = score;
+                best = node;
+            }
+        }
+        if (!best) return false;
+        if (document.activeElement !== best) setFocus(best);
+        return true;
+    }
+
+    /** An inline player on a details page (a movie or an episode): Back closes it and returns to what started it. */
+    function closeInlinePlayer() {
+        if (document.fullscreenElement) return false;
+        var shell = document.querySelector('app-portal-inline-player .player-shell');
+        if (!shell || !isVisible(shell)) return false;
+        var buttons = shell.querySelectorAll('.player-shell__actions button');
+        for (var i = 0; i < buttons.length; i++) {
+            var icon = buttons[i].querySelector('mat-icon');
+            if (!icon || icon.textContent.trim() !== 'close') continue;
+            var opener = lastActivated && lastActivated.path === location.pathname ? lastActivated : null;
+            var close = buttons[i];
+            var clickedAt = performance.now();
+            close.click();
+            settle(function () {
+                // A player still starting up can ignore the first Close: press it again until it is gone.
+                var still = document.querySelector('app-portal-inline-player .player-shell');
+                if (still && isVisible(still)) {
+                    if (performance.now() - clickedAt > 500 && close.isConnected) {
+                        clickedAt = performance.now();
+                        close.click();
+                    }
+                    return false;
+                }
+                if (!opener) return true;
+                if (opener.el.isConnected && isShown(opener.el)) {
+                    setFocus(opener.el);
+                    return true;
+                }
+                return returnTo(opener, false);
+            });
+            return true;
+        }
+        return false;
     }
 
     var refocusTimer = null;
@@ -1817,6 +1996,7 @@
         if (refocusTimer) clearTimeout(refocusTimer);
         refocusTimer = setTimeout(function () {
             refocusTimer = null;
+            if (settling) return; // a page is opening or being returned to: it places the focus
             var active = document.activeElement;
             if (!active || active === document.body || !active.isConnected || !isVisible(active)) {
                 var scope = navigationScope();
