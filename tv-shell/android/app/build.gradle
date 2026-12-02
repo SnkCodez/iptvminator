@@ -17,7 +17,7 @@ android {
         // CI derives this from the commit time (minutes since the epoch) so every published
         // APK upgrades the previous one, whichever repository built it. Local builds: 1.
         versionCode = Integer.parseInt(System.getenv('TVSHELL_VERSION_CODE') ?: '1')
-        versionName '0.1.0'
+        versionName '0.2.0'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
 
