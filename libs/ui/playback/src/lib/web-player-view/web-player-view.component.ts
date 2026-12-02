@@ -355,6 +355,7 @@ export class WebPlayerViewComponent implements OnDestroy {
         isLive: this.resolvedIsLive,
         renderable: () => !this.liveAutoFormat.pending(),
         suspended: this.androidPlayback.suspended,
+        sessionKey: this.playbackSessionKey,
         handoff: this.applicationHandoff,
     });
     readonly renderedApplications = this.ownership.rendered;

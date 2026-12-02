@@ -866,8 +866,12 @@ check(await page.locator('#synthetic-seek').evaluate((input) => document.activeE
 check(await page.locator('.player-controls__timeline-track').evaluate((track) =>
     track.classList.contains('tv-focus') && getComputedStyle(track).outlineStyle === 'solid'),
     'the visible timeline track receives the remote focus ring');
+// One Right on the timeline never seeks: only a quick double press starts choosing a point
+// (tests/tv-fullscreen.mjs covers the double press, OK and Back).
 await key('ArrowRight');
-check(await page.locator('#synthetic-seek').inputValue() === '51', 'Right seeks through the native range input');
+check(await page.locator('#synthetic-seek').inputValue() === '50' &&
+    await page.locator('#synthetic-seek').evaluate((input) => document.activeElement === input),
+    'one Right on the timeline does not seek and keeps the focus there');
 console.log('14. structural dashboard cards delegate remote focus to their links');
 await page.evaluate(() => {
     document.body.innerHTML = `<div class="cdk-overlay-pane" style="position:fixed;left:0;top:0;width:640px;height:400px;flex-direction:column">

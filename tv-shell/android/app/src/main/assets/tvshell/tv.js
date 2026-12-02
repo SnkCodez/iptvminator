@@ -95,6 +95,30 @@
             '.' + FOCUS_CLASS + ':-webkit-full-screen,:-webkit-full-screen video.' + FOCUS_CLASS +
             '{outline:none!important;box-shadow:none!important}' +
             'body.tv-shell *{cursor:none!important}' +
+            // Fullscreen playback (TV layout): option B, the loading ring, the message, the timeline note.
+            '.tv-shell-fill{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;' +
+            'max-width:none!important;max-height:none!important;margin:0!important;border-radius:0!important;' +
+            'z-index:2147483000!important;background:#000!important}' +
+            '.tv-shell-playback{position:absolute;inset:0;z-index:2147483600;display:flex;align-items:center;' +
+            'justify-content:center;pointer-events:none}' +
+            '.tv-shell-playback[data-mode="none"]{display:none}' +
+            '.tv-shell-playback[data-mode="loading"]{background:#000}' +
+            // The message sits at the top: the player's own error panel below (retry, another player,
+            // diagnostics) stays visible and reachable.
+            '.tv-shell-playback[data-mode="error"]{align-items:flex-start;padding-top:7vh}' +
+            '.tv-shell-playback[data-mode="error"] .tv-shell-playback__message{background:rgba(0,0,0,.82);' +
+            'padding:18px 28px;border-radius:12px}' +
+            '.tv-shell-playback__ring{width:72px;height:72px;border-radius:50%;border:6px solid rgba(255,255,255,.22);' +
+            'border-top-color:#fff;animation:tv-shell-spin 1s linear infinite}' +
+            '.tv-shell-playback[data-mode="stalled"] .tv-shell-playback__ring{background:rgba(0,0,0,.55);' +
+            'box-shadow:0 0 0 16px rgba(0,0,0,.55)}' +
+            '@keyframes tv-shell-spin{to{transform:rotate(360deg)}}' +
+            '.tv-shell-playback__message{color:#fff;text-align:center;font:500 30px/1.35 system-ui,sans-serif;max-width:70%}' +
+            '.tv-shell-playback__message small{display:block;margin-top:14px;font-size:22px;opacity:.8}' +
+            '.tv-shell-timeline-note{position:absolute;left:50%;bottom:132px;transform:translateX(-50%);z-index:2147483601;' +
+            'padding:10px 18px;border-radius:10px;background:rgba(0,0,0,.78);color:#fff;' +
+            'font:500 22px/1.3 system-ui,sans-serif;pointer-events:none;white-space:nowrap;text-align:center}' +
+            '.tv-shell-timeline-note strong{display:block;font-size:30px}' +
             'body.tv-shell ::-webkit-scrollbar{width:0;height:0}' +
             (fullMotion() ? '' : LITE_MOTION_CSS);
         (document.head || document.documentElement).appendChild(style);
@@ -218,7 +242,9 @@
 
     /** Topmost applicable overlay, else the fullscreen owner or the document. */
     function navigationScope() {
-        var base = document.fullscreenElement || document;
+        // A player filling the screen with CSS (fullscreen refused) is a fullscreen for navigation.
+        var filled = playSession && playSession.filled && playSession.surface.isConnected ? playSession.surface : null;
+        var base = document.fullscreenElement || filled || document;
         var active = document.activeElement;
         if (active && active !== document.body) {
             var pane = active.closest('.cdk-overlay-pane');
@@ -973,6 +999,30 @@
         if (active && active.hasAttribute(KEYBOARD_HELD) && isHardwareEdit(event)) {
             releaseKeyboard(active);
         }
+        if (!touchLayout && !event.ctrlKey && !event.altKey && !event.metaKey) {
+            // Timeline: OK jumps to the chosen point; Up or Down gives the choice up.
+            if (scrub && event.key === 'Enter') {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                endScrub(true);
+                return;
+            }
+            if (scrub && (dir === 'up' || dir === 'down')) endScrub(false);
+            if ((dir === 'left' || dir === 'right') && isTimeline(active)) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                // A held key keeps moving a chosen point, but is one tap before that.
+                if (!event.repeat || scrub) timelineKey(active, dir);
+                return;
+            }
+            // Fullscreen playback: OK or any arrow on the picture shows the controls on play/pause.
+            if (playSession && (dir || event.key === 'Enter') && inPlaybackScreen(playSession) && onPicture(active, playSession)) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                showPlayerControls(playSession);
+                return;
+            }
+        }
         if (dir) {
             if (event.ctrlKey || event.altKey || event.metaKey) return;
             // A held key repeats every 50 ms, faster than a step through a long list: the
@@ -1173,6 +1223,13 @@
             setFocus(details.querySelector('summary'));
             return true;
         }
+        // A timeline jump being chosen: Back cancels it without moving.
+        if (scrub) {
+            endScrub(false);
+            return true;
+        }
+        // A channel, movie or episode started with OK: stop or close it and return to its entry.
+        if (!touchLayout && backFromPlayback()) return true;
         if (document.fullscreenElement) {
             document.exitFullscreen().catch(function () { /* ignore */ });
             return true;
@@ -1865,9 +1922,20 @@
     /** OK on `el`: remember it, and follow it when it is replaced without a page change (a channel). */
     function noteActivation(el) {
         if (touchLayout || !el || el === document.body || el.closest('.cdk-overlay-container')) return;
+        // OK on the player's own controls (play/pause, the timeline...) opens nothing.
+        if (el.closest(SURFACE_SELECTOR)) return;
         var entry = { el: el, path: location.pathname, tag: el.tagName, label: entryLabel(el), rect: rectOf(el), at: performance.now() };
         pendingOpen = entry;
         lastActivated = entry;
+        // OK on the very channel Back stopped plays it again (tv-shell-playback-stop); another
+        // channel lifts the stop by itself, with its new stream.
+        if (stoppedChannel && (entry.label === stoppedChannel.label ||
+                (stoppedChannel.label.length > 3 && entry.label.indexOf(stoppedChannel.label) !== -1) ||
+                (entry.label.length > 3 && stoppedChannel.label.indexOf(entry.label) !== -1))) {
+            stoppedChannel = null;
+            window.dispatchEvent(new CustomEvent('tvshell-resume-playback'));
+        }
+        watchPlayback(entry);
         var checks = 0;
         var watch = setInterval(function () {
             checks += 1;
@@ -1973,29 +2041,330 @@
         return true;
     }
 
+    // ------------------------------------------- fullscreen playback (TV layout)
+    // OK that starts a channel, a movie or an episode puts its player in real fullscreen with that
+    // same key press (the browser allows it for about 5 s after a real key): black, with a loading
+    // ring until the picture moves. A stall shows the ring again after 1 s; no start within 15 s,
+    // or an error, shows a message. Back stops a live channel for real (the app removes the
+    // engine, so the provider connection closes: many providers allow one) and closes a movie or
+    // an episode; then the focus returns to its entry. Fullscreen refused (too late, or by the
+    // WebView): the player fills the screen with CSS instead.
+    var SURFACE_SELECTOR = 'app-web-player-view';
+    var PLAY_START_MS = 15000;
+    var PLAY_STALL_MS = 1000;
+    var FULLSCREEN_WINDOW_MS = 4500;
+    var FILL_CLASS = 'tv-shell-fill';
+    var playSession = null;
+    var stoppedChannel = null; // { label }: the live channel Back stopped, until OK on it again
+
+    var PLAYBACK_TEXT = {
+        es: {
+            failed: 'No se pudo reproducir.', back: 'Pulsa Atrás para volver.',
+            rewind: 'Toca dos veces para retroceder', forward: 'Toca dos veces para adelantar',
+            jump: 'OK para saltar · Atrás para cancelar'
+        },
+        en: {
+            failed: 'This could not be played.', back: 'Press Back to return.',
+            rewind: 'Press twice to rewind', forward: 'Press twice to fast-forward',
+            jump: 'OK to jump · Back to cancel'
+        }
+    };
+
+    function playbackText(key) {
+        var lang = String(document.documentElement.getAttribute('lang') || navigator.language || 'en').slice(0, 2).toLowerCase();
+        return (PLAYBACK_TEXT[lang] || PLAYBACK_TEXT.en)[key];
+    }
+
+    function playerVideos() {
+        var list = [];
+        var nodes = document.querySelectorAll(SURFACE_SELECTOR + ' video');
+        for (var i = 0; i < nodes.length; i++) list.push({ video: nodes[i], src: nodes[i].currentSrc || nodes[i].getAttribute('src') || '' });
+        return list;
+    }
+
+    /** After OK: does a player start (a new video, or a new stream in the same one) within the fullscreen window? */
+    function watchPlayback(entry) {
+        if (touchLayout || !entry || /^(VIDEO|AUDIO)$/.test(entry.tag) || document.fullscreenElement) return;
+        var before = playerVideos();
+        var timer = setInterval(function () {
+            if (lastActivated !== entry || performance.now() - entry.at > FULLSCREEN_WINDOW_MS) {
+                clearInterval(timer);
+                return;
+            }
+            var now = playerVideos();
+            for (var i = 0; i < now.length; i++) {
+                var old = null;
+                for (var j = 0; j < before.length; j++) if (before[j].video === now[i].video) old = before[j];
+                if (old && (!now[i].src || now[i].src === old.src)) continue;
+                clearInterval(timer);
+                startPlaySession(now[i].video, entry);
+                return;
+            }
+        }, 100);
+    }
+
+    function startPlaySession(video, entry) {
+        endPlaySession();
+        var surface = video.closest(SURFACE_SELECTOR);
+        if (!surface) return;
+        var now = performance.now();
+        var session = {
+            surface: surface, kind: video.closest('app-portal-inline-player') ? 'vod' : 'live', opener: entry,
+            createdAt: now, started: false, lastTime: null, lastProgressAt: now, mode: null, overlay: null,
+            filled: false, wasFull: false, timer: 0
+        };
+        playSession = session;
+        if (!document.fullscreenElement) {
+            if (now - entry.at > FULLSCREEN_WINDOW_MS || typeof surface.requestFullscreen !== 'function') {
+                fillScreen(session);
+            } else {
+                // Still inside the OK's user activation: the app's own surface (video, controls and all).
+                var request;
+                try {
+                    request = surface.requestFullscreen();
+                } catch (e) {
+                    request = null;
+                }
+                if (request && request.catch) request.catch(function () { if (playSession === session) fillScreen(session); });
+                setTimeout(function () {
+                    if (playSession === session && !document.fullscreenElement) fillScreen(session);
+                }, 700);
+            }
+        }
+        setPlayMode(session, 'loading');
+        session.timer = setInterval(tickPlay, 250);
+    }
+
+    /** Option B: the player covers the screen with CSS (fullscreen was refused). */
+    function fillScreen(session) {
+        if (session.filled) return;
+        session.filled = true;
+        session.surface.classList.add(FILL_CLASS);
+        setPlayMode(session, session.mode || 'loading', true);
+    }
+
+    function sessionVideo(session) {
+        return session.surface.isConnected ? session.surface.querySelector('video') : null;
+    }
+
+    function inPlaybackScreen(session) {
+        return session.filled || (!!document.fullscreenElement && document.fullscreenElement.contains(session.surface)) ||
+            document.fullscreenElement === session.surface;
+    }
+
+    /** loading: black with the ring · stalled: the ring over the picture · error: the message · none. */
+    function setPlayMode(session, mode, force) {
+        if (session.mode === mode && !force) return;
+        session.mode = mode;
+        if (!session.overlay) {
+            session.overlay = document.createElement('div');
+            session.overlay.className = 'tv-shell-playback';
+            session.overlay.setAttribute('aria-live', 'polite');
+        }
+        var overlay = session.overlay;
+        var host = document.fullscreenElement && document.fullscreenElement.contains(session.surface) ? document.fullscreenElement : session.surface;
+        if (overlay.parentNode !== host) host.appendChild(overlay);
+        overlay.setAttribute('data-mode', mode);
+        overlay.textContent = '';
+        if (mode === 'loading' || mode === 'stalled') {
+            var ring = document.createElement('div');
+            ring.className = 'tv-shell-playback__ring';
+            overlay.appendChild(ring);
+        } else if (mode === 'error') {
+            var message = document.createElement('div');
+            message.className = 'tv-shell-playback__message';
+            message.textContent = playbackText('failed');
+            var hint = document.createElement('small');
+            hint.textContent = playbackText('back');
+            message.appendChild(hint);
+            overlay.appendChild(message);
+        }
+    }
+
+    function tickPlay() {
+        var session = playSession;
+        if (!session) return;
+        var video = sessionVideo(session);
+        if (!video) {
+            endPlaySession();
+            return;
+        }
+        var full = inPlaybackScreen(session);
+        if (full) session.wasFull = true;
+        else if (session.wasFull) {
+            // Fullscreen was left another way (the app's own button): the session ends with it.
+            endPlaySession();
+            return;
+        }
+        var now = performance.now();
+        var t = video.currentTime;
+        if (session.lastTime === null || Math.abs(t - session.lastTime) > 0.04) {
+            if (session.lastTime !== null && !video.paused) session.started = true;
+            session.lastTime = t;
+            session.lastProgressAt = now;
+        }
+        var failed = !!video.error || hasPlayerError(video);
+        var mode;
+        if (failed) mode = 'error';
+        else if (!session.started) mode = now - session.createdAt > PLAY_START_MS ? 'error' : 'loading';
+        else if (!video.paused && !video.ended && now - session.lastProgressAt > PLAY_STALL_MS) mode = 'stalled';
+        else mode = 'none';
+        setPlayMode(session, mode);
+    }
+
+    function endPlaySession() {
+        var session = playSession;
+        if (!session) return null;
+        playSession = null;
+        clearInterval(session.timer);
+        if (session.overlay && session.overlay.parentNode) session.overlay.parentNode.removeChild(session.overlay);
+        if (session.filled) session.surface.classList.remove(FILL_CLASS);
+        return session;
+    }
+
+    /** Back while a started channel, movie or episode is on screen. */
+    function backFromPlayback() {
+        var session = playSession;
+        if (!session || !inPlaybackScreen(session)) return false;
+        endPlaySession();
+        if (document.fullscreenElement) document.exitFullscreen().catch(function () { /* ignore */ });
+        var opener = session.opener;
+        if (session.kind === 'vod' && closeInlinePlayer(true, opener)) return true;
+        // A live channel: the app removes its engine (tv-shell-playback-stop), which closes the stream.
+        var video = session.surface.querySelector('video');
+        if (video) video.pause();
+        (video || session.surface).dispatchEvent(new CustomEvent('tvshell-stop-playback', { bubbles: true }));
+        stoppedChannel = { label: opener.label };
+        settle(function () {
+            if (opener.el.isConnected && isShown(opener.el)) {
+                setFocus(opener.el);
+                return true;
+            }
+            return returnTo(opener, true);
+        });
+        return true;
+    }
+
+    /** Is the focus on the picture (not on one of the player's controls)? */
+    function onPicture(active, session) {
+        return !active || active === document.body || active.tagName === 'VIDEO' || active === session.surface ||
+            !session.surface.contains(active) || isContainerFocus(active);
+    }
+
+    /** OK or any arrow on the picture: show the controls and land on play/pause. */
+    function showPlayerControls(session) {
+        var video = sessionVideo(session);
+        if (video) revealPlayerControls(video);
+        var tries = 0;
+        (function land() {
+            if (playSession !== session) return;
+            var play = session.surface.querySelector('.player-controls__play');
+            if (play && isShown(play) && qualifies(play)) {
+                setFocus(play, { silent: true });
+                revealPlayerControls(play);
+                return;
+            }
+            if (++tries < 12) setTimeout(land, 50);
+        })();
+    }
+
+    // Timeline: one Left/Right only explains; a double tap (within half a second) starts choosing a
+    // point, each further tap moves it and shows its time, OK jumps there and Back cancels. The
+    // remote's rewind / fast-forward keys keep seeking directly.
+    var TIMELINE_SELECTOR = 'input.player-controls__slider--timeline';
+    var DOUBLE_TAP_MS = 500;
+    var scrub = null;       // { slider, video, target }
+    var timelineTap = null; // { dir, at }
+    var timelineNote = null;
+    var timelineNoteTimer = 0;
+
+    function isTimeline(el) {
+        return !touchLayout && !!el && el.matches && el.matches(TIMELINE_SELECTOR);
+    }
+
+    function clockText(seconds) {
+        var s = Math.max(0, Math.round(seconds));
+        var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+        var mm = (h ? (m < 10 ? '0' : '') : '') + m;
+        return (h ? h + ':' : '') + mm + ':' + (r < 10 ? '0' : '') + r;
+    }
+
+    function showTimelineNote(slider, html, hideAfter) {
+        var host = document.fullscreenElement || slider.closest(SURFACE_SELECTOR) || document.body;
+        if (!timelineNote) {
+            timelineNote = document.createElement('div');
+            timelineNote.className = 'tv-shell-timeline-note';
+            timelineNote.setAttribute('role', 'status');
+        }
+        if (timelineNote.parentNode !== host) host.appendChild(timelineNote);
+        timelineNote.innerHTML = html;
+        clearTimeout(timelineNoteTimer);
+        if (hideAfter) timelineNoteTimer = setTimeout(hideTimelineNote, hideAfter);
+    }
+
+    function hideTimelineNote() {
+        clearTimeout(timelineNoteTimer);
+        if (timelineNote && timelineNote.parentNode) timelineNote.parentNode.removeChild(timelineNote);
+    }
+
+    function scrubNote() {
+        var duration = scrub.video.duration;
+        var total = isFinite(duration) && duration > 0 ? ' / ' + clockText(duration) : '';
+        showTimelineNote(scrub.slider, '<strong>' + (scrub.target >= scrub.from ? '⏩ ' : '⏪ ') + clockText(scrub.target) + total +
+            '</strong>' + playbackText('jump'), 0);
+    }
+
+    function timelineKey(slider, dir) {
+        var surface = slider.closest(SURFACE_SELECTOR);
+        var video = surface && surface.querySelector('video');
+        if (!video) return;
+        var sign = dir === 'right' ? 1 : -1;
+        var duration = isFinite(video.duration) && video.duration > 0 ? video.duration : null;
+        var step = duration && duration > 1800 ? 30 : 10;
+        var clamp = function (t) { return Math.max(0, duration ? Math.min(duration - 1, t) : t); };
+        if (scrub) {
+            scrub.target = clamp(scrub.target + sign * step);
+            scrubNote();
+            return;
+        }
+        var now = performance.now();
+        if (timelineTap && timelineTap.dir === dir && now - timelineTap.at <= DOUBLE_TAP_MS) {
+            timelineTap = null;
+            scrub = { slider: slider, video: video, from: video.currentTime, target: clamp(video.currentTime + sign * step) };
+            scrubNote();
+            return;
+        }
+        timelineTap = { dir: dir, at: now };
+        showTimelineNote(slider, playbackText(dir === 'right' ? 'forward' : 'rewind'), 1600);
+    }
+
+    /** OK (`commit`) jumps to the chosen point; anything else leaves the position as it was. */
+    function endScrub(commit) {
+        var chosen = scrub;
+        scrub = null;
+        timelineTap = null;
+        hideTimelineNote();
+        if (!commit || !chosen) return;
+        var engine = chosen.video.closest('.video-js');
+        if (engine && engine.player && typeof engine.player.currentTime === 'function') engine.player.currentTime(chosen.target);
+        else chosen.video.currentTime = chosen.target;
+    }
+
     /** An inline player on a details page (a movie or an episode): Back closes it and returns to what started it. */
-    function closeInlinePlayer() {
-        if (document.fullscreenElement) return false;
+    function closeInlinePlayer(fromFullscreen, startedBy) {
+        if (document.fullscreenElement && !fromFullscreen) return false;
         var shell = document.querySelector('app-portal-inline-player .player-shell');
         if (!shell || !isVisible(shell)) return false;
         var buttons = shell.querySelectorAll('.player-shell__actions button');
         for (var i = 0; i < buttons.length; i++) {
             var icon = buttons[i].querySelector('mat-icon');
             if (!icon || icon.textContent.trim() !== 'close') continue;
-            var opener = lastActivated && lastActivated.path === location.pathname ? lastActivated : null;
-            var close = buttons[i];
-            var clickedAt = performance.now();
-            close.click();
+            var opener = startedBy || (lastActivated && lastActivated.path === location.pathname ? lastActivated : null);
+            buttons[i].click();
             settle(function () {
-                // A player still starting up can ignore the first Close: press it again until it is gone.
+                // The player leaves the page on the next render; the episode is reachable after it.
                 var still = document.querySelector('app-portal-inline-player .player-shell');
-                if (still && isVisible(still)) {
-                    if (performance.now() - clickedAt > 500 && close.isConnected) {
-                        clickedAt = performance.now();
-                        close.click();
-                    }
-                    return false;
-                }
+                if (still && isVisible(still)) return false;
                 if (!opener) return true;
                 if (opener.el.isConnected && isShown(opener.el)) {
                     setFocus(opener.el);

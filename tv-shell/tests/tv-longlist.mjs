@@ -72,7 +72,9 @@ console.log('  after 30 Up:', f);
 check(/channel-content/.test(f || ''), 'still on a channel row after Up');
 
 console.log('3. play a channel, reach the player and its controls');
-await key('Enter');
+// Started with a click, the player stays inside the page (the touch / pointer path): these checks
+// cover that layout. OK puts a channel in fullscreen instead (tests/tv-fullscreen.mjs).
+await page.evaluate(() => document.activeElement.click());
 await page.waitForTimeout(2000);
 const path = [];
 for (let i = 0; i < 4; i++) path.push(((await key('ArrowRight')) || '∅').slice(0, 70));
@@ -102,7 +104,8 @@ if (onVideo) {
     console.log('  Up ×3 from the picture:\n    ' + up.join('\n    '));
     check(up.some((d) => /Copy stream URL|Copy diagnostics|Technical details/i.test(d)), 'the player error overlay actions are reachable');
     f = await reach(/Copy stream URL/i, ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
-    await key('Enter');
+    // Only on that button: OK on a channel row the search ended on would start it in fullscreen.
+    if (f && /Copy stream URL/i.test(f)) await key('Enter');
     await page.waitForTimeout(500);
     await page.screenshot({ path: join(SHOTS, 'longlist-controls.png') });
 }
@@ -123,7 +126,8 @@ for (let i = 0; f && !/Playable clip/i.test(f) && i < 200; i++) {
 check(!!f && /Playable clip/i.test(f), 'the playable mock channel is reachable: ' + f);
 const clip = readFileSync(new URL('../../apps/web-e2e/src/fixtures/playback/episode.webm', import.meta.url));
 await page.route('**/clip.webm', (route) => route.fulfill({ contentType: 'video/webm', body: clip }));
-await key('Enter');
+// A click again: this section checks the in-page player (OK would go fullscreen at once).
+await page.evaluate(() => document.activeElement.click());
 await page.waitForTimeout(2500);
 f = await reach(/^video/, ['ArrowRight', 'ArrowUp'], 8);
 const playable = !!f && (await page.evaluate(() => {

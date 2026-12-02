@@ -395,10 +395,20 @@ includes the matching FFmpeg source archive with its artifacts.
 | Remote | Action |
 | --- | --- |
 | D-pad | move between elements (landing on a text field does not open the keyboard); on the picture: ◀ ▶ seek, ▲ ▼ leave the picture / reach the controls; in a text field the arrows move the caret until it cannot move further; in the source switcher's search: ▲ ▼ highlight a source without leaving the field |
-| OK | activate; on the picture: fullscreen; on a text field: keyboard. A held OK is one activation |
-| Back | close dialog/menu → leave fullscreen → previous page → (twice) exit the app; **hold**: IPTVnator settings (remotes without a Menu key) |
+| OK | activate; OK that starts a channel, movie or episode puts it in fullscreen at once; on the picture in fullscreen: the controls; on a text field: keyboard. A held OK is one activation |
+| Back | close dialog/menu → cancel a timeline jump → stop a live channel (its stream is closed) or close a movie/episode and return to it → leave fullscreen → previous page → (twice) exit the app; **hold**: IPTVnator settings (remotes without a Menu key) |
 | Menu | context menu of the focused item; on the picture: playback options when Media3 is available, otherwise open the stream in an external player; **long press**: IPTVnator settings. The HDMI-CEC context-menu key and Y on a game controller do the same |
 | ▶⏸ ⏪ ⏩ | play/pause, −15 s, +30 s |
+
+Fullscreen playback (TV layout): OK on a channel, Play or an episode puts the
+player in fullscreen with that same press, black with a loading ring until the
+picture moves. The ring returns over the picture if playback stalls for a
+second; no start within 15 seconds, or an error, shows a message with Back to
+return. OK or any arrow on the picture shows the controls on play/pause. On the
+timeline one ◀ ▶ only shows how to move; a quick double press starts choosing a
+point (each press moves it and shows its time), OK jumps there and Back cancels.
+The remote's ⏪ ⏩ keys still seek directly. If fullscreen is refused, the player
+covers the screen instead (`tests/tv-fullscreen.mjs`).
 
 The screen has three zones: the left bar, the top bar and the content. In the
 left bar ▲ ▼ move icon by icon down to Settings and stop at the ends, and ▶
@@ -506,7 +516,7 @@ from a channel goes through its available row actions on the way to the preview.
 WWW=/path/to/dist/apps/web tv-shell/devserver/run-dev.sh        # http://127.0.0.1:43330
 # in a browser: F9 = Back, F10 = Menu, F8 = Play/Pause, F7 = external player
 # remote-control tests (Playwright, also run by the workflow) against the dev server
-node tv-shell/tests/tv-remote.mjs ; node tv-shell/tests/tv-longlist.mjs ; node tv-shell/tests/tv-zones.mjs
+node tv-shell/tests/tv-remote.mjs ; node tv-shell/tests/tv-longlist.mjs ; node tv-shell/tests/tv-zones.mjs ; node tv-shell/tests/tv-fullscreen.mjs
 
 # native document-picker regression: a debug APK must already be installed
 # on an English-language Android emulator (physical devices are excluded)

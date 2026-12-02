@@ -24,6 +24,10 @@ const opt = (name, def) => {
 const PORT = Number(opt('--port', '43331'));
 const VIDEO = opt('--video', join(__dirname, 'clip.webm'));
 const BASE = `http://127.0.0.1:${PORT}`;
+/** Large-catalog movie whose stream never answers (tests/tv-fullscreen.mjs). */
+const NEVER_STARTS_ID = 129999;
+/** Live responses still open (tests/tv-fullscreen.mjs: Back must close the provider connection). */
+const openLiveStreams = new Set();
 
 const liveCategories = [
     { category_id: '101', category_name: 'News', parent_id: 0 },
@@ -125,6 +129,8 @@ function largeCatalog() {
             vodStreamsLarge.push({ ...vodStreams[0], num: id, name: `${cat.category_name} Movie ${pad(i)}`, stream_id: id, category_id: cat.category_id, added: String(1700000000 + id) });
         }
     });
+    // A movie whose stream never answers (NEVER_STARTS_ID): the TV's 15-second playback error.
+    vodStreamsLarge.push({ ...vodStreams[0], num: NEVER_STARTS_ID, name: 'Film Group 01 Never Starts', stream_id: NEVER_STARTS_ID, category_id: vod[0].category_id, added: '1700000000' });
     shows.forEach((cat, c) => {
         for (let i = 1; i <= 12; i++) {
             const id = 130000 + c * 100 + i;
@@ -279,7 +285,36 @@ createServer((req, res) => {
         res.writeHead(200, { 'Content-Type': 'audio/x-mpegurl' });
         return res.end(sampleM3u());
     }
+    if (url.pathname === '/__open-streams') {
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+        return res.end(JSON.stringify({ live: openLiveStreams.size, requests: [...openLiveStreams].map((r) => r.__tvRequest) }));
+    }
     if (/^\/(live|movie|series|radio|dash)\//.test(url.pathname)) {
+        // Never answer: a stream that does not start (held open until the client gives up).
+        if (url.pathname.includes(`/${NEVER_STARTS_ID}.`)) return;
+        // Large-catalog live channels behave like a provider's: the connection stays open and
+        // keeps sending until the client closes it (counted in /__open-streams).
+        if (/^\/live\/(many|slow)\//.test(url.pathname) && existsSync(VIDEO)) {
+            const data = readFileSync(VIDEO);
+            // CORS like a provider the web players can read: without it the browser rejects the
+            // response but may keep the socket, which would look like a connection left open.
+            res.writeHead(200, { 'Content-Type': 'video/mp2t', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
+            res.__tvRequest = {
+                path: url.pathname.replace(/^\/live\/[^/]+\/[^/]+\//, '/live/…/'),
+                dest: req.headers['sec-fetch-dest'] || '',
+                mode: req.headers['sec-fetch-mode'] || '',
+                range: req.headers.range || '',
+                since: new Date().toISOString().slice(11, 23),
+            };
+            openLiveStreams.add(res);
+            const timer = setInterval(() => res.write(data.subarray(0, 4096)), 500);
+            res.write(data);
+            res.on('close', () => {
+                clearInterval(timer);
+                openLiveStreams.delete(res);
+            });
+            return;
+        }
         if (existsSync(VIDEO)) {
             const data = readFileSync(VIDEO);
             res.writeHead(200, { 'Content-Type': 'video/webm', 'Content-Length': data.length, 'Accept-Ranges': 'none' });

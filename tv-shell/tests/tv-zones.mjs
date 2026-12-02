@@ -398,17 +398,20 @@ async function openAndReturn(width, height) {
         check(back.ok, `Episodes: Back returns to "${episode}"` + (back.ok ? '' : ` (ended on "${back.label}")`));
     }
 
-    // A live channel: OK redraws the list around the player; the focus stays on that channel.
+    // A live channel: OK plays it in fullscreen (tests/tv-fullscreen.mjs); Back stops it and the
+    // focus is back on that very channel, never another one or a panel button.
     await open(page, `${source}/live`);
     const channel = await focusFirstMatch(page, 'mat-card', /Channel 0[2-9]/);
     if (!channel) check(false, 'Live TV: a channel is on screen');
     else {
         const nameOnly = channel.match(/Live Group \d\d Channel \d\d/)[0];
         await page.keyboard.press('Enter');
-        const stay = await waitForFocus(page, 5000, HAS_NAME, nameOnly);
+        await page.waitForTimeout(1200);
+        await page.keyboard.press('F9');
+        const back = await waitForFocus(page, 5000, HAS_NAME, nameOnly);
         await page.waitForTimeout(1000);
         const still = await waitForFocus(page, 300, HAS_NAME, nameOnly);
-        check(stay.ok && still.ok, `Live TV: OK on "${nameOnly}" keeps the focus on that channel` + (still.ok ? '' : ` (ended on "${still.label}")`));
+        check(back.ok && still.ok, `Live TV: after OK and Back the focus is on "${nameOnly}"` + (still.ok ? '' : ` (ended on "${still.label}")`));
     }
 
     // Settings from the rail, and a dialog from the top bar: Back returns to the icon or button.

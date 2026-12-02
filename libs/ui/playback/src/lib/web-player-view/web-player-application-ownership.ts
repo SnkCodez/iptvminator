@@ -1,6 +1,7 @@
 import { computed, type Signal } from '@angular/core';
 import { VideoPlayer } from '@iptvnator/shared/interfaces';
 import type { WebPlayerApplicationHandoffCoordinator } from './web-player-application-handoff';
+import { TvShellPlaybackStop } from './tv-shell-playback-stop';
 import type { PlaybackBinding } from './playback-recovery-session';
 import type {
     WebPlayerApplicationToken,
@@ -43,13 +44,18 @@ export function createWebPlayerApplicationOwnership(options: {
     readonly isLive: Signal<boolean>;
     readonly renderable: () => boolean;
     readonly suspended: Signal<boolean>;
+    /** The player's stream: another one lifts a stop from the Android TV shell. */
+    readonly sessionKey: () => string;
     readonly handoff: Pick<WebPlayerApplicationHandoffCoordinator, 'owns'>;
 }) {
     const embeddedMpvSelected = () =>
         options.selectedPlayer() === VideoPlayer.EmbeddedMpv;
+    // Back on a live channel in the TV shell removes the engine, which closes the stream.
+    const tvShellStop = new TvShellPlaybackStop(options.sessionKey);
+    const suspended = () => options.suspended() || tvShellStop.stopped();
     return {
         rendered: computed<readonly PlaybackApplicationOwnership[]>(() => {
-            if (!options.renderable() || options.suspended()) return [];
+            if (!options.renderable() || suspended()) return [];
             const binding = options.binding();
             const embeddedMpv = !binding && embeddedMpvSelected();
             if (!binding && !embeddedMpv) return [];
@@ -64,7 +70,7 @@ export function createWebPlayerApplicationOwnership(options: {
             ];
         }),
         owns: (ownership: PlaybackApplicationOwnership) =>
-            !options.suspended() &&
+            !suspended() &&
             ownsPlaybackApplication({
                 ownership,
                 currentToken: options.token(),
