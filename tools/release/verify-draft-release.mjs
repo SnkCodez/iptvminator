@@ -50,14 +50,15 @@ export function requiredAssetRules(version) {
 
     for (const arch of ['x64', 'arm64']) {
         for (const extension of ['dmg', 'zip']) {
-            const base = `iptvnator-${version}-mac-${arch}.${extension}`;
+            // IPTVminator download names carry no version (it is inside the app and in the release title).
+            const base = `iptvminator-mac-${arch}.${extension}`;
 
             rules.push(exact('macOS', base));
             rules.push(exact('macOS blockmap', `${base}.blockmap`));
         }
     }
 
-    const windowsSetup = `iptvnator-${version}-windows-x64-setup.exe`;
+    const windowsSetup = 'iptvminator-windows-x64-setup.exe';
 
     rules.push(exact('Windows', windowsSetup));
     rules.push(exact('Windows blockmap', `${windowsSetup}.blockmap`));

@@ -48,14 +48,18 @@ permissions:
 
 env:
   SHELL_DIR: tv-shell
+  # The download carries no version (it is the APK's versionName / versionCode and the
+  # release title). A literal here, read by both jobs: never a job output, which GitHub
+  # drops when it contains a secret's text (the key alias is this very word).
+  APK_FILE: iptvminator.apk
 
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     # Only the version leaves this job: GitHub drops any job output that
-    # contains a secret's text, and the APK name can. The release job
-    # rebuilds the name from the version.
+    # contains a secret's text, and the APK name does. Both jobs read the name
+    # from the workflow's APK_FILE instead.
     outputs:
       apk_version: ${{ steps.apk.outputs.version }}
     steps:
@@ -211,20 +215,18 @@ jobs:
           APK=app/build/outputs/apk/release/app-release.apk
           test -f "$APK"
           VERSION=$(grep -oP "versionName '\K[^']+" app/build.gradle)
-          OUT="iptvminator-tv-${VERSION}.apk"
           mkdir -p ../../dist
-          cp "$APK" "../../dist/$OUT"
+          cp "$APK" "../../dist/$APK_FILE"
           cp app/build/generated/media3Ffmpeg/source/ffmpeg-*.tar.xz ../../dist/
-          echo "APK $OUT: versionCode $TVSHELL_VERSION_CODE, signed with the $SIGNER key"
-          echo "name=$OUT" >> "$GITHUB_OUTPUT"
+          echo "APK $APK_FILE: version $VERSION, versionCode $TVSHELL_VERSION_CODE, signed with the $SIGNER key"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Upload the APK as a workflow artifact
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ steps.apk.outputs.name }}
+          name: ${{ env.APK_FILE }}
           path: |
-            dist/${{ steps.apk.outputs.name }}
+            dist/${{ env.APK_FILE }}
             dist/ffmpeg-*.tar.xz
           if-no-files-found: error
 
@@ -239,7 +241,7 @@ jobs:
       - name: Download the APK
         uses: actions/download-artifact@v7
         with:
-          name: iptvminator-tv-${{ needs.build.outputs.apk_version }}.apk
+          name: ${{ env.APK_FILE }}
           path: dist
 
       - name: Publish a GitHub release
@@ -247,7 +249,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          APK_NAME: iptvminator-tv-${{ needs.build.outputs.apk_version }}.apk
           APK_VERSION: ${{ needs.build.outputs.apk_version }}
           PRERELEASE: ${{ inputs.prerelease }}
         run: |
@@ -260,7 +261,7 @@ jobs:
           if [ "$PRERELEASE" != "true" ]; then FLAGS=(); fi
           # IPTVminator creates it as a draft: only people with write access
           # see it until it is published by hand from the Releases page.
-          gh release create "$TAG" "dist/${APK_NAME}" dist/ffmpeg-*.tar.xz \
+          gh release create "$TAG" "dist/${APK_FILE}" dist/ffmpeg-*.tar.xz \
             --target "$GITHUB_SHA" \
             --draft \
             "${FLAGS[@]}" \

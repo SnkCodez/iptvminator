@@ -1,7 +1,7 @@
 {
     "appId": "com.iptvminator.app",
     "productName": "IPTVminator",
-    "artifactName": "${name}-${version}-${os}-${arch}.${ext}",
+    "artifactName": "${name}-${os}-${arch}.${ext}",
     "fileAssociations": [
         {
             "ext": "m3u",
@@ -118,7 +118,7 @@
                 "arch": ["x64"]
             }
         ],
-        "artifactName": "${name}-${version}-${os}-${arch}.${ext}",
+        "artifactName": "${name}-${os}-${arch}.${ext}",
         "icon": "apps/web/src/assets/icons"
     },
     "appImage": {
@@ -198,10 +198,10 @@
                 "arch": ["x64", "ia32"]
             }
         ],
-        "artifactName": "${name}-${version}-windows-${arch}-setup.${ext}",
+        "artifactName": "${name}-windows-${arch}-setup.${ext}",
         "icon": "apps/web/src/assets/icons/icon.png"
     },
     "nsis": {
-        "artifactName": "${name}-${version}-windows-${arch}-setup.${ext}"
+        "artifactName": "${name}-windows-${arch}-setup.${ext}"
     }
 }

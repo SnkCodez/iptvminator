@@ -418,11 +418,22 @@ test('the generated package installs as IPTVminator, never over the official IPT
     assert.equal(installDir.toLowerCase(), 'iptvminator');
     // %LOCALAPPDATA%\Programs\iptvnator belongs to the official app.
     assert.notEqual(installDir.toLowerCase(), 'iptvnator');
-    // The installer file name comes from the same generated name.
-    assert.match(
+    // The installer file name comes from the same generated name, without the
+    // version: IPTVminator downloads are iptvminator-windows-x64-setup.exe and
+    // iptvminator-mac-<arch>.dmg/.zip (the version is inside the app and in the
+    // release title).
+    for (const artifactName of [
         electronBuilderConfig.win.artifactName,
-        /^\$\{name\}-\$\{version\}-windows-/
+        electronBuilderConfig.nsis.artifactName,
+    ]) {
+        assert.equal(artifactName, '${name}-windows-${arch}-setup.${ext}');
+    }
+    assert.equal(
+        electronBuilderConfig.artifactName,
+        '${name}-${os}-${arch}.${ext}'
     );
+    assert.equal(electronBuilderConfig.mac.artifactName, undefined);
+    assert.equal(electronBuilderConfig.extraMetadata.name, 'iptvminator');
 });
 
 test('nx-electron packaging prepares metadata before make/package', () => {

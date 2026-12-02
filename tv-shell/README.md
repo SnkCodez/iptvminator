@@ -333,7 +333,8 @@ auto-update; a fork publishing for its own users can untick it. It builds the PW
 parser fixtures against the installed parser, drives that PWA with the two
 remote-control suites in Chromium (screenshots are uploaded when one fails),
 runs the backend tests, assembles the release APK and uploads
-`iptvnator-tv-shell-0.1.0-<sha>.apk`.
+`iptvminator.apk` (no version in the file name: it is the APK's `versionName`,
+shown in Settings → About, and the release title).
 
 Signing: without secrets the APK is signed with the **versioned debug key**
 (`android/app/debug.keystore`, password `android`), which is conventional, not
@@ -383,7 +384,7 @@ includes the matching FFmpeg source archive with its artifacts.
 3. **ADB** (from a PC on the same network):
    ```bash
    adb connect 192.168.x.x        # the stick's IP: Settings → My Fire TV → About → Network
-   adb install -r iptvnator-tv-shell-0.1.0-xxxxxxx.apk
+   adb install -r iptvminator.apk
    ```
 4. Start *IPTVnator*. Add a source: **Sources → Add M3U / Add
    Xtream / Add Stalker**; OK on a text field opens the Fire TV keyboard.
