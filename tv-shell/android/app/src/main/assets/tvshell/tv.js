@@ -408,6 +408,16 @@
         return scrollRoom(page, dir) > 1 ? page : null;
     }
 
+    /** The box of the vertically scrolling list holding `el` (not the page), or null. */
+    function listRegion(el) {
+        for (var node = el && el.parentElement; node && node !== document.body && node !== document.documentElement; node = node.parentElement) {
+            if (/(auto|scroll|overlay)/.test(getComputedStyle(node).overflowY) && node.scrollHeight > node.clientHeight + 1) {
+                return node.getBoundingClientRect();
+            }
+        }
+        return null;
+    }
+
     /**
      * Is `el` an entry of a list running along `dir`: a row of cards for Left/Right, a column of
      * entries for Up/Down? Its peers share its tag and first class and line up with it.
@@ -732,7 +742,15 @@
             next = findNext(dir, src, scope, exclude, along || allow);
             var scrollAlong = guided && !next ? scrolledAncestor(exclude, dir) : null;
             if (guided && !next && !scrollAlong && (leaving || !isListItem(exclude, dir))) {
-                next = findNext(dir, src, scope, exclude, allow);
+                // Sideways out of a list's entry (a channel row's heart): only to something level
+                // with that list, never a toolbar above or below it (the list's own tabs).
+                var region = dir === 'left' || dir === 'right' ? listRegion(exclude) : null;
+                next = findNext(dir, src, scope, exclude, region ? function (el) {
+                    if (!allow(el)) return false;
+                    if (zoneOf(el, zones.rail, zones.header) !== 'content') return true;
+                    var r = el.getBoundingClientRect();
+                    return r.bottom > region.top && r.top < region.bottom;
+                } : allow);
             }
         } finally {
             reach.top = reach.right = reach.bottom = reach.left = 0;
