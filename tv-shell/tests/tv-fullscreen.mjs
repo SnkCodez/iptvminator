@@ -9,8 +9,9 @@
  *   OK or an arrow on the picture         the controls, focus on play/pause, then between them
  *   the timeline                          one Left/Right only explains; a double tap chooses a
  *                                         point (each tap moves it), OK jumps, Back cancels
- *   Back on a movie / episode             closes it, focus on its Play / episode
- *   Back on a live channel                stops it for real: the provider connection closes
+ *   Back twice on a movie / episode       closes it, focus on its Play / episode (one Back
+ *                                         only warns: tests/tv-double-back.mjs)
+ *   Back twice on a live channel          stops it for real: the provider connection closes
  *   fullscreen refused                    the player fills the screen with CSS (option B)
  *   phone / tablet layout                 unchanged: no fullscreen on OK
  *
@@ -81,6 +82,13 @@ async function waitFor(page, ms, test) {
         await sleep(100);
     } while (Date.now() - start < ms);
     return { ok: false, s, modes };
+}
+
+/** Leaving fullscreen playback takes two Backs (the first shows "press Back again"). */
+async function backTwice(page) {
+    await page.keyboard.press('F9');
+    await page.waitForTimeout(300);
+    await page.keyboard.press('F9');
 }
 
 async function openStreams() {
@@ -221,8 +229,8 @@ for (const [width, height] of [[1280, 720], [960, 540]]) {
     check(Math.abs(s.time - (t0 + 20)) < 0.5 && !s.note, `OK jumps there (${s.time.toFixed(1)} s)`);
     await page.screenshot({ path: join(SHOTS, `${tag}-movie-controls.png`) });
 
-    console.log('5. Back on a movie closes it and returns to its Play button');
-    await page.keyboard.press('F9');
+    console.log('5. Back (twice) on a movie closes it and returns to its Play button');
+    await backTwice(page);
     r = await waitFor(page, 4000, (s) => !s.fullscreen && !s.inlinePlayer && /Play/.test(s.focus) && s.ring);
     check(r.ok, 'Back leaves fullscreen, closes the movie and lands on Play' + (r.ok ? '' : ` (fullscreen=${r.s.fullscreen}, player=${r.s.inlinePlayer}, focus "${r.s.focus}")`));
 
@@ -234,7 +242,7 @@ for (const [width, height] of [[1280, 720], [960, 540]]) {
     r = await waitFor(page, 1500, (s) => s.fullscreen);
     check(r.ok, 'OK on an episode puts it in real fullscreen within 1.5 s');
     await page.waitForTimeout(800);
-    await page.keyboard.press('F9');
+    await backTwice(page);
     r = await waitFor(page, 4000, (s) => !s.fullscreen && !s.inlinePlayer && /Play episode 2/.test(s.focus));
     check(r.ok, 'Back closes the episode and lands on it' + (r.ok ? '' : ` (player=${r.s.inlinePlayer}, focus "${r.s.focus}")`));
 
@@ -246,7 +254,7 @@ for (const [width, height] of [[1280, 720], [960, 540]]) {
     check(r.ok, 'OK on a channel puts it in real fullscreen within 1.5 s');
     const before = await openStreams();
     check(before >= 1, `the channel holds a connection to the provider (${before} open)`);
-    await page.keyboard.press('F9');
+    await backTwice(page);
     const stopAt = Date.now();
     let streams = before;
     while (Date.now() - stopAt < 1500 && streams > 0) {
@@ -297,7 +305,7 @@ for (const [width, height] of [[1280, 720], [960, 540]]) {
         return r ? { w: Math.round(r.width), h: Math.round(r.height) } : null;
     });
     check(r.ok && !r.s.fullscreen && box && box.w === width && box.h === height, `refused fullscreen: the player covers the whole screen (${box ? `${box.w}×${box.h}` : 'no'})`);
-    await page.keyboard.press('F9');
+    await backTwice(page);
     r = await waitFor(page, 4000, (s) => !s.filled && !s.inlinePlayer && /Play/.test(s.focus));
     check(r.ok, 'Back closes it and the page is back to normal');
     await context.close();

@@ -1223,13 +1223,31 @@
             setFocus(details.querySelector('summary'));
             return true;
         }
+        // A panel of the player (the gear's settings): Back closes it, and it does not count as
+        // the first Back of the double Back below.
+        var panelClose = !touchLayout && playerPanelClose();
+        if (panelClose) {
+            panelClose.click();
+            return true;
+        }
         // A timeline jump being chosen: Back cancels it without moving.
         if (scrub) {
             endScrub(false);
             return true;
         }
-        // A channel, movie or episode started with OK: stop or close it and return to its entry.
-        if (!touchLayout && backFromPlayback()) return true;
+        // A channel, movie or episode started with OK: the first Back only shows the controls and
+        // "press Back again to exit"; a second one within 3 s stops or closes it and returns to
+        // its entry. The error screen ("Press Back to return") leaves with one.
+        if (!touchLayout && playSession && inPlaybackScreen(playSession) && playSession.mode !== 'error' &&
+                performance.now() >= exitPlaybackUntil) {
+            armPlaybackExit(playSession);
+            return true;
+        }
+        exitPlaybackUntil = 0;
+        if (!touchLayout && backFromPlayback()) {
+            hideTimelineNote();
+            return true;
+        }
         if (document.fullscreenElement) {
             document.exitFullscreen().catch(function () { /* ignore */ });
             return true;
@@ -2081,12 +2099,14 @@
         es: {
             failed: 'No se pudo reproducir.', back: 'Pulsa Atrás para volver.',
             rewind: 'Toca dos veces para retroceder', forward: 'Toca dos veces para adelantar',
-            jump: 'OK para saltar · Atrás para cancelar'
+            jump: 'OK para saltar · Atrás para cancelar',
+            exit: 'Pulsa Atrás otra vez para salir'
         },
         en: {
             failed: 'This could not be played.', back: 'Press Back to return.',
             rewind: 'Press twice to rewind', forward: 'Press twice to fast-forward',
-            jump: 'OK to jump · Back to cancel'
+            jump: 'OK to jump · Back to cancel',
+            exit: 'Press Back again to exit'
         }
     };
 
@@ -2242,6 +2262,24 @@
         if (session.overlay && session.overlay.parentNode) session.overlay.parentNode.removeChild(session.overlay);
         if (session.filled) session.surface.classList.remove(FILL_CLASS);
         return session;
+    }
+
+    var EXIT_PLAYBACK_MS = 3000;
+    var exitPlaybackUntil = 0; // until when a second Back leaves the fullscreen playback
+
+    /** First Back on the picture: the controls, and "press Back again to exit" for 3 s. */
+    function armPlaybackExit(session) {
+        exitPlaybackUntil = performance.now() + EXIT_PLAYBACK_MS;
+        showPlayerControls(session);
+        showTimelineNote(session.surface, playbackText('exit'), EXIT_PLAYBACK_MS);
+    }
+
+    /** The close button of a panel open in the playing player (the gear's settings). */
+    function playerPanelClose() {
+        var session = playSession;
+        if (!session || !inPlaybackScreen(session)) return null;
+        var close = session.surface.querySelector('[data-test-id="player-settings-close"]');
+        return close && isShown(close) ? close : null;
     }
 
     /** Back while a started channel, movie or episode is on screen. */

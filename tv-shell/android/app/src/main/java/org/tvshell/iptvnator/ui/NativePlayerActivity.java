@@ -5,9 +5,11 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.view.KeyEvent;
 import android.view.WindowManager;
 import android.widget.ImageButton;
+import android.widget.Toast;
 
 import androidx.annotation.OptIn;
 import androidx.core.view.WindowCompat;
@@ -78,6 +80,9 @@ public final class NativePlayerActivity extends Activity {
     private String requestId;
     /** The player picked in the "Player" menu; the web app plays the stream there. */
     private String switchTo;
+    /** The app shows its TV layout: "Player" menu and double Back to leave. */
+    private boolean tvLayout;
+    private final DoubleBack doubleBack = new DoubleBack();
     private final Handler checkpointHandler = new Handler(Looper.getMainLooper());
     private final Runnable cacheCheckpoint = new Runnable() {
         @Override
@@ -104,8 +109,8 @@ public final class NativePlayerActivity extends Activity {
         view = findViewById(R.id.native_player);
         if (savedState != null) view.setPictureMode(savedState.getInt("pictureMode"));
         // The TV layout's web app takes the stream back in the player picked in "Player".
-        controls = new NativePlayerControls(this, view,
-            getIntent().getBooleanExtra("playerSwitch", false) ? this::switchToPlayer : null);
+        tvLayout = getIntent().getBooleanExtra("tvLayout", false);
+        controls = new NativePlayerControls(this, view, tvLayout ? this::switchToPlayer : null);
         muteButton = findViewById(R.id.native_mute);
         nativeVolume = getIntent().getFloatExtra("volume", 1f);
         audibleVolume = nativeVolume > 0f ? nativeVolume : getIntent().getFloatExtra("audibleVolume", 0.5f);
@@ -435,7 +440,16 @@ public final class NativePlayerActivity extends Activity {
     private boolean handleExitKey(KeyEvent event) {
         int code = event.getKeyCode();
         if (code == KeyEvent.KEYCODE_BACK || code == KeyEvent.KEYCODE_MEDIA_STOP) {
-            if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) finish();
+            if (event.getAction() != KeyEvent.ACTION_UP || event.isCanceled()) return true;
+            // TV layout: Back twice to leave (the first shows the controls and the notice). Stop,
+            // and the error screen ("press Back to return"), leave at once.
+            if (tvLayout && code == KeyEvent.KEYCODE_BACK && !failed
+                    && !doubleBack.press(SystemClock.uptimeMillis())) {
+                if (view != null) view.showController();
+                Toast.makeText(this, R.string.native_playback_exit_hint, Toast.LENGTH_SHORT).show();
+                return true;
+            }
+            finish();
             return true;
         }
         return false;

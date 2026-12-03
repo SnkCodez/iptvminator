@@ -988,7 +988,7 @@ public class MainActivity extends ComponentActivity {
         hideCustomView();
         startActivityForResult(intent.putExtra("requestId", id)
             .putExtra("checkpointContent", nativePlaybackContent)
-            .putExtra("playerSwitch", prefs.useTvLayout(this)), NATIVE_PLAYBACK_REQUEST);
+            .putExtra("tvLayout", prefs.useTvLayout(this)), NATIVE_PLAYBACK_REQUEST);
     }
 
     private void replyToNativePlayback(String id, Intent result) {

@@ -290,6 +290,13 @@ function slowTv(page, ms) {
 }
 
 /** Poll for up to `ms`: does the focus satisfy `test` (evaluated in the page)? Also reports any stop in the rail. */
+/** Leaving fullscreen playback takes two Backs (the first shows "press Back again"). */
+async function backTwice(page) {
+    await page.keyboard.press('F9');
+    await page.waitForTimeout(300);
+    await page.keyboard.press('F9');
+}
+
 async function waitForFocus(page, ms, test, arg) {
     let inRail = null;
     const start = Date.now();
@@ -388,7 +395,7 @@ async function openAndReturn(width, height) {
         // Back once the episode's player is on screen (the slow provider can take a few seconds).
         await page.locator('app-portal-inline-player .player-shell').waitFor({ state: 'visible', timeout: 10000 }).catch(() => undefined);
         await page.waitForTimeout(500);
-        await page.keyboard.press('F9');
+        await backTwice(page);
         // The focus never left the episode, so wait for the player to close before looking.
         await page.locator('app-portal-inline-player .player-shell').waitFor({ state: 'detached', timeout: 6000 }).catch(() => undefined);
         const back = await waitForFocus(page, 6000, IS_LABEL, episode);
@@ -407,7 +414,7 @@ async function openAndReturn(width, height) {
         const nameOnly = channel.match(/Live Group \d\d Channel \d\d/)[0];
         await page.keyboard.press('Enter');
         await page.waitForTimeout(1200);
-        await page.keyboard.press('F9');
+        await backTwice(page);
         const back = await waitForFocus(page, 5000, HAS_NAME, nameOnly);
         await page.waitForTimeout(1000);
         const still = await waitForFocus(page, 300, HAS_NAME, nameOnly);

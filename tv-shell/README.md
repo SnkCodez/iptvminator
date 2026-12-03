@@ -173,7 +173,9 @@ from the configured `--www` directory, with symbolic links confined to that dire
 
 - **Remote-control navigation**: the D-pad moves the focus between the app's
   focusable elements (a JavaScript port of Android's FocusFinder), OK activates,
-  Back closes dialogs and menus then walks the history, Menu opens the focused
+  Back closes dialogs and menus then walks the history (in fullscreen playback
+  it takes two Backs within 3 seconds: the first only shows the controls and
+  "Press Back again to exit"), Menu opens the focused
   item's context menu, play/pause/rewind/fast-forward drive the video. Virtual
   lists of thousands of channels work: the next row, already rendered past the
   fold, is the next stop, and a held arrow moves once per drawn frame.
@@ -276,11 +278,14 @@ seeking, audio tracks and subtitles. Its mute button restores the last
 audible app volume when unmuting. The Show subtitles setting picks the
 initial subtitle track and the native controls can change it. The player keeps
 the play state and selected tracks through rotation. The top control bar provides
-Back, Audio, Subtitles, Quality, Picture and Mute. The bar scrolls horizontally
-on narrow screens and can be navigated with a remote. Up enters the top bar;
-Down returns to play/pause. Track dialogs keep the
+Back, Audio, Subtitles, Quality, Picture, Player (TV layout) and Mute. The bar
+scrolls horizontally on narrow screens and can be navigated with a remote. Up
+enters the top bar; Down returns to play/pause. Track dialogs keep the
 controls visible until dismissed. Back closes a dialog before leaving playback;
 the on-screen back arrow also returns the playback position to the web app.
+With the TV layout, leaving takes two Backs within 3 seconds, as in the web
+player's fullscreen: the first shows the controls and "Press Back again to
+exit"; Stop and the error screen leave at once.
 Quality lists the source's supported video variants and an automatic option;
 a single-variant file shows Original. Picture offers Fit, Zoom (crop), Stretch,
 16:9 and 4:3, and preserves the selection through rotation and quality changes.

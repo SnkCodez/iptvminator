@@ -146,6 +146,7 @@
     <string name="native_playback_subtitles_off">Subtitles: off</string>
     <string name="native_playback_picture_description">Picture: %1$s</string>
     <string name="native_playback_player">Player</string>
+    <string name="native_playback_exit_hint">Press Back again to exit</string>
     <!-- Same order as NativePlayerControls.PLAYER_CHOICES. -->
     <string-array name="native_player_choices">
         <item>HTML5 video player</item>

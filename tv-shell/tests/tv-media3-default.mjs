@@ -134,6 +134,13 @@ async function openGearPlayers(page) {
     });
 }
 
+/** Back from the app, as on the TV; leaving fullscreen playback takes two. */
+async function backTwice(page) {
+    await page.evaluate(() => window.__tvShell.back());
+    await page.waitForTimeout(300);
+    await page.evaluate(() => window.__tvShell.back());
+}
+
 async function open(page, path) {
     await page.goto(URL_ + path, { waitUntil: 'networkidle' });
     await page.waitForFunction(() => !!window.__tvShell && !!document.querySelector('.app-rail a[href]'));
@@ -211,8 +218,8 @@ for (const [width, height] of [[1280, 720], [960, 540]]) {
     check((await sent(page, 'playNative')).length === 2, 'Media3 is not called again for that channel');
     const most = await watch.stop();
     check(most === 1, `never more than one connection to the provider (most at once: ${most})`);
-    // With the bridge, Back comes from the app (no F9 emulation), as on the TV.
-    await page.evaluate(() => window.__tvShell.back());
+    // With the bridge, Back comes from the app (no F9 emulation), as on the TV; twice to leave.
+    await backTwice(page);
     check(await waitFor(4000, async () => (await openStreams()) === 0), 'Back closes it: no connection left');
 
     console.log('4. a movie: Play goes straight to Media3, never to the web player; Back returns to Play');
@@ -300,7 +307,7 @@ for (const [width, height] of [[1280, 720], [960, 540]]) {
         fs: !!document.fullscreenElement, filled: !!document.querySelector('.tv-shell-fill'),
         mode: document.querySelector('.tv-shell-playback')?.getAttribute('data-mode') ?? null, url: location.pathname.slice(-20),
     }));
-    await page.evaluate(() => window.__tvShell.back());
+    await backTwice(page);
     const closed = await waitFor(4000, async () => (await openStreams()) === 0);
     check(closed, 'Back closes it: no connection left' + (closed ? '' : ` (before Back: ${JSON.stringify(beforeBack)}; now ${await openStreams()} open, ${JSON.stringify(await shown(page))})`));
     await context.close();

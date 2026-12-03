@@ -252,6 +252,10 @@ try {
         await expect.poll(topActivity).toContain('.ui.NativePlayerActivity');
         assert.equal(await page.locator('app-web-player-view video[src]').count(), 0,
             'The web player must not load the stream Media3 plays.');
+        // Double Back: the first only shows the controls and "Press Back again to exit".
+        adb('shell', 'input', 'keyevent', '4');
+        await delay(1000);
+        assert.ok(topActivity().includes('.ui.NativePlayerActivity'), 'The first Back must not leave Media3.');
         adb('shell', 'input', 'keyevent', '4');
         await expect.poll(topActivity).toContain('.ui.MainActivity');
         await delay(2000);

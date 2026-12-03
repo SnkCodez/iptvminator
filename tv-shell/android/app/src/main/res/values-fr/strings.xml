@@ -146,6 +146,7 @@
     <string name="native_playback_subtitles_off">Sous-titres : désactivés</string>
     <string name="native_playback_picture_description">Image : %1$s</string>
     <string name="native_playback_player">Lecteur</string>
+    <string name="native_playback_exit_hint">Appuyez encore sur Retour pour quitter</string>
     <string-array name="native_player_choices">
         <item>Lecteur vidéo HTML5</item>
         <item>ArtPlayer</item>

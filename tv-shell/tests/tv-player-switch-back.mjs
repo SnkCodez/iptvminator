@@ -127,6 +127,9 @@ async function run(page, source) {
     if (!(await waitFor(6000, () => engine(page, 'app-html-video-player')))) return fail('Media3 → HTML did not come back');
     await waitFor(4000, async () => (await openStreams()) >= 1);
     await page.waitForTimeout(1000);
+    // Back twice: the first one only shows "press Back again to exit".
+    await page.evaluate(() => window.__tvShell.back());
+    await page.waitForTimeout(300);
     await page.evaluate(() => window.__tvShell.back());
     const closed = await waitFor(4000, async () => (await openStreams()) === 0);
     watching = false;
