@@ -247,6 +247,11 @@ so the provider sees a single connection. If Media3 cannot take a stream, or
 fails on it, the HTML player plays it with a short notice. Pick another player
 in the app's **Settings → Playback → TV player** (Media3, HTML, Video.js or
 ArtPlayer); the Android TV settings screen has no switch for Media3.
+While a video plays, the gear's **Player** group (and the **Player** button in
+Media3's bar) moves it to Media3, HTML, ArtPlayer, Video.js or an external
+player; a movie or episode continues from the same point, and the previous
+player lets go of the stream before the next one opens it. The TV has no
+floating **Playback options** bubble.
 
 On a phone or tablet, Media3 stays optional: open the gear and choose
 **Playback → External player settings**, then turn on **Enable built-in

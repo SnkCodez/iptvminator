@@ -23,6 +23,14 @@ import org.tvshell.iptvnator.R;
 /** Touch and remote actions share Media3's track selection and controller timing. */
 @OptIn(markerClass = UnstableApi.class)
 final class NativePlayerControls {
+    /** Ids the web app understands, in the order of R.array.native_player_choices. */
+    static final String[] PLAYER_CHOICES = { "html5", "artplayer", "videojs", "external" };
+
+    /** Leaves Media3 for the player picked in the "Player" menu (TV layout only). */
+    interface PlayerSwitch {
+        void switchTo(String player);
+    }
+
     private final Activity activity;
     private final NativePlayerView playerView;
     private final View bar;
@@ -30,10 +38,11 @@ final class NativePlayerControls {
     private final Button subtitles;
     private final Button quality;
     private final Button picture;
+    private final Button player;
     private Dialog dialog;
     private boolean failed;
 
-    NativePlayerControls(Activity activity, NativePlayerView playerView) {
+    NativePlayerControls(Activity activity, NativePlayerView playerView, PlayerSwitch playerSwitch) {
         this.activity = activity;
         this.playerView = playerView;
         bar = activity.findViewById(R.id.native_controls);
@@ -41,6 +50,18 @@ final class NativePlayerControls {
         subtitles = activity.findViewById(R.id.native_subtitles);
         quality = activity.findViewById(R.id.native_quality);
         picture = activity.findViewById(R.id.native_picture);
+        player = activity.findViewById(R.id.native_player_switch);
+        if (playerSwitch == null) {
+            player.setVisibility(View.GONE);
+        } else {
+            player.setOnClickListener(button -> show(new AlertDialog.Builder(activity)
+                .setTitle(R.string.native_playback_player)
+                .setItems(R.array.native_player_choices, (choice, index) -> {
+                    choice.dismiss();
+                    playerSwitch.switchTo(PLAYER_CHOICES[index]);
+                })
+                .setNegativeButton(android.R.string.cancel, null).create(), player));
+        }
         int padding = Math.round(8 * activity.getResources().getDisplayMetrics().density);
         ViewCompat.setOnApplyWindowInsetsListener(bar, (view, insets) -> {
             Insets cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout());

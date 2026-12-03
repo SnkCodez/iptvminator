@@ -13,6 +13,7 @@ import {
     ViewEncapsulation,
     computed,
     effect,
+    forwardRef,
     inject,
     input,
     linkedSignal,
@@ -35,7 +36,10 @@ import {
     RuntimeCapabilitiesService,
     SettingsStore,
 } from '@iptvnator/services';
-import { ANDROID_EXTERNAL_ACTION } from '../player-controls/android-external-action';
+import {
+    WEB_PLAYER_VIEW_ANDROID_HOST,
+    WEB_PLAYER_VIEW_ANDROID_PROVIDERS,
+} from './web-player-view.providers';
 import { PlaybackHistoryGate } from '@iptvnator/playback/data-access';
 import {
     VideoPlayer,
@@ -107,15 +111,10 @@ import { resolveWebPlayerSharedControls } from './web-player-shared-controls';
     ],
     providers: [
         {
-            provide: ANDROID_EXTERNAL_ACTION,
-            useFactory: () => {
-                const host = inject(WebPlayerViewComponent);
-                return {
-                    available: host.androidExternalAvailable,
-                    open: () => host.openAndroidExternal(),
-                };
-            },
+            provide: WEB_PLAYER_VIEW_ANDROID_HOST,
+            useExisting: forwardRef(() => WebPlayerViewComponent),
         },
+        WEB_PLAYER_VIEW_ANDROID_PROVIDERS,
         {
             provide: WEB_PLAYER_SHARED_CONTROLS,
             useFactory: resolveWebPlayerSharedControls,
@@ -285,7 +284,7 @@ export class WebPlayerViewComponent implements OnDestroy {
         () => this.reloadToken.update((value) => value + 1),
         (sessionId) => this.activity.waitForBegin(sessionId)
     );
-    private readonly tvDefault = new TvDefaultPlayer(this);
+    readonly tvDefault: TvDefaultPlayer = new TvDefaultPlayer(this);
     readonly playbackSourceRevisionToken = this.applicationState.sourceRevision;
     readonly playbackApplicationToken = this.applicationState.token;
     private readonly historyTarget = () => ({
@@ -329,9 +328,10 @@ export class WebPlayerViewComponent implements OnDestroy {
     readonly hasStartedPlayback = this.recovery.hasStartedPlayback;
     readonly visiblePlaybackDiagnostic =
         this.recovery.visiblePlaybackDiagnostic;
-    readonly androidExternal = new AndroidTvExternalPlayback(
+    readonly androidExternal: AndroidTvExternalPlayback = new AndroidTvExternalPlayback(
         this.resolvedPlayback,
-        this.visiblePlaybackDiagnostic
+        this.visiblePlaybackDiagnostic,
+        () => this.tvDefault.active
     );
     readonly recommendations = this.recovery.recommendations;
     readonly effectiveStartTime = computed(() =>

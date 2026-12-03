@@ -116,6 +116,24 @@ function shown(page) {
     });
 }
 
+/** Opens the player's gear panel; returns the "Player" group's ids and the marked one. */
+async function openGearPlayers(page) {
+    await page.evaluate(() => {
+        if (document.querySelector('[data-test-id="player-settings-player"]')) return;
+        const view = document.querySelector('app-web-player-view');
+        view?.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));
+        view?.querySelector('.player-controls__tune')?.click();
+    });
+    await page.locator('[data-test-id="player-settings-player"]').waitFor({ timeout: 4000 }).catch(() => {});
+    return page.evaluate(() => {
+        const buttons = [...document.querySelectorAll('[data-test-id="player-settings-player"] [data-player]')];
+        return {
+            ids: buttons.map((b) => b.getAttribute('data-player')),
+            selected: buttons.find((b) => b.classList.contains('player-settings__option--selected'))?.getAttribute('data-player') ?? null,
+        };
+    });
+}
+
 async function open(page, path) {
     await page.goto(URL_ + path, { waitUntil: 'networkidle' });
     await page.waitForFunction(() => !!window.__tvShell && !!document.querySelector('.app-rail a[href]'));
@@ -233,10 +251,62 @@ for (const [width, height] of [[1280, 720], [960, 540]]) {
     w = await waitFor(6000, async () => { const s = await web(page); return s.html && s.src ? s : null; });
     check(!!w, 'with HTML chosen, the movie plays in the HTML player');
     check((await sent(page, 'playNative')).length === before, 'and Media3 is never called');
+
+    console.log('6. no "Playback options" bubble; the gear\'s "Player" group moves the video');
+    check(!(await page.locator('app-web-player-view .web-player-android-actions, [data-tv-player-menu]').count()),
+        'there is no floating "Playback options" bubble');
+    let group = await openGearPlayers(page);
+    check(group.ids.join() === 'media3,html5,artplayer,videojs' && group.selected === 'html5',
+        `the gear lists the players, HTML marked (${group.ids.join(', ')}; marked: ${group.selected})`);
+    await page.locator('[data-test-id="player-settings-player"] [data-player="artplayer"]').click();
+    w = await waitFor(6000, async () => page.evaluate(() => {
+        const video = document.querySelector('app-web-player-view app-art-player video');
+        return !!video && !!(video.currentSrc || video.getAttribute('src'));
+    }));
+    check(!!w && !(await web(page)).html, 'choosing ArtPlayer moves the movie to ArtPlayer');
+
+    console.log('7. a channel moved between players: never more than one connection');
+    await open(page, `${source}/live`);
+    await focus(page, 'mat-card', /Live Group 01 Channel 03/);
+    watch = connectionWatch();
+    await page.keyboard.press('Enter');
+    w = await waitFor(6000, async () => { const s = await web(page); return s.html && s.src ? s : null; });
+    check(!!w, 'with HTML chosen, the channel plays in HTML');
+    await waitFor(4000, async () => (await openStreams()) >= 1);
+    await openGearPlayers(page);
+    await page.locator('[data-test-id="player-settings-player"] [data-player="videojs"]').click();
+    w = await waitFor(6000, async () => page.evaluate(() => !!document.querySelector('app-web-player-view app-vjs-player')));
+    check(!!w, 'the gear moves the channel to Video.js');
+    await page.waitForTimeout(2500);
+    await openGearPlayers(page);
+    const nativeBefore = (await sent(page, 'playNative')).length;
+    await page.locator('[data-test-id="player-settings-player"] [data-player="media3"]').click();
+    check(!!(await waitFor(4000, async () => (await sent(page, 'playNative')).length > nativeBefore)),
+        'the gear moves the channel to Media3');
+    check(await waitFor(4000, async () => (await openStreams()) === 0 && !(await web(page)).engine),
+        'the web player lets go of the channel when Media3 takes it');
+    await answer(page, { started: true, playedMs: 4000, positionMs: 0, durationMs: 0, switchTo: 'html5' });
+    w = await waitFor(6000, async () => { const s = await web(page); return s.html && s.src ? s : null; });
+    check(!!w, 'Media3\'s "Player" menu (HTML) brings the channel back to the HTML player' + (w ? '' : ` (${await page.evaluate(() => {
+        const view = document.querySelector('app-web-player-view');
+        return [...(view?.querySelectorAll('app-html-video-player, app-vjs-player, app-art-player') ?? [])].map((e) => e.tagName).join() +
+            ' | ' + (view?.innerText ?? '').replace(/\s+/g, ' ').slice(0, 120);
+    })})`));
+    await waitFor(4000, async () => (await openStreams()) >= 1);
+    await page.waitForTimeout(1500);
+    const most2 = await watch.stop();
+    check(most2 === 1, `never more than one connection while switching (most at once: ${most2})`);
+    const beforeBack = await page.evaluate(() => ({
+        fs: !!document.fullscreenElement, filled: !!document.querySelector('.tv-shell-fill'),
+        mode: document.querySelector('.tv-shell-playback')?.getAttribute('data-mode') ?? null, url: location.pathname.slice(-20),
+    }));
+    await page.evaluate(() => window.__tvShell.back());
+    const closed = await waitFor(4000, async () => (await openStreams()) === 0);
+    check(closed, 'Back closes it: no connection left' + (closed ? '' : ` (before Back: ${JSON.stringify(beforeBack)}; now ${await openStreams()} open, ${JSON.stringify(await shown(page))})`));
     await context.close();
 }
 
-console.log('\n6. PC / browser (no TV bridge): unchanged');
+console.log('\n8. PC / browser (no TV bridge): unchanged');
 {
     const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
     const page = await context.newPage();

@@ -1093,6 +1093,7 @@
         },
         "NATIVE_FALLBACK_TITLE": "대신 네이티브 플레이어에서 열기",
         "TV_MEDIA3_FALLBACK": "Media3에서 재생할 수 없어 HTML 플레이어로 재생합니다.",
+        "TV_PLAYER_SWITCH": "플레이어",
         "INLINE_FAILURE_TITLE": "URL을 복사하거나 다시 시도하세요",
         "UNTRANSFERABLE_FAILURE_TITLE": "보호된 재생을 계속할 수 없습니다",
         "RECOMMENDATIONS_LABEL": "권장 복구 작업",

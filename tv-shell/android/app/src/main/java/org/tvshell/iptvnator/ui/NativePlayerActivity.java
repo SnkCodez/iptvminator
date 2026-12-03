@@ -76,6 +76,8 @@ public final class NativePlayerActivity extends Activity {
     private boolean seedCaptions;
     private TrackSelectionParameters trackPreferences;
     private String requestId;
+    /** The player picked in the "Player" menu; the web app plays the stream there. */
+    private String switchTo;
     private final Handler checkpointHandler = new Handler(Looper.getMainLooper());
     private final Runnable cacheCheckpoint = new Runnable() {
         @Override
@@ -101,7 +103,9 @@ public final class NativePlayerActivity extends Activity {
         setContentView(R.layout.activity_native_player);
         view = findViewById(R.id.native_player);
         if (savedState != null) view.setPictureMode(savedState.getInt("pictureMode"));
-        controls = new NativePlayerControls(this, view);
+        // The TV layout's web app takes the stream back in the player picked in "Player".
+        controls = new NativePlayerControls(this, view,
+            getIntent().getBooleanExtra("playerSwitch", false) ? this::switchToPlayer : null);
         muteButton = findViewById(R.id.native_mute);
         nativeVolume = getIntent().getFloatExtra("volume", 1f);
         audibleVolume = nativeVolume > 0f ? nativeVolume : getIntent().getFloatExtra("audibleVolume", 0.5f);
@@ -437,6 +441,11 @@ public final class NativePlayerActivity extends Activity {
         return false;
     }
 
+    private void switchToPlayer(String player) {
+        switchTo = player;
+        finish();
+    }
+
     @Override
     public void finish() {
         Intent result = playbackResult();
@@ -483,7 +492,8 @@ public final class NativePlayerActivity extends Activity {
             .putExtra("position", savePosition ? position : 0)
             .putExtra("duration", savePosition ? duration : 0)
             .putExtra("played", playedMs()).putExtra("started", started)
-            .putExtra("ended", completed || (live && ended)).putExtra("failed", failed);
+            .putExtra("ended", completed || (live && ended)).putExtra("failed", failed)
+            .putExtra("switchTo", switchTo);
     }
 
     private long playedMs() {

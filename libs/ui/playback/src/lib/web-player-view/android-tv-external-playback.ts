@@ -23,7 +23,9 @@ export class AndroidTvExternalPlayback {
         : null;
     private readonly checkedUrl = signal<string | null>(null);
     private readonly url = computed(() => {
-        if (!this.diagnostic() || this.parentalLock?.enabled()) return null;
+        // After an error, or always where the gear offers it (the TV layout).
+        if (!(this.diagnostic() || this.always()) || this.parentalLock?.enabled())
+            return null;
         const playback = this.playback();
         if (playback.drm || playback.requiresFreshStreamUrl) return null;
         try {
@@ -44,7 +46,8 @@ export class AndroidTvExternalPlayback {
 
     constructor(
         private readonly playback: Signal<ResolvedPortalPlayback>,
-        private readonly diagnostic: Signal<PlaybackDiagnostic | null>
+        private readonly diagnostic: Signal<PlaybackDiagnostic | null>,
+        private readonly always: () => boolean = () => false
     ) {
         const window = this.window;
         const bridge = this.bridge;

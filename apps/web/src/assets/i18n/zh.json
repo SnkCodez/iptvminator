@@ -1093,6 +1093,7 @@
         },
         "NATIVE_FALLBACK_TITLE": "改用原生播放器打开",
         "TV_MEDIA3_FALLBACK": "Media3 无法播放此内容，改用 HTML 播放器播放。",
+        "TV_PLAYER_SWITCH": "播放器",
         "INLINE_FAILURE_TITLE": "复制 URL 或重试",
         "UNTRANSFERABLE_FAILURE_TITLE": "受保护播放无法继续",
         "RECOMMENDATIONS_LABEL": "推荐的恢复操作",

@@ -19,7 +19,43 @@
 </div>
 
 <div class="player-settings__body">
-    @if (androidExternal?.available()) {
+    @if (playerSwitch; as switcher) {
+        <section
+            class="player-settings__group"
+            data-group="player"
+            data-test-id="player-settings-player"
+        >
+            <h3 class="player-settings__heading" [id]="headingId('player')">
+                <span
+                    class="player-settings__dot player-settings__dot--violet"
+                    aria-hidden="true"
+                ></span>
+                {{ 'PLAYBACK_DIAGNOSTICS.TV_PLAYER_SWITCH' | translate }}
+            </h3>
+            <div
+                class="player-settings__options"
+                appSettingsRadioGroup
+                [attr.aria-labelledby]="headingId('player')"
+            >
+                @for (option of switcher.options(); track option.id) {
+                    @let selected = option.id === switcher.current();
+                    <button
+                        type="button"
+                        class="player-settings__option"
+                        [attr.data-player]="option.id"
+                        [appSettingsRadio]="selected"
+                        [class.player-settings__option--selected]="selected"
+                        (click)="switcher.choose(option.id)"
+                    >
+                        <span>{{ option.labelKey | translate }}</span>
+                        @if (selected) {
+                            <mat-icon>check</mat-icon>
+                        }
+                    </button>
+                }
+            </div>
+        </section>
+    } @else if (androidExternal?.available()) {
         <button
             type="button"
             class="player-settings__option"

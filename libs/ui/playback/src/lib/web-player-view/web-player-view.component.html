@@ -238,7 +238,9 @@
 
 @let canOpenExternal = androidExternalAvailable() && !sharedControls;
 @let canOpenNative = androidPlayback.canOpen(resolvedPlayback());
+<!-- The TV moves between players from the gear ("Player"), not this bubble. -->
 @if (
+    !tvDefault.active &&
     !visiblePlaybackDiagnostic() &&
     (canOpenExternal || canOpenNative || androidPlayback.suspended())
 ) {

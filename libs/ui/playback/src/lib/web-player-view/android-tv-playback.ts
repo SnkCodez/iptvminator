@@ -34,6 +34,8 @@ type PlaybackResult = {
     readonly started?: boolean;
     readonly ended?: boolean;
     readonly failed?: boolean;
+    /** The player chosen in Media3's "Player" menu (`html5`, `external`...). */
+    readonly switchTo?: string | null;
 };
 
 type AndroidWindow = Window & {
@@ -76,6 +78,7 @@ export class AndroidTvPlayback {
         readonly unavailable?: boolean;
         readonly failed?: boolean;
         readonly ended?: boolean;
+        readonly switchTo?: string;
     } | null>(null);
 
     private readonly enabled = signal(
@@ -90,6 +93,8 @@ export class AndroidTvPlayback {
     readonly pending = computed(() => this.ownedSession()?.pending ?? false);
     /** Media3 came back at the end of the stream (not left with Back). */
     readonly ended = computed(() => this.ownedSession()?.ended === true);
+    /** The player picked in Media3's "Player" menu, once Media3 has closed. */
+    readonly switchTo = computed(() => this.ownedSession()?.switchTo ?? null);
     readonly webVolume: WritableSignal<number>;
 
     constructor(
@@ -146,6 +151,7 @@ export class AndroidTvPlayback {
                 pending: false,
                 failed: data.failed,
                 ended: data.ended === true,
+                switchTo: data.switchTo || undefined,
             });
             if (
                 Number.isSafeInteger(data.positionMs) &&
@@ -185,10 +191,11 @@ export class AndroidTvPlayback {
                     );
                 }
             }
-            // Leaving a live channel in Media3 ends it; a failure does not:
-            // the web player takes over (the TV's HTML fallback).
+            // Leaving a live channel in Media3 ends it; a failure or a switch
+            // to another player does not: the web player takes over.
+            const stays = data.failed || !!data.switchTo;
             if (
-                ((session.live && !data.failed) || data.ended === true) &&
+                ((session.live && !stays) || data.ended === true) &&
                 this.ownedSession()?.id === id
             ) {
                 this.onEnded();

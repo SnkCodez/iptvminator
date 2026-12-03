@@ -61,6 +61,10 @@
                     android:id="@+id/native_picture"
                     style="@style/NativePlayerAction"
                     android:text="@string/native_playback_picture" />
+                <Button
+                    android:id="@+id/native_player_switch"
+                    style="@style/NativePlayerAction"
+                    android:text="@string/native_playback_player" />
             </LinearLayout>
         </HorizontalScrollView>
 

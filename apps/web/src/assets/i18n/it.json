@@ -1093,6 +1093,7 @@
         },
         "NATIVE_FALLBACK_TITLE": "Aprilo invece in un player nativo",
         "TV_MEDIA3_FALLBACK": "Media3 non è riuscito a riprodurlo; riproduzione con il lettore HTML.",
+        "TV_PLAYER_SWITCH": "Lettore",
         "INLINE_FAILURE_TITLE": "Copia l’URL o riprova",
         "UNTRANSFERABLE_FAILURE_TITLE": "Impossibile continuare la riproduzione protetta",
         "RECOMMENDATIONS_LABEL": "Azioni di ripristino consigliate",

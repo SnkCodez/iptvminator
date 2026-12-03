@@ -1093,6 +1093,7 @@
         },
         "NATIVE_FALLBACK_TITLE": "Відкрити у зовнішньому плеєрі",
         "TV_MEDIA3_FALLBACK": "Media3 не вдалося відтворити; відтворення в HTML-плеєрі.",
+        "TV_PLAYER_SWITCH": "Плеєр",
         "INLINE_FAILURE_TITLE": "Скопіюйте URL-адресу або спробуйте ще раз",
         "UNTRANSFERABLE_FAILURE_TITLE": "Не вдалося продовжити відтворення у захищеному режимі",
         "RECOMMENDATIONS_LABEL": "Рекомендовані заходи з відновлення",

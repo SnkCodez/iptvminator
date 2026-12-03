@@ -4,4 +4,4 @@ area: tv-shell
 highlight: Media3 is the Android TV player
 ---
 
-On Android TV, channels, movies and series now open straight in the built-in Media3 player, with a single connection to the provider. If Media3 cannot play something, the HTML player takes over with a short notice. Settings → Playback → TV player lets you pick Media3, HTML, Video.js or ArtPlayer instead.
+On Android TV, videos open straight in Media3 with a single provider connection; if it cannot play one, HTML takes over with a notice. The gear's new "Player" option (also in Media3) moves the video to Media3, HTML, ArtPlayer, Video.js or an external player, from the same point. The "Playback options" bubble is gone.

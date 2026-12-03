@@ -17,6 +17,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ANDROID_EXTERNAL_ACTION } from './android-external-action';
+import { gearExtraAction } from './tv-player-switch';
 import { ControlsChromeInteractions } from './controls-chrome-interactions';
 import { ControlsFeedback } from './controls-feedback';
 import { ControlsFullscreen } from './controls-fullscreen';
@@ -176,7 +177,7 @@ export class PlayerControlsComponent implements OnDestroy {
         optional: true,
     });
     readonly settings = new ControlsSettings({
-        extraActionAvailable: this.androidExternal?.available,
+        extraActionAvailable: gearExtraAction(this.androidExternal?.available),
         state: this.state,
         capabilities: this.capabilities,
         showControls: this.showControls,

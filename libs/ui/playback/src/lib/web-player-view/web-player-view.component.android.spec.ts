@@ -54,17 +54,22 @@ describe('Android TV playback handoff and recovery', () => {
     };
 
     /**
-     * The web-first flows below (recovery panel, menu, engine switch) run with
-     * a web player chosen for the TV; the TV's default (Media3) has its own test.
+     * The web-first flows below (recovery panel, "Playback options" menu,
+     * engine switch) are the TV app's phone/tablet layout. Its TV layout
+     * (Media3 by default, the gear's "Player" group) has its own tests.
      */
-    beforeEach(() => mount({ tvPlayer: VideoPlayer.VideoJs }));
+    beforeEach(() => mount({}, 'touch'));
 
-    async function mount(stored: Record<string, unknown>): Promise<void> {
+    async function mount(
+        stored: Record<string, unknown>,
+        layout: 'touch' | 'tv'
+    ): Promise<void> {
         postMessage = jest.fn();
         beginActivity = jest.fn().mockResolvedValue(undefined);
         Object.assign(window, {
             TvShell: { postMessage },
             iptvnatorAndroidPlaybackEnabled: true,
+            __tvShellTouchLayout: layout === 'touch',
         });
         const { WebPlayerViewComponent } =
             await import('./web-player-view.component');
@@ -122,7 +127,7 @@ describe('Android TV playback handoff and recovery', () => {
     it('opens the stream straight in Media3 by default on the TV, never in a web engine', async () => {
         fixture.destroy();
         TestBed.resetTestingModule();
-        await mount({});
+        await mount({}, 'tv');
 
         const sent = postMessage.mock.calls.map(([message]) =>
             JSON.parse(message)
@@ -140,7 +145,7 @@ describe('Android TV playback handoff and recovery', () => {
     it('plays a live channel in HTML with a notice when Media3 fails on it', async () => {
         fixture.destroy();
         TestBed.resetTestingModule();
-        await mount({});
+        await mount({}, 'tv');
         const ended = jest.fn();
         fixture.componentInstance.playbackEnded.subscribe(ended);
         const [, id] = postMessage.mock.calls
@@ -173,6 +178,7 @@ describe('Android TV playback handoff and recovery', () => {
         fixture?.destroy();
         Reflect.deleteProperty(window, 'TvShell');
         Reflect.deleteProperty(window, 'iptvnatorAndroidPlaybackEnabled');
+        Reflect.deleteProperty(window, '__tvShellTouchLayout');
     });
 
     it('updates the native player action when the app language changes', async () => {

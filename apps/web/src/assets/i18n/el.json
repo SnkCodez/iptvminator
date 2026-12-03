@@ -1093,6 +1093,7 @@
         },
         "NATIVE_FALLBACK_TITLE": "Ανοίξτε το σε εγγενή player αντί γι’ αυτό",
         "TV_MEDIA3_FALLBACK": "Το Media3 δεν μπόρεσε να το αναπαράγει· αναπαραγωγή με το πρόγραμμα HTML.",
+        "TV_PLAYER_SWITCH": "Πρόγραμμα αναπαραγωγής",
         "INLINE_FAILURE_TITLE": "Αντιγράψτε το URL ή δοκιμάστε ξανά",
         "UNTRANSFERABLE_FAILURE_TITLE": "Η προστατευμένη αναπαραγωγή δεν μπόρεσε να συνεχιστεί",
         "RECOMMENDATIONS_LABEL": "Προτεινόμενες ενέργειες ανάκτησης",

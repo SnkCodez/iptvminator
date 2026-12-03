@@ -1093,6 +1093,7 @@
         },
         "NATIVE_FALLBACK_TITLE": "Nyissa meg inkább külső lejátszóban",
         "TV_MEDIA3_FALLBACK": "A Media3 nem tudta lejátszani; lejátszás a HTML-lejátszóval.",
+        "TV_PLAYER_SWITCH": "Lejátszó",
         "INLINE_FAILURE_TITLE": "Másolja ki az URL-címet, vagy próbálja újra",
         "UNTRANSFERABLE_FAILURE_TITLE": "A védett lejátszás nem folytatható",
         "RECOMMENDATIONS_LABEL": "Ajánlott helyreállítási műveletek",

@@ -2206,7 +2206,9 @@
         if (!session) return;
         var video = sessionVideo(session);
         if (!video) {
-            endPlaySession();
+            // No <video> for a moment: the app is swapping engines or Media3 has the stream (the
+            // gear's "Player"). The session ends only when the player leaves the page.
+            if (!session.surface.isConnected) endPlaySession();
             return;
         }
         var full = inPlaybackScreen(session);

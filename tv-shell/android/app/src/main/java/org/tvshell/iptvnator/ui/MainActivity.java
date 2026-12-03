@@ -987,7 +987,8 @@ public class MainActivity extends ComponentActivity {
         if (externalDialog != null) externalDialog.dismiss();
         hideCustomView();
         startActivityForResult(intent.putExtra("requestId", id)
-            .putExtra("checkpointContent", nativePlaybackContent), NATIVE_PLAYBACK_REQUEST);
+            .putExtra("checkpointContent", nativePlaybackContent)
+            .putExtra("playerSwitch", prefs.useTvLayout(this)), NATIVE_PLAYBACK_REQUEST);
     }
 
     private void replyToNativePlayback(String id, Intent result) {
@@ -997,7 +998,8 @@ public class MainActivity extends ComponentActivity {
             + ",savedAt:" + result.getLongExtra("savedAt", 0)
             + ",started:" + result.getBooleanExtra("started", false)
             + ",ended:" + result.getBooleanExtra("ended", false)
-            + ",failed:" + result.getBooleanExtra("failed", false) + "}";
+            + ",failed:" + result.getBooleanExtra("failed", false)
+            + ",switchTo:" + JSONObject.quote(result.getStringExtra("switchTo")) + "}";
         js("window.dispatchEvent(new CustomEvent('iptvnator:android-playback-result',{detail:{id:"
             + JSONObject.quote(id) + ",result:" + data + "}}))");
     }

@@ -1,5 +1,11 @@
 /** Run against a debug APK on a test emulator. Requires ffmpeg with libx264.
  * ANDROID_HOME=/path/to/sdk node tv-shell/tests/android-native-playback.mjs emulator-5554
+ *
+ * On a phone/tablet emulator: the built-in player's opt-in (the settings switch) and the whole
+ * web-first flow. On an Android TV emulator, where Media3 is the default player and the settings
+ * screen has no switch for it: the TV checks only (no switch, Media3 always available, a movie
+ * opens straight in Media3 without the web player loading it, Back returns with the web player
+ * off). The TV's remote-control flow is covered in Chromium by tests/tv-media3-default.mjs.
  */
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -27,6 +33,10 @@ const topActivity = () => adb('shell', 'dumpsys', 'activity', 'activities')
 // Dismiss Android's one-time immersive mode tutorial on the test emulator.
 const immersive = adb('shell', 'settings', 'get', 'secure', 'immersive_mode_confirmations').trim();
 adb('shell', 'settings', 'put', 'secure', 'immersive_mode_confirmations', 'confirmed');
+
+const tvDevice = adb('shell', 'pm', 'has-feature', 'android.software.leanback').trim() === 'true';
+/** Ends the run after the TV checks: the opt-in flow below exists on phones and tablets only. */
+class TvChecksDone extends Error {}
 
 const fixtures = mkdtempSync(join(tmpdir(), 'iptvnator-native-test-'));
 const servers = [];
@@ -189,7 +199,17 @@ try {
         settingsOpen = false;
         await page.waitForFunction((value) => window.iptvnatorAndroidPlaybackEnabled === value, enabled);
     }
-    await setExperiment(false);
+    if (tvDevice) {
+        await openPlaybackSettings();
+        await delay(1500);
+        assert.ok(!/resource-id="org\.tvshell\.iptvnator:id\/native_playback"/.test(dumpLayout()),
+            'The TV settings must not offer a switch for Media3: it is the TV default.');
+        adb('shell', 'input', 'keyevent', '4');
+        settingsOpen = false;
+        await page.waitForFunction(() => window.iptvnatorAndroidPlaybackEnabled === true);
+    } else {
+        await setExperiment(false);
+    }
     await page.goto(new URL('/workspace/settings/playback', page.url()).href);
     const captions = page.getByRole('switch', { name: 'Show subtitles' });
     await expect(captions).toBeVisible({ timeout: 20000 });
@@ -224,6 +244,23 @@ try {
     ]);
     const entry = (name) => page.locator('[data-test-id="channel-item"]').filter({ hasText: name });
     await expect(entry('Synthetic Feature')).toBeVisible({ timeout: 60000 });
+    if (tvDevice) {
+        // Media3 is the TV default: the movie opens straight in it, never in the web player.
+        const requestsBefore = seen.target.length;
+        await entry('Synthetic Feature').focus();
+        adb('shell', 'input', 'keyevent', 'KEYCODE_DPAD_CENTER');
+        await expect.poll(topActivity).toContain('.ui.NativePlayerActivity');
+        assert.equal(await page.locator('app-web-player-view video[src]').count(), 0,
+            'The web player must not load the stream Media3 plays.');
+        adb('shell', 'input', 'keyevent', '4');
+        await expect.poll(topActivity).toContain('.ui.MainActivity');
+        await delay(2000);
+        assert.equal(await page.locator('app-web-player-view video[src]').count(), 0,
+            'Back in Media3 must not start the web player.');
+        assert.ok(seen.target.length > requestsBefore, 'Media3 must have requested the stream.');
+        console.log('PASS Android TV: no Media3 switch in the TV settings, Media3 always available, a movie opens straight in Media3 and Back returns without the web player');
+        throw new TvChecksDone();
+    }
     await entry('Synthetic Feature').click();
     const stage = page.locator('app-web-player-view');
     const playerMenu = stage.getByRole('button', { name: 'Playback options' });
@@ -798,6 +835,8 @@ try {
     await checkNativeControls({ adb, dumpLayout, page, origin, topActivity });
     await setExperiment(false);
     console.log('PASS Android Media3 opt-in, mute handoff, VOD resume after Home, WebView reload and failed writes, redirect header scope, extensionless HLS Back, AC-3 audio, captions natural VOD completion and external fallback');
+} catch (error) {
+    if (!(error instanceof TvChecksDone)) throw error;
 } finally {
     if (settingsOpen || topActivity().includes('.ui.NativePlayerActivity')) adb('shell', 'input', 'keyevent', '4');
     await device?.close();

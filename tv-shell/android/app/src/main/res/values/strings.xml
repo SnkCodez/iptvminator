@@ -145,6 +145,14 @@
     <string name="native_playback_subtitles_on">Subtitles: on</string>
     <string name="native_playback_subtitles_off">Subtitles: off</string>
     <string name="native_playback_picture_description">Picture: %1$s</string>
+    <string name="native_playback_player">Player</string>
+    <!-- Same order as NativePlayerControls.PLAYER_CHOICES. -->
+    <string-array name="native_player_choices">
+        <item>HTML5 video player</item>
+        <item>ArtPlayer</item>
+        <item>Video.js player</item>
+        <item>External player</item>
+    </string-array>
     <string-array name="native_picture_modes">
         <item>Fit</item>
         <item>Zoom (crop)</item>

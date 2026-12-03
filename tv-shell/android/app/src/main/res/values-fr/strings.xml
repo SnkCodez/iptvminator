@@ -145,6 +145,13 @@
     <string name="native_playback_subtitles_on">Sous-titres : activés</string>
     <string name="native_playback_subtitles_off">Sous-titres : désactivés</string>
     <string name="native_playback_picture_description">Image : %1$s</string>
+    <string name="native_playback_player">Lecteur</string>
+    <string-array name="native_player_choices">
+        <item>Lecteur vidéo HTML5</item>
+        <item>ArtPlayer</item>
+        <item>Lecteur Video.js</item>
+        <item>Lecteur externe</item>
+    </string-array>
     <string-array name="native_picture_modes">
         <item>Ajuster</item>
         <item>Zoom (rogner)</item>
