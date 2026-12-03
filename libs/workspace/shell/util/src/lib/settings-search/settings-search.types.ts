@@ -11,6 +11,8 @@ export type SettingsSearchRequirement =
     | 'epg-display'
     | 'remote-control'
     | 'android-settings'
+    /** The Android TV app with its TV layout: it has its own player choice. */
+    | 'tv-layout'
     | 'startup-window-mode'
     | 'portal-connectivity-guard'
     | 'managed-external-players'

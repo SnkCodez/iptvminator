@@ -129,10 +129,28 @@ export function normalizeDashboardRailsSettings(
 }
 
 /**
+ * The player the Android TV app (TV layout) opens channels, movies and series
+ * in: its built-in Media3 player, or one of the built-in web players.
+ */
+export type TvPlayerChoice =
+    | 'media3'
+    | VideoPlayer.Html5Player
+    | VideoPlayer.ArtPlayer
+    | VideoPlayer.VideoJs;
+
+/** Media3 plays best on the TV boxes IPTVminator targets. */
+export const DEFAULT_TV_PLAYER: TvPlayerChoice = 'media3';
+
+/**
  * Describes all available settings options of the application
  */
 export interface Settings {
     player: VideoPlayer;
+    /**
+     * Only the Android TV app (TV layout) reads this; elsewhere `player` decides.
+     * A missing value means Media3 (DEFAULT_TV_PLAYER).
+     */
+    tvPlayer?: TvPlayerChoice;
     /**
      * Use IPTVnator's shared controls in HTML5, Video.js, and ArtPlayer.
      * Default ON: a missing value means the user never chose, and gets the

@@ -87,6 +87,7 @@ export const DEFAULT_DASHBOARD_RAILS = {
 
 export const DEFAULT_SETTINGS = {
     player: VideoPlayer.VideoJs,
+    tvPlayer: 'media3',
     webPlayerSharedControls: true,
     playerAmbientMode: false,
     detailTrailerBackdrop: false,

@@ -75,6 +75,7 @@ export class AndroidTvPlayback {
         readonly fromRecovery: boolean;
         readonly unavailable?: boolean;
         readonly failed?: boolean;
+        readonly ended?: boolean;
     } | null>(null);
 
     private readonly enabled = signal(
@@ -87,6 +88,8 @@ export class AndroidTvPlayback {
     );
     readonly suspended = computed(() => this.ownedSession() !== null);
     readonly pending = computed(() => this.ownedSession()?.pending ?? false);
+    /** Media3 came back at the end of the stream (not left with Back). */
+    readonly ended = computed(() => this.ownedSession()?.ended === true);
     readonly webVolume: WritableSignal<number>;
 
     constructor(
@@ -142,6 +145,7 @@ export class AndroidTvPlayback {
                 ...session,
                 pending: false,
                 failed: data.failed,
+                ended: data.ended === true,
             });
             if (
                 Number.isSafeInteger(data.positionMs) &&
@@ -181,8 +185,10 @@ export class AndroidTvPlayback {
                     );
                 }
             }
+            // Leaving a live channel in Media3 ends it; a failure does not:
+            // the web player takes over (the TV's HTML fallback).
             if (
-                (session.live || data.ended === true) &&
+                ((session.live && !data.failed) || data.ended === true) &&
                 this.ownedSession()?.id === id
             ) {
                 this.onEnded();

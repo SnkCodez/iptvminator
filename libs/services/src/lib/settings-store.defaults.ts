@@ -15,6 +15,8 @@ import {
     StreamFormat,
     Theme,
     VideoPlayer,
+    DEFAULT_TV_PLAYER,
+    type TvPlayerChoice,
 } from '@iptvnator/shared/interfaces';
 import {
     coerceProvidedDefaultOnSettings,
@@ -24,6 +26,7 @@ import {
 /** Defaults and boot-time helpers of `SettingsStore`, split out for size. */
 export const DEFAULT_SETTINGS = {
     player: VideoPlayer.VideoJs,
+    tvPlayer: DEFAULT_TV_PLAYER as TvPlayerChoice,
     webPlayerSharedControls: true,
     playerAmbientMode: false,
     detailTrailerBackdrop: false,
@@ -93,6 +96,12 @@ export type SettingsStorageFailure = 'load' | 'save';
 export interface SettingsStorageState {
     storageFailure: SettingsStorageFailure | null;
     savedTmdbApiKey: string | undefined;
+    /**
+     * The first load from storage finished (stored values or defaults after a
+     * failure). Until then every setting reads as its default, so code that
+     * acts at once on a choice (the TV app's player) waits for it.
+     */
+    settingsLoaded: boolean;
 }
 
 export const TMDB_KEY_CHANGE = 'iptvnator:tmdb-key-change';

@@ -15,6 +15,7 @@ export const SETTINGS_CONTROL_SECTIONS: Readonly<Record<string, string>> = {
     stripCountryPrefix: 'general',
     portalConnectivityGuard: 'general',
     player: 'playback',
+    tvPlayer: 'playback',
     streamFormat: 'playback',
     showCaptions: 'playback',
     webPlayerSharedControls: 'playback',

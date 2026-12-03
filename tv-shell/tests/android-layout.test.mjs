@@ -7,14 +7,18 @@ const script = readFileSync(new URL(
     '../android/app/src/main/assets/tvshell/tv.js', import.meta.url
 ), 'utf8');
 
-for (const [layout, widget] of [['activity_settings', 'CheckBox'], ['activity_settings_phone', 'Switch']]) {
-    test(`${layout} provides the native playback setting bound on startup`, () => {
-        const xml = readFileSync(new URL(
-            `../android/app/src/main/res/layout/${layout}.xml`, import.meta.url
-        ), 'utf8');
-        assert.match(xml, new RegExp(`<${widget}\\b[^>]*android:id="@\\+id/native_playback"`));
-    });
-}
+const settingsLayout = (layout) => readFileSync(new URL(
+    `../android/app/src/main/res/layout/${layout}.xml`, import.meta.url
+), 'utf8');
+
+test('the phone/tablet settings keep the opt-in for the built-in player', () => {
+    assert.match(settingsLayout('activity_settings_phone'),
+        /<Switch\b[^>]*android:id="@\+id\/native_playback"/);
+});
+
+test('the TV settings have no switch for Media3: it is the TV default, chosen in the app', () => {
+    assert.doesNotMatch(settingsLayout('activity_settings'), /native_playback/);
+});
 
 for (const layout of ['touch', 'tv', 'hosted-touch', 'hosted-tv']) {
   for (const android of [true, false]) {

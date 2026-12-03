@@ -4,6 +4,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { VodSourceDiscoveryService } from '@iptvnator/portal/shared/data-access';
 import {
     getAndroidSettingsControls,
+    isTvShellLayout,
     RuntimeCapabilitiesService,
     ServerStorageStatusService,
     SETTINGS_PROFILES_AVAILABLE,
@@ -68,6 +69,7 @@ export class SettingsSearchService {
                 runtime.supportsProviderEpg,
             'remote-control': runtime.supportsRemoteControl,
             'android-settings': !!getAndroidSettingsControls(),
+            'tv-layout': isTvShellLayout(globalThis.window),
             'startup-window-mode': runtime.supportsStartupWindowMode,
             'portal-connectivity-guard':
                 runtime.supportsPortalConnectivityGuard,

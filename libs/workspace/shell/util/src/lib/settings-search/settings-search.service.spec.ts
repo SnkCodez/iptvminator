@@ -208,8 +208,10 @@ describe('SettingsSearchService', () => {
         expect(entries).not.toContain('embedded-mpv-frame-copy');
         // Connecting a server is available before any connection exists.
         expect(entries).toContain('source-server');
-        // The two Profiles rows stay out until profiles are available.
-        expect(entries.length).toBe(SETTINGS_SEARCH_ENTRIES.length - 8);
+        // The two Profiles rows stay out until profiles are available, and
+        // the TV player row belongs to the Android TV app only.
+        expect(entries).not.toContain('tv-player');
+        expect(entries.length).toBe(SETTINGS_SEARCH_ENTRIES.length - 9);
     });
 
     it('indexes Android settings when the handheld shell can open them', () => {
@@ -233,6 +235,27 @@ describe('SettingsSearchService', () => {
             );
         } finally {
             delete shellWindow.__tvShell;
+        }
+    });
+
+    it('indexes the TV player in the Android TV app, not in its touch layout', () => {
+        const shellWindow = window as Window & {
+            TvShell?: { postMessage(message: string): void };
+            __tvShellTouchLayout?: boolean;
+        };
+        shellWindow.TvShell = { postMessage: jest.fn() };
+        try {
+            expect(
+                setup().service.visibleEntries().map(({ id }) => id)
+            ).toContain('tv-player');
+            shellWindow.__tvShellTouchLayout = true;
+            TestBed.resetTestingModule();
+            expect(
+                setup().service.visibleEntries().map(({ id }) => id)
+            ).not.toContain('tv-player');
+        } finally {
+            delete shellWindow.TvShell;
+            delete shellWindow.__tvShellTouchLayout;
         }
     });
 

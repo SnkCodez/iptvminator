@@ -35,7 +35,42 @@
                     </div>
                 </div>
             }
-            <div class="setting-item" data-setting-id="video-player">
+            @if (tvLayout) {
+                <div class="setting-item" data-setting-id="tv-player">
+                    <div class="setting-item__meta">
+                        <h4 id="tv-player-label">
+                            {{ 'SETTINGS.TV_PLAYER_LABEL' | translate }}
+                        </h4>
+                        <p>{{ 'SETTINGS.TV_PLAYER_DESCRIPTION' | translate }}</p>
+                    </div>
+                    <div class="setting-item__control">
+                        <mat-form-field
+                            class="settings-select"
+                            appearance="outline"
+                            subscriptSizing="dynamic"
+                        >
+                            <mat-select
+                                formControlName="tvPlayer"
+                                aria-labelledby="tv-player-label"
+                                data-test-id="select-tv-player"
+                            >
+                                @for (player of tvPlayers; track player.id) {
+                                    <mat-option
+                                        [value]="player.id"
+                                        [attr.data-test-id]="player.id"
+                                        >{{ player.labelKey | translate }}
+                                    </mat-option>
+                                }
+                            </mat-select>
+                        </mat-form-field>
+                    </div>
+                </div>
+            }
+            <div
+                class="setting-item"
+                data-setting-id="video-player"
+                [style.display]="tvLayout ? 'none' : null"
+            >
                 <div class="setting-item__meta">
                     <h4 id="video-player-label">
                         {{ 'SETTINGS.VIDEO_PLAYER_LABEL' | translate }}

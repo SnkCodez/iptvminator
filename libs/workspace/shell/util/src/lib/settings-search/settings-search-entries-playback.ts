@@ -7,6 +7,14 @@ const VLC = ['vlc', 'external player'];
 export const PLAYBACK_SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] =
     [
         {
+            id: 'tv-player',
+            section: 'playback',
+            labelKey: 'SETTINGS.TV_PLAYER_LABEL',
+            descriptionKey: 'SETTINGS.TV_PLAYER_DESCRIPTION',
+            keywords: ['player', 'media3', 'tv', 'html5', 'videojs'],
+            requires: ['tv-layout'],
+        },
+        {
             id: 'video-player',
             section: 'playback',
             labelKey: 'SETTINGS.VIDEO_PLAYER_LABEL',

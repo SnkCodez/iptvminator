@@ -184,9 +184,13 @@ public class SettingsActivity extends Activity {
             }
         });
 
+        // Only the phone/tablet screen has this opt-in: the TV layout always offers Media3, its default
+        // player, chosen in the app's Settings → Playback.
         CompoundButton nativePlayback = findViewById(R.id.native_playback);
-        nativePlayback.setChecked(prefs.nativePlayback());
-        nativePlayback.setOnCheckedChangeListener((button, checked) -> prefs.setNativePlayback(checked));
+        if (nativePlayback != null) {
+            nativePlayback.setChecked(prefs.nativePlayback());
+            nativePlayback.setOnCheckedChangeListener((button, checked) -> prefs.setNativePlayback(checked));
+        }
 
         // External player on playback error
         CompoundButton prompt = findViewById(R.id.prompt_external);

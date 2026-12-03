@@ -57,6 +57,7 @@ export const SettingsStore = signalStore(
     withState<SettingsStorageState>({
         storageFailure: null,
         savedTmdbApiKey: undefined,
+        settingsLoaded: false,
     }),
     withComputed((store) => ({
         /**
@@ -129,6 +130,9 @@ export const SettingsStore = signalStore(
                             }
                         );
                     }
+                    // The stored choices are in place: the TV player choice
+                    // must not wait for the EPG sources below.
+                    patchState(store, { settingsLoaded: true });
                     await epgSources
                         .synchronize(
                             this.getSettings().epgUrl,
@@ -149,9 +153,10 @@ export const SettingsStore = signalStore(
                         // so the settings UI can warn about it.
                         patchState(store, { storageFailure: 'load' });
                     })
-                    .finally(() =>
-                        epgPreferences.apply(store.epgEnabled?.() !== false)
-                    );
+                    .finally(() => {
+                        patchState(store, { settingsLoaded: true });
+                        epgPreferences.apply(store.epgEnabled?.() !== false);
+                    });
 
                 return settingsLoadPromise;
             },

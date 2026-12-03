@@ -6,6 +6,7 @@ import {
     THEME_ACCENTS,
     THEME_PRESETS,
     VideoPlayer,
+    type TvPlayerChoice,
 } from '@iptvnator/shared/interfaces';
 import {
     meetsSettingsRequirements,
@@ -135,6 +136,17 @@ export const SETTINGS_EMBEDDED_PLAYER_OPTIONS: SettingsPlayerOption[] = [
         id: VideoPlayer.ArtPlayer,
         labelKey: 'SETTINGS.PLAYER_ARTPLAYER',
     },
+];
+
+/** The Android TV app's own choice (`tvPlayer`): Media3 first, then the web players. */
+export const SETTINGS_TV_PLAYER_OPTIONS: Array<{
+    id: TvPlayerChoice;
+    labelKey: string;
+}> = [
+    { id: 'media3', labelKey: 'SETTINGS.PLAYER_MEDIA3' },
+    { id: VideoPlayer.Html5Player, labelKey: 'SETTINGS.PLAYER_HTML5' },
+    { id: VideoPlayer.VideoJs, labelKey: 'SETTINGS.PLAYER_VIDEOJS' },
+    { id: VideoPlayer.ArtPlayer, labelKey: 'SETTINGS.PLAYER_ARTPLAYER' },
 ];
 
 export interface SettingsPlayerAvailability {

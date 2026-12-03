@@ -1760,6 +1760,26 @@
                 syncKeepScreenOn(type === 'playing');
             }, true);
         });
+        // Back in Media3 (the TV's default player) is Back in the app's player: the app keeps
+        // its web player off and tells us, and we close a movie (focus on Play) or leave the
+        // channel stopped on its entry, where OK opens it in Media3 again.
+        document.addEventListener('tvshell-media3-closed', function (event) {
+            if (touchLayout) return;
+            var entry = lastActivated;
+            if (!(event.detail && event.detail.live)) {
+                closeInlinePlayer(true, entry);
+                return;
+            }
+            if (!entry) return;
+            stoppedChannel = { label: entry.label };
+            settle(function () {
+                if (entry.el.isConnected && isShown(entry.el)) {
+                    setFocus(entry.el);
+                    return true;
+                }
+                return returnTo(entry, true);
+            });
+        });
         document.addEventListener('iptvnator:playback-issue', function (event) {
             var code = event.detail && event.detail.code;
             if (code !== 'unsupported-codec' && code !== 'unsupported-container' &&

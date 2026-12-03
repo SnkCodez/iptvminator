@@ -34,6 +34,8 @@ import {
     validateEmbeddedMpvExtraOptions,
     validateEpgSourceReferenceControl,
     VideoPlayer,
+    DEFAULT_TV_PLAYER,
+    type TvPlayerChoice,
 } from '@iptvnator/shared/interfaces';
 
 /**
@@ -68,6 +70,7 @@ export function createSettingsForm(
 ) {
     const form = formBuilder.group({
         player: [VideoPlayer.VideoJs],
+        tvPlayer: [DEFAULT_TV_PLAYER as TvPlayerChoice],
         webPlayerSharedControls: true,
         playerAmbientMode: false,
         detailTrailerBackdrop: false,
@@ -247,6 +250,7 @@ export function createSettingsFromFormValue(
 
     return {
         player: value.player ?? VideoPlayer.VideoJs,
+        tvPlayer: value.tvPlayer ?? DEFAULT_TV_PLAYER,
         webPlayerSharedControls: value.webPlayerSharedControls ?? true,
         playerAmbientMode: value.playerAmbientMode ?? false,
         detailTrailerBackdrop: value.detailTrailerBackdrop ?? false,

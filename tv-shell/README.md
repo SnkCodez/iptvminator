@@ -239,13 +239,20 @@ from the configured `--www` directory, with symbolic links confined to that dire
 Inherited PWA limits: no EPG/XMLTV, no downloads, no embedded MPV (desktop-only
 features in IPTVnator).
 
-## Trying the built-in player
+## The built-in player (Media3)
 
-On a phone or tablet, open the gear and choose **Playback → External player
-settings**. On a TV remote, hold Menu or Back. Turn on
-**Enable built-in player (experimental)**. Open a channel or start a
-video, then select **Try built-in player** in the video area. It is also
-available when the web engine reports an error. The built-in player starts at
+On Android TV, Media3 is the default player: channels, movies and series open
+straight in it, and the web player does not load the stream at the same time,
+so the provider sees a single connection. If Media3 cannot take a stream, or
+fails on it, the HTML player plays it with a short notice. Pick another player
+in the app's **Settings → Playback → TV player** (Media3, HTML, Video.js or
+ArtPlayer); the Android TV settings screen has no switch for Media3.
+
+On a phone or tablet, Media3 stays optional: open the gear and choose
+**Playback → External player settings**, then turn on **Enable built-in
+player (experimental)**. Open a channel or start a video, then select **Try
+built-in player** in the video area. It is also available when the web engine
+reports an error. The built-in player starts at
 the current app volume. If muted, the web player restores the previous audible
 level when you unmute after switching back. Back returns to the same page.
 Home ends native playback and keeps the position when you return to the app.
@@ -651,8 +658,9 @@ adb shell dumpsys package com.amazon.webview.chromium | grep versionName
 ### Playback
 
 - If the picture is black or there is no sound, open **Playback options**
-  and choose **Open in built-in player**. Enable Media3 in Android app
-  settings to make this action available. For Xtream, you can also choose
+  and choose **Open in built-in player**. On a TV, Media3 is the default
+  player; on a phone or tablet, enable it in the Android app settings to make
+  this action available. For Xtream, you can also choose
   the `m3u8` output format in the playlist settings.
 - Use the recovery actions in the video area when playback fails. For a
   connection error, try reconnecting. After a format error, Android offers

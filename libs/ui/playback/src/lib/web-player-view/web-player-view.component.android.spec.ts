@@ -16,7 +16,10 @@ import {
     TranslateService,
 } from '@ngx-translate/core';
 import { VideoPlayer } from '@iptvnator/shared/interfaces';
-import { RuntimeCapabilitiesService } from '@iptvnator/services';
+import {
+    RuntimeCapabilitiesService,
+    SettingsStore,
+} from '@iptvnator/services';
 import { PLAYBACK_ACTIVITY_EVENTS } from '@iptvnator/services/activity-events';
 import {
     classifyNativePlaybackIssue,
@@ -50,7 +53,13 @@ describe('Android TV playback handoff and recovery', () => {
         isLive: true,
     };
 
-    beforeEach(async () => {
+    /**
+     * The web-first flows below (recovery panel, menu, engine switch) run with
+     * a web player chosen for the TV; the TV's default (Media3) has its own test.
+     */
+    beforeEach(() => mount({ tvPlayer: VideoPlayer.VideoJs }));
+
+    async function mount(stored: Record<string, unknown>): Promise<void> {
         postMessage = jest.fn();
         beginActivity = jest.fn().mockResolvedValue(undefined);
         Object.assign(window, {
@@ -70,7 +79,8 @@ describe('Android TV playback handoff and recovery', () => {
                 {
                     provide: StorageMap,
                     useValue: {
-                        get: () => of({ player: VideoPlayer.VideoJs }),
+                        get: () =>
+                            of({ player: VideoPlayer.VideoJs, ...stored }),
                     },
                 },
                 {
@@ -104,6 +114,59 @@ describe('Android TV playback handoff and recovery', () => {
         fixture.componentRef.setInput('playback', playback);
         fixture.componentRef.setInput('streamUrl', playback.streamUrl);
         fixture.detectChanges();
+        // The TV waits for the stored settings before it picks a player.
+        await TestBed.inject(SettingsStore).loadSettings();
+        fixture.detectChanges();
+    }
+
+    it('opens the stream straight in Media3 by default on the TV, never in a web engine', async () => {
+        fixture.destroy();
+        TestBed.resetTestingModule();
+        await mount({});
+
+        const sent = postMessage.mock.calls.map(([message]) =>
+            JSON.parse(message)
+        );
+        expect(sent.filter(([command]) => command === 'playNative')).toHaveLength(
+            1
+        );
+        expect(
+            fixture.nativeElement.querySelector(
+                'app-vjs-player, app-html-video-player, app-art-player'
+            )
+        ).toBeNull();
+    });
+
+    it('plays a live channel in HTML with a notice when Media3 fails on it', async () => {
+        fixture.destroy();
+        TestBed.resetTestingModule();
+        await mount({});
+        const ended = jest.fn();
+        fixture.componentInstance.playbackEnded.subscribe(ended);
+        const [, id] = postMessage.mock.calls
+            .map(([message]) => JSON.parse(message))
+            .find(([command]) => command === 'playNative');
+
+        window.dispatchEvent(
+            new CustomEvent('iptvnator:android-playback-result', {
+                detail: {
+                    id,
+                    result: { failed: true, positionMs: 0, durationMs: 0 },
+                },
+            })
+        );
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const sent = postMessage.mock.calls.map(([message]) =>
+            JSON.parse(message)
+        );
+        expect(sent.filter(([command]) => command === 'toast')).toHaveLength(1);
+        expect(
+            fixture.nativeElement.querySelector('app-html-video-player')
+        ).not.toBeNull();
+        expect(ended).not.toHaveBeenCalled();
     });
 
     afterEach(() => {

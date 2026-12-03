@@ -957,15 +957,24 @@ public class MainActivity extends ComponentActivity {
         customViewCallback = null;
     }
 
+    /**
+     * Media3 is always available on a TV (whose settings screen has no checkbox for it) and with the
+     * TV layout: it is the default player there, chosen in the app's Settings → Playback. Phones and
+     * tablets keep the opt-in checkbox of their settings screen.
+     */
+    private boolean nativePlaybackAvailable() {
+        return Prefs.isTvDevice(this) || prefs.useTvLayout(this) || prefs.nativePlayback();
+    }
+
     private void updateNativePlaybackAvailability() {
         if (!pageReady) return;
-        js("window.iptvnatorAndroidPlaybackEnabled=" + prefs.nativePlayback()
+        js("window.iptvnatorAndroidPlaybackEnabled=" + nativePlaybackAvailable()
             + ";window.dispatchEvent(new Event('iptvnator:android-playback-availability'))");
     }
 
     void playNative(String id, Object payload) {
         lastNativePlaybackRequestId = id;
-        Intent intent = prefs.nativePlayback() && resumed && pageReady && nativePlaybackId == null
+        Intent intent = nativePlaybackAvailable() && resumed && pageReady && nativePlaybackId == null
             ? NativePlaybackRequest.toIntent(this, payload) : null;
         if (intent == null) {
             replyToNativePlayback(id, null);

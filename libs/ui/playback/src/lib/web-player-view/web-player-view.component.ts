@@ -76,6 +76,7 @@ import { resolveWebPlayerMediaTitle } from './web-player-playback-state';
 import { createChannelPanelAvailability } from './web-player-channel-panel-state';
 import { WebPlayerLiveAutoFormat } from './web-player-live-auto-format';
 import { WebPlayerRecoveryController } from './web-player-recovery-controller';
+import { TvDefaultPlayer } from './tv-default-player';
 import {
     isPlaybackExternallyTransferable,
     resolveRenderableWebPlayer,
@@ -245,7 +246,7 @@ export class WebPlayerViewComponent implements OnDestroy {
     private readonly renderablePlayer = linkedSignal({
         source: () =>
             this.playerOverride() ??
-            this.settingsStore.player?.() ??
+            this.tvDefault.player() ??
             VideoPlayer.VideoJs,
         computation: resolveRenderableWebPlayer,
     });
@@ -284,6 +285,7 @@ export class WebPlayerViewComponent implements OnDestroy {
         () => this.reloadToken.update((value) => value + 1),
         (sessionId) => this.activity.waitForBegin(sessionId)
     );
+    private readonly tvDefault = new TvDefaultPlayer(this);
     readonly playbackSourceRevisionToken = this.applicationState.sourceRevision;
     readonly playbackApplicationToken = this.applicationState.token;
     private readonly historyTarget = () => ({
@@ -354,7 +356,7 @@ export class WebPlayerViewComponent implements OnDestroy {
         selectedPlayer: this.selectedPlayer,
         isLive: this.resolvedIsLive,
         renderable: () => !this.liveAutoFormat.pending(),
-        suspended: this.androidPlayback.suspended,
+        suspended: this.tvDefault.suspended,
         sessionKey: this.playbackSessionKey,
         handoff: this.applicationHandoff,
     });

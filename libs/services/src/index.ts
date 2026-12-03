@@ -1,4 +1,5 @@
 export * from './lib/android-shell-controls';
+export * from './lib/tv-shell-layout';
 export * from './lib/catalog-title-match.service';
 export * from './lib/cross-portal-similar.service';
 export * from './lib/data.service';

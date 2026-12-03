@@ -8,6 +8,8 @@ import {
     effect,
     ViewEncapsulation,
     ChangeDetectionStrategy,
+    DOCUMENT,
+    inject,
 } from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -18,13 +20,17 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslateModule } from '@ngx-translate/core';
-import { getAndroidSettingsControls } from '@iptvnator/services';
+import {
+    getAndroidSettingsControls,
+    isTvShellLayout,
+} from '@iptvnator/services';
 import {
     StreamFormat,
     VideoPlayer,
     reportsPlaybackFailures,
 } from '@iptvnator/shared/interfaces';
 import { SettingsPlayerOption } from './settings.models';
+import { SETTINGS_TV_PLAYER_OPTIONS } from './settings-options';
 import { markSectionForCheckOnFormEvents } from './settings-section-form-render';
 import { provideFormFieldDefaults } from '@iptvnator/ui/components/form-field-defaults';
 import { merge } from 'rxjs';
@@ -51,6 +57,11 @@ import { merge } from 'rxjs';
 })
 export class SettingsPlaybackSectionComponent {
     protected readonly androidSettingsControls = getAndroidSettingsControls();
+    /** The Android TV app picks its own player (`tvPlayer`, Media3 by default). */
+    protected readonly tvLayout = isTvShellLayout(
+        inject(DOCUMENT).defaultView
+    );
+    protected readonly tvPlayers = SETTINGS_TV_PLAYER_OPTIONS;
     readonly mpvPlayerArgumentsPlaceholder = [
         '--ontop',
         '--autofit=640x360',
