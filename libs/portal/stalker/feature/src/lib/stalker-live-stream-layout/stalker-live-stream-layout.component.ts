@@ -48,6 +48,8 @@ import {
     RuntimeCapabilitiesService,
     SettingsStore,
     injectTranslationTick,
+    tvShellChannelBridge,
+    type RemoteControlBridge,
 } from '@iptvnator/services';
 import { isStalkerPlaybackRequestLockCurrent } from './stalker-live-lock-guard';
 import {
@@ -1980,8 +1982,11 @@ export class StalkerLiveStreamLayoutComponent
         );
     }
 
-    private get remoteControlBridge(): Window['electron'] | undefined {
-        return this.runtime.supportsRemoteControl ? window.electron : undefined;
+    /** The desktop remote control, or on the Android TV Media3's channel up/down. */
+    private get remoteControlBridge(): RemoteControlBridge | undefined {
+        return this.runtime.supportsRemoteControl
+            ? window.electron
+            : tvShellChannelBridge();
     }
 
     private handleRemoteChannelChange(direction: 'up' | 'down'): void {

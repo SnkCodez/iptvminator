@@ -110,6 +110,8 @@ import {
     RecordingsService,
     RuntimeCapabilitiesService,
     SettingsStore,
+    tvShellChannelBridge,
+    type RemoteControlBridge,
 } from '@iptvnator/services';
 import { LiveStreamAutoOpenStateService } from './live-stream-auto-open-state.service';
 import { createPlaybackSessionKey } from '@iptvnator/playback/util';
@@ -1613,8 +1615,11 @@ export class LiveStreamLayoutComponent
         );
     }
 
-    private get remoteControlBridge(): Window['electron'] | undefined {
-        return this.runtime.supportsRemoteControl ? window.electron : undefined;
+    /** The desktop remote control, or on the Android TV Media3's channel up/down. */
+    private get remoteControlBridge(): RemoteControlBridge | undefined {
+        return this.runtime.supportsRemoteControl
+            ? window.electron
+            : tvShellChannelBridge();
     }
 
     private getProgramTimestampMilliseconds(

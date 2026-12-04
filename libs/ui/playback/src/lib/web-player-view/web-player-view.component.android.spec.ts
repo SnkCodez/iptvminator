@@ -142,6 +142,39 @@ describe('Android TV playback handoff and recovery', () => {
         ).toBeNull();
     });
 
+    it('switches the open Media3 to the next live channel instead of closing it (Up/Down)', async () => {
+        fixture.destroy();
+        TestBed.resetTestingModule();
+        await mount({}, 'tv');
+        const sent = () =>
+            postMessage.mock.calls.map(([message]) => JSON.parse(message));
+        const [, id] = sent().find(([command]) => command === 'playNative');
+
+        const next = {
+            ...playback,
+            streamUrl: 'https://media.example.test/synthetic-channel-2.m3u8',
+            title: 'Synthetic channel 2',
+        };
+        fixture.componentRef.setInput('playbackSessionKey', 'synthetic-session-2');
+        fixture.componentRef.setInput('playback', next);
+        fixture.componentRef.setInput('streamUrl', next.streamUrl);
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        const replace = sent().filter(([command]) => command === 'replaceNative');
+        expect(replace).toHaveLength(1);
+        expect(replace[0][1]).toBe(id);
+        expect(replace[0][2]).toMatchObject({ url: next.streamUrl, live: true });
+        expect(sent().filter(([command]) => command === 'stopNative')).toHaveLength(0);
+        expect(sent().filter(([command]) => command === 'playNative')).toHaveLength(1);
+        expect(
+            fixture.nativeElement.querySelector(
+                'app-vjs-player, app-html-video-player, app-art-player'
+            )
+        ).toBeNull();
+    });
+
     it('plays a live channel in HTML with a notice when Media3 fails on it', async () => {
         fixture.destroy();
         TestBed.resetTestingModule();

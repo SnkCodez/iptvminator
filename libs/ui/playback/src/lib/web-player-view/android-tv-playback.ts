@@ -25,6 +25,11 @@ import {
     readStoredVolume,
 } from '../player-controls/controls-format.utils';
 import { readVideoVolume } from '../player-controls/web-video-controls.media-helpers';
+import {
+    isHlsManifest,
+    isSmoothStreamingPath,
+    nativePlaybackPayload,
+} from './android-tv-playback-payload';
 
 type PlaybackResult = {
     readonly positionMs: number;
@@ -43,20 +48,6 @@ type AndroidWindow = Window & {
     iptvnatorAndroidPlaybackEnabled?: boolean;
 };
 
-function isSmoothStreamingPath(pathname: string): boolean {
-    return /\.ism[l]?(?:\/|$)/i.test(pathname);
-}
-
-function isHlsManifest(pathname: string, extension: string): boolean {
-    // IIS Media Services and Azure Media Services can serve HLS from this path.
-    return (
-        extension === 'm3u8' ||
-        extension === 'm3u' ||
-        /\.isml?\/manifest\((?:[^,()]+,)*format=m3u8-aapl(?:-v3)?(?:,[^,()]+)*\)$/i.test(
-            pathname
-        )
-    );
-}
 
 export class AndroidTvPlayback {
     private readonly window = inject(DOCUMENT)
@@ -127,6 +118,10 @@ export class AndroidTvPlayback {
                 session?.pending &&
                 (!this.ownedSession() || this.parentalLock?.enabled())
             ) {
+                // Another live channel while Media3 plays one (its Up/Down on the TV):
+                // the same Media3 session switches streams instead of closing.
+                if (!this.parentalLock?.enabled() && this.replaceLive(session))
+                    return;
                 this.cancel(session.id);
                 this.session.set(null);
             }
@@ -287,20 +282,7 @@ export class AndroidTvPlayback {
             audibleVolume,
             fromRecovery,
         });
-        const extension = getPlaybackMediaExtensionFromUrl(playback.streamUrl);
         const contentInfo = live ? undefined : playback.contentInfo;
-        const headers = { ...playback.headers };
-        for (const [key, value] of [
-            ['user-agent', playback.userAgent],
-            ['referer', playback.referer],
-            ['origin', playback.origin],
-        ] as const) {
-            if (value === undefined) continue;
-            for (const name of Object.keys(headers)) {
-                if (name.toLowerCase() === key) delete headers[name];
-            }
-            headers[key] = value;
-        }
         // Let Angular destroy the previous engine before the provider sees a new request.
         afterNextRender(
             async () => {
@@ -318,36 +300,14 @@ export class AndroidTvPlayback {
                     const message = JSON.stringify([
                         'playNative',
                         id,
-                        {
-                            url: playback.streamUrl,
-                            hls: isHlsManifest(
-                                decodeURIComponent(
-                                    new URL(playback.streamUrl).pathname
-                                ),
-                                extension
-                            ),
+                        nativePlaybackPayload(playback, {
                             live,
                             startTime,
-                            headers,
                             captions,
                             volume,
                             audibleVolume,
-                            // Only resume metadata crosses this bridge alongside the stream request.
-                            checkpoint: contentInfo && {
-                                profile,
-                                playlistId: contentInfo.playlistId,
-                                contentXtreamId: contentInfo.contentXtreamId,
-                                contentType: contentInfo.contentType,
-                                seriesXtreamId: contentInfo.seriesXtreamId,
-                                seasonNumber: contentInfo.seasonNumber,
-                                seasonGroup:
-                                    contentInfo.nativeCheckpointSeasonGroup,
-                                episodeNumber: contentInfo.episodeNumber,
-                                activitySessionId:
-                                    contentInfo.activitySessionId,
-                                activityIdentity: contentInfo.activityIdentity,
-                            },
-                        },
+                            profile,
+                        }),
                     ]);
                     if (message.length > 64 * 1024) {
                         this.handleUnavailable();
@@ -397,6 +357,45 @@ export class AndroidTvPlayback {
             rememberAudibleVolume(session.audibleVolume);
             this.webVolume.set(session.volume);
         }
+    }
+
+    /**
+     * The next live channel for an open Media3 session, set by the TV's default
+     * player (TvDefaultPlayer); null when Media3 should not take it.
+     */
+    liveReplacement: (() => ResolvedPortalPlayback | null) | null = null;
+
+    private replaceLive(session: NonNullable<ReturnType<typeof this.session>>) {
+        const playback = session.live ? this.liveReplacement?.() : null;
+        if (!playback?.streamUrl || !this.canOpen(playback)) return false;
+        const message = JSON.stringify([
+            'replaceNative',
+            session.id,
+            {
+                ...nativePlaybackPayload(playback, {
+                    live: true,
+                    startTime: 0,
+                    captions: false,
+                    volume: session.volume,
+                    audibleVolume: session.audibleVolume,
+                    profile: session.profile,
+                }),
+                // Media3 shows the channel's name when Up/Down change it.
+                title: playback.title?.slice(0, 200) ?? '',
+            },
+        ]);
+        if (message.length > 64 * 1024) return false;
+        try {
+            this.window?.TvShell?.postMessage(message);
+        } catch {
+            return false;
+        }
+        this.session.set({
+            ...session,
+            owner: this.currentOwner(),
+            token: this.currentToken(),
+        });
+        return true;
     }
 
     private cancel(id: string): void {

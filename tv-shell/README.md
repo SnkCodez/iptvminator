@@ -290,7 +290,11 @@ after the last key, as the web player's do with a remote. On a movie or an
 episode, Left/Right on the timeline work as in the web player: one tap only
 explains, a double tap chooses a point 10 seconds away (each further tap moves
 it), OK jumps there and Back cancels; rewind and fast-forward keys still seek
-at once.
+at once. On a live channel with the controls hidden, Up/Down (and the remote's
+channel keys) change to the previous or next channel of the same category: the
+web app picks it as for the desktop remote control and sends it to the same
+Media3 session (`replaceNative`), which stops the old stream before opening the
+new one and shows the channel's name. One change at a time.
 Quality lists the source's supported video variants and an automatic option;
 a single-variant file shows Original. Picture offers Fit, Zoom (crop), Stretch,
 16:9 and 4:3, and preserves the selection through rotation and quality changes.

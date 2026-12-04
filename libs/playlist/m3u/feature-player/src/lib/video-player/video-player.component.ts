@@ -126,6 +126,8 @@ import {
     RuntimeCapabilitiesService,
     SettingsStore,
     TmdbEnrichmentService,
+    tvShellChannelBridge,
+    type RemoteControlBridge,
 } from '@iptvnator/services';
 import { PlaybackHistoryGate } from '@iptvnator/playback/data-access';
 import {
@@ -1702,8 +1704,11 @@ export class VideoPlayerComponent
         );
     }
 
-    private get remoteControlBridge(): Window['electron'] | undefined {
-        return this.runtime.supportsRemoteControl ? window.electron : undefined;
+    /** The desktop remote control, or on the Android TV Media3's channel up/down. */
+    private get remoteControlBridge(): RemoteControlBridge | undefined {
+        return this.runtime.supportsRemoteControl
+            ? window.electron
+            : tvShellChannelBridge();
     }
 
     shouldShowInlinePlayer(channel: Channel | null | undefined): boolean {

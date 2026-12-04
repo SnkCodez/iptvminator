@@ -87,6 +87,7 @@ public final class NativePlayerActivity extends Activity {
     private boolean tvLayout;
     private final DoubleBack doubleBack = new DoubleBack();
     private final TimelineScrub timelineScrub = new TimelineScrub();
+    private final ChannelZapper channelZapper = new ChannelZapper();
     /** Media3's controller timeout, kept while a timeline point holds the controls up. */
     private int savedControllerTimeout = -1;
     private final Handler checkpointHandler = new Handler(Looper.getMainLooper());
@@ -116,6 +117,7 @@ public final class NativePlayerActivity extends Activity {
         if (savedState != null) view.setPictureMode(savedState.getInt("pictureMode"));
         // The TV layout's web app takes the stream back in the player picked in "Player".
         tvLayout = getIntent().getBooleanExtra("tvLayout", false);
+        if (tvLayout) NativeChannelBus.listenForReplacements(this::replaceLiveStream);
         controls = new NativePlayerControls(this, view, tvLayout ? this::switchToPlayer : null);
         // As the web player's controls with a remote: they hide 4 s after the last key.
         if (tvLayout) view.setControllerShowTimeoutMs(TV_CONTROLS_TIMEOUT_MS);
@@ -440,10 +442,49 @@ public final class NativePlayerActivity extends Activity {
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
+        if (tvLayout && handleChannelKey(event)) return true;
         if (tvLayout && handleTimelineKey(event)) return true;
         if (view != null && findViewById(R.id.native_controls).hasFocus()) view.showController();
         if (controls != null && controls.handleKeyEvent(event)) return true;
         return handleExitKey(event) || super.dispatchKeyEvent(event);
+    }
+
+    /**
+     * TV layout, a live channel, controls hidden: Up/Down ask the web app for the previous or next
+     * channel of the category (one at a time: ChannelZapper). With the controls up, Up/Down keep
+     * moving between them.
+     */
+    private boolean handleChannelKey(KeyEvent event) {
+        int code = event.getKeyCode();
+        if (!live || player == null || view == null || failed
+            || (code != KeyEvent.KEYCODE_DPAD_UP && code != KeyEvent.KEYCODE_DPAD_DOWN
+                && code != KeyEvent.KEYCODE_CHANNEL_UP && code != KeyEvent.KEYCODE_CHANNEL_DOWN)) return false;
+        boolean channelKey = code == KeyEvent.KEYCODE_CHANNEL_UP || code == KeyEvent.KEYCODE_CHANNEL_DOWN;
+        if (!channelKey && view.isControllerFullyVisible()) return false;
+        if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0
+            && channelZapper.request(SystemClock.uptimeMillis())) {
+            boolean up = code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_CHANNEL_UP;
+            if (!NativeChannelBus.step(up ? "up" : "down")) channelZapper.settled();
+        }
+        return true;
+    }
+
+    /** The web app's next channel: stop the old stream (closing its connection), then play the new. */
+    private void replaceLiveStream(Intent next) {
+        channelZapper.settled();
+        HttpUrl url = HttpUrl.parse(String.valueOf(next.getStringExtra("url")));
+        if (isFinishing() || player == null || !live || url == null) return;
+        player.stop();
+        player.clearMediaItems();
+        stream = url;
+        hls = next.getBooleanExtra("hls", false);
+        ended = false;
+        String title = next.getStringExtra("title");
+        if (title != null && !title.isEmpty()) {
+            Toast.makeText(this, title, Toast.LENGTH_SHORT).show();
+        }
+        prepareStream();
+        player.setPlayWhenReady(true);
     }
 
     /**
@@ -544,6 +585,7 @@ public final class NativePlayerActivity extends Activity {
 
     @Override
     public void finish() {
+        if (tvLayout) NativeChannelBus.listenForReplacements(null);
         Intent result = playbackResult();
         if (ownsCheckpoint() && !isFinishing()) {
             pausedCheckpoint = result;

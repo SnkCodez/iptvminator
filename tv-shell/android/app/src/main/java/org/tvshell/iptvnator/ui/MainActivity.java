@@ -177,6 +177,7 @@ public class MainActivity extends ComponentActivity {
         pairing = new HostedPairingFlow(this);
         libraryQrScanner = new LibraryQrScanner(this, prefs, pairing);
         nativePlaybackCheckpoints = new NativePlaybackCheckpoints(this);
+        NativeChannelBus.listenForSteps(this::stepNativeChannel);
         if (savedInstanceState != null) {
             restoreUrl = savedInstanceState.getString(STATE_URL);
             nativePlaybackId = savedInstanceState.getString(STATE_PLAYBACK_ID);
@@ -1011,6 +1012,23 @@ public class MainActivity extends ComponentActivity {
         result.run();
     }
 
+    /**
+     * The web app's next live channel for the running Media3 (its Up/Down, TV layout): the same
+     * session switches streams; Media3 closes the old connection before opening the new one.
+     */
+    void replaceNative(String id, Object payload) {
+        if (!id.equals(nativePlaybackId)) return;
+        Intent stream = NativePlaybackRequest.toIntent(this, payload);
+        if (stream != null) NativeChannelBus.replace(stream);
+    }
+
+    /** Media3's Up/Down on a live channel: the web app picks the channel of the category. */
+    private void stepNativeChannel(String direction) {
+        if (!pageReady || nativePlaybackId == null) return;
+        js("window.dispatchEvent(new CustomEvent('iptvnator:android-channel-step',{detail:{direction:"
+            + JSONObject.quote(direction) + "}}))");
+    }
+
     void stopNative(String id) {
         if (!id.equals(nativePlaybackId)) return;
         nativePlaybackContent = null;
@@ -1466,6 +1484,7 @@ public class MainActivity extends ComponentActivity {
 
     @Override
     protected void onDestroy() {
+        NativeChannelBus.listenForSteps(null);
         fileChooser.cancel();
         if (serverInspection != null) serverInspection.cancel();
         if (isFinishing()) accessFlow.cancel();

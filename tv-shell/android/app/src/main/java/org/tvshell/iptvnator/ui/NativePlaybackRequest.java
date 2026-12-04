@@ -73,7 +73,9 @@ final class NativePlaybackRequest {
             .putExtra("position", positionMs(request.get("startTime")))
             .putExtra("volume", volume(request.get("volume"), 1f))
             .putExtra("audibleVolume", volume(request.get("audibleVolume"), 0.5f))
-            .putExtra("headers", headers);
+            .putExtra("headers", headers)
+            // The channel's name, shown when Up/Down change it inside Media3.
+            .putExtra("title", limit(text(request.get("title")), 200));
     }
 
     static OkHttpClient client(HttpUrl stream, Bundle headers) {
@@ -178,5 +180,9 @@ final class NativePlaybackRequest {
 
     private static String text(Object value) {
         return value instanceof String ? (String) value : "";
+    }
+
+    private static String limit(String value, int length) {
+        return value.length() <= length ? value : value.substring(0, length);
     }
 }

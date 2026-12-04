@@ -157,6 +157,13 @@ export class TvDefaultPlayer implements TvPlayerSwitch {
         const injector = inject(Injector);
         const stop = new TvShellPlaybackStop(host.playbackSessionKey);
         const media3 = host.androidPlayback;
+        // Up/Down in Media3 change the live channel: the same Media3 plays the next one.
+        media3.liveReplacement = () =>
+            untracked(() =>
+                this.choice() === MEDIA3.id && this.host.resolvedIsLive()
+                    ? this.host.resolvedPlayback()
+                    : null
+            );
         const each = (run: () => void) => effect(run, { injector });
         each(() => this.stopped.set(stop.stopped()));
         // Media3 closed for this stream: a failure, a switch, or Back.
