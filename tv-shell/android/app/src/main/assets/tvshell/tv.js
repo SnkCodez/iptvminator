@@ -1016,7 +1016,10 @@
                 return;
             }
             // Fullscreen playback: OK or any arrow on the picture shows the controls on play/pause.
-            if (playSession && (dir || event.key === 'Enter') && inPlaybackScreen(playSession) && onPicture(active, playSession)) {
+            // The controls hid by themselves (4 s after the last key) with the focus still on one
+            // of them: the first key only shows them again, it does not press that control.
+            if (playSession && (dir || event.key === 'Enter') && inPlaybackScreen(playSession) &&
+                    (onPicture(active, playSession) || controlsHidden(playSession))) {
                 event.preventDefault();
                 event.stopImmediatePropagation();
                 showPlayerControls(playSession);
@@ -2309,6 +2312,12 @@
     function onPicture(active, session) {
         return !active || active === document.body || active.tagName === 'VIDEO' || active === session.surface ||
             !session.surface.contains(active) || isContainerFocus(active);
+    }
+
+    /** Are the app's shared controls hidden right now (auto-hidden while playing)? */
+    function controlsHidden(session) {
+        var bar = session.surface.querySelector('.player-controls__bar');
+        return !!bar && !bar.classList.contains('player-controls__bar--visible');
     }
 
     /** OK or any arrow on the picture: show the controls and land on play/pause. */

@@ -31,7 +31,14 @@ export class ControlsChromeInteractions {
 
     /** True while the controls must stay on screen for the user's sake. */
     get engaged(): boolean {
+        // A remote (Android TV) always leaves the focus on a control: nothing pins.
+        if (this.config.visibility.remote) return false;
         return this.hovered() || this.focused();
+    }
+
+    /** The user works the controls: pin them open, or with a remote restart the hide delay. */
+    private pin(): void {
+        this.config.reveal({ scheduleHide: this.config.visibility.remote });
     }
 
     onPointerEnter(event?: Event): void {
@@ -41,7 +48,7 @@ export class ControlsChromeInteractions {
             return;
         }
         this.hovered.set(true);
-        this.config.reveal({ scheduleHide: false });
+        this.pin();
     }
 
     /**
@@ -55,7 +62,7 @@ export class ControlsChromeInteractions {
             return;
         }
         this.hovered.set(true);
-        this.config.reveal({ scheduleHide: false });
+        this.pin();
     }
 
     onPointerLeave(): void {
@@ -85,7 +92,7 @@ export class ControlsChromeInteractions {
      */
     onKeyDown(): void {
         this.focused.set(true);
-        this.config.reveal({ scheduleHide: false });
+        this.pin();
     }
 
     /**
@@ -120,7 +127,7 @@ export class ControlsChromeInteractions {
             return;
         }
         this.focused.set(true);
-        this.config.reveal({ scheduleHide: false });
+        this.pin();
     }
 
     onFocusOut(event: FocusEvent): void {

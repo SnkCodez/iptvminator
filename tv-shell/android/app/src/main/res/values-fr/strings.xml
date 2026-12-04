@@ -147,6 +147,9 @@
     <string name="native_playback_picture_description">Image : %1$s</string>
     <string name="native_playback_player">Lecteur</string>
     <string name="native_playback_exit_hint">Appuyez encore sur Retour pour quitter</string>
+    <string name="native_timeline_rewind">Appuyez deux fois pour reculer</string>
+    <string name="native_timeline_forward">Appuyez deux fois pour avancer</string>
+    <string name="native_timeline_jump">OK pour sauter · Retour pour annuler</string>
     <string-array name="native_player_choices">
         <item>Lecteur vidéo HTML5</item>
         <item>ArtPlayer</item>

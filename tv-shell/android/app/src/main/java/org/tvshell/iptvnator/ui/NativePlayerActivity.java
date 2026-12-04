@@ -7,8 +7,10 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.view.KeyEvent;
+import android.view.View;
 import android.view.WindowManager;
 import android.widget.ImageButton;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.OptIn;
@@ -80,9 +82,13 @@ public final class NativePlayerActivity extends Activity {
     private String requestId;
     /** The player picked in the "Player" menu; the web app plays the stream there. */
     private String switchTo;
+    private static final int TV_CONTROLS_TIMEOUT_MS = 4000;
     /** The app shows its TV layout: "Player" menu and double Back to leave. */
     private boolean tvLayout;
     private final DoubleBack doubleBack = new DoubleBack();
+    private final TimelineScrub timelineScrub = new TimelineScrub();
+    /** Media3's controller timeout, kept while a timeline point holds the controls up. */
+    private int savedControllerTimeout = -1;
     private final Handler checkpointHandler = new Handler(Looper.getMainLooper());
     private final Runnable cacheCheckpoint = new Runnable() {
         @Override
@@ -111,6 +117,8 @@ public final class NativePlayerActivity extends Activity {
         // The TV layout's web app takes the stream back in the player picked in "Player".
         tvLayout = getIntent().getBooleanExtra("tvLayout", false);
         controls = new NativePlayerControls(this, view, tvLayout ? this::switchToPlayer : null);
+        // As the web player's controls with a remote: they hide 4 s after the last key.
+        if (tvLayout) view.setControllerShowTimeoutMs(TV_CONTROLS_TIMEOUT_MS);
         muteButton = findViewById(R.id.native_mute);
         nativeVolume = getIntent().getFloatExtra("volume", 1f);
         audibleVolume = nativeVolume > 0f ? nativeVolume : getIntent().getFloatExtra("audibleVolume", 0.5f);
@@ -432,9 +440,83 @@ public final class NativePlayerActivity extends Activity {
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
+        if (tvLayout && handleTimelineKey(event)) return true;
         if (view != null && findViewById(R.id.native_controls).hasFocus()) view.showController();
         if (controls != null && controls.handleKeyEvent(event)) return true;
         return handleExitKey(event) || super.dispatchKeyEvent(event);
+    }
+
+    /**
+     * TV layout, a movie or an episode: Left/Right on the timeline work as on the web player's
+     * (TimelineScrub). The keys it takes never reach Media3's time bar, which would seek at once.
+     */
+    private boolean handleTimelineKey(KeyEvent event) {
+        if (player == null || live || view == null) return false;
+        View focused = getCurrentFocus();
+        boolean onTimeline = focused != null && focused.getId() == androidx.media3.ui.R.id.exo_progress;
+        int code = event.getKeyCode();
+        boolean arrow = code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT;
+        boolean ok = code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER;
+        boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
+        if (!timelineScrub.isChoosing()) {
+            if (!onTimeline || !arrow) return false;
+            // A held arrow is not a double tap.
+            if (down && event.getRepeatCount() == 0) {
+                TimelineScrub.Result result = timelineScrub.arrow(code == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1,
+                    SystemClock.uptimeMillis(), player.getCurrentPosition(), Math.max(0, player.getDuration()));
+                showTimelineResult(result);
+            }
+            return true;
+        }
+        if (arrow) {
+            if (down) showTimelineResult(timelineScrub.arrow(code == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1,
+                SystemClock.uptimeMillis(), player.getCurrentPosition(), Math.max(0, player.getDuration())));
+            return true;
+        }
+        if (ok || code == KeyEvent.KEYCODE_BACK) {
+            // Back here cancels the point; it is not the first Back of the double Back.
+            if (!down && !event.isCanceled()) {
+                TimelineScrub.Result result = ok ? timelineScrub.ok() : timelineScrub.back();
+                if (result.kind == TimelineScrub.Kind.JUMP) player.seekTo(result.value);
+                hideTimelineNote();
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private void showTimelineResult(TimelineScrub.Result result) {
+        TextView note = findViewById(R.id.native_timeline_note);
+        view.removeCallbacks(hideTimelineNote);
+        if (result.kind == TimelineScrub.Kind.EXPLAIN) {
+            note.setText(result.value < 0 ? R.string.native_timeline_rewind : R.string.native_timeline_forward);
+            view.postDelayed(hideTimelineNote, 1500);
+        } else if (result.kind == TimelineScrub.Kind.CHOOSING) {
+            long duration = player.getDuration();
+            String total = duration > 0 ? " / " + TimelineScrub.clock(duration) : "";
+            boolean ahead = result.value >= player.getCurrentPosition();
+            note.setText((ahead ? "⏩ " : "⏪ ") + TimelineScrub.clock(result.value) + total + "\n"
+                + getString(R.string.native_timeline_jump));
+            // The controls stay up while a point is being chosen.
+            if (savedControllerTimeout < 0) savedControllerTimeout = view.getControllerShowTimeoutMs();
+            view.setControllerShowTimeoutMs(0);
+        } else {
+            return;
+        }
+        view.showController();
+        note.setVisibility(View.VISIBLE);
+    }
+
+    private final Runnable hideTimelineNote = this::hideTimelineNote;
+
+    private void hideTimelineNote() {
+        TextView note = findViewById(R.id.native_timeline_note);
+        if (note != null) note.setVisibility(View.GONE);
+        if (view != null && savedControllerTimeout >= 0) {
+            view.setControllerShowTimeoutMs(savedControllerTimeout);
+            savedControllerTimeout = -1;
+            view.showController();
+        }
     }
 
     private boolean handleExitKey(KeyEvent event) {

@@ -4,6 +4,7 @@ import {
     TV_PLAYER_SWITCH,
     type TvPlayerSwitch,
 } from '../player-controls/tv-player-switch';
+import { TV_REMOTE_CONTROLS } from '../player-controls/tv-remote-controls';
 
 /** The parts of the web player view its Android providers read. */
 export interface WebPlayerViewAndroidHost {
@@ -37,5 +38,10 @@ export const WEB_PLAYER_VIEW_ANDROID_PROVIDERS: Provider[] = [
             const { tvDefault } = inject(WEB_PLAYER_VIEW_ANDROID_HOST);
             return tvDefault.active ? tvDefault : null;
         },
+    },
+    {
+        provide: TV_REMOTE_CONTROLS,
+        useFactory: () =>
+            inject(WEB_PLAYER_VIEW_ANDROID_HOST).tvDefault.active || null,
     },
 ];

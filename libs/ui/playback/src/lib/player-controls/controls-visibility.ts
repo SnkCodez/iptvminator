@@ -18,9 +18,14 @@ export class ControlsVisibility {
 
     private hideTimer: number | null = null;
 
+    /**
+     * @param remote driven by a remote (Android TV): focus and keys never pin
+     *     the controls; see TV_REMOTE_CONTROLS.
+     */
     constructor(
         private readonly canHide: () => boolean,
-        private readonly delayMs = HIDE_CONTROLS_DELAY_MS
+        private readonly delayMs = HIDE_CONTROLS_DELAY_MS,
+        readonly remote = false
     ) {}
 
     reveal(options: RevealOptions = {}): void {

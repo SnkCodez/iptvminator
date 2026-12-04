@@ -13,6 +13,21 @@
         app:show_previous_button="false"
         app:show_subtitle_button="false" />
 
+    <!-- The timeline's note (TV layout): "press twice", or the chosen point. -->
+    <TextView
+        android:id="@+id/native_timeline_note"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="132dp"
+        android:background="#C7000000"
+        android:gravity="center"
+        android:paddingHorizontal="18dp"
+        android:paddingVertical="10dp"
+        android:textColor="@android:color/white"
+        android:textSize="22sp"
+        android:visibility="gone" />
+
     <LinearLayout
         android:id="@+id/native_controls"
         android:layout_width="match_parent"

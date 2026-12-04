@@ -18,6 +18,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ANDROID_EXTERNAL_ACTION } from './android-external-action';
 import { gearExtraAction } from './tv-player-switch';
+import { injectControlsVisibility } from './tv-remote-controls';
 import { ControlsChromeInteractions } from './controls-chrome-interactions';
 import { ControlsFeedback } from './controls-feedback';
 import { ControlsFullscreen } from './controls-fullscreen';
@@ -114,7 +115,7 @@ export class PlayerControlsComponent implements OnDestroy {
     readonly layout = new ControlsLayout();
     /** Compact dock: narrow inline players and phone-sized viewports. */
     readonly isCompact = computed(() => this.layout.mode() === 'compact');
-    private readonly visibility = new ControlsVisibility(
+    private readonly visibility = injectControlsVisibility(
         (): boolean =>
             this.vm.isPlaying() &&
             !this.chrome.engaged &&

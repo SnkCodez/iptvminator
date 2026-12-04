@@ -15,6 +15,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ANDROID_EXTERNAL_ACTION } from './android-external-action';
 import { TV_PLAYER_SWITCH } from './tv-player-switch';
+import { TV_REMOTE_CONTROLS } from './tv-remote-controls';
 import type { ControlsMenuSelection } from './controls-menu-selection';
 import type { ControlsSettings } from './controls-settings';
 import type { ControlsSubtitleSettings } from './controls-subtitle-settings';
@@ -74,6 +75,7 @@ export class PlayerSettingsPanelComponent implements OnDestroy {
     });
     /** On the Android TV: move the video to another player (the "Player" group). */
     readonly playerSwitch = inject(TV_PLAYER_SWITCH, { optional: true });
+    private readonly remote = !!inject(TV_REMOTE_CONTROLS, { optional: true });
     readonly controller = input.required<PlayerController>();
     readonly settings = input.required<ControlsSettings>();
     readonly selection = input.required<ControlsMenuSelection>();
@@ -109,7 +111,13 @@ export class PlayerSettingsPanelComponent implements OnDestroy {
         afterNextRender(() => {
             this.controlsHost = this.host.closest('.player-controls-host');
             if (this.openedByKeyboard) {
-                this.host.focus({ preventScroll: true });
+                // A remote (Android TV) lands on the first option; a keyboard on the dialog.
+                const first = this.remote
+                    ? this.host.querySelector<HTMLElement>(
+                          '.player-settings__body button:not([disabled])'
+                      )
+                    : null;
+                (first ?? this.host).focus({ preventScroll: true });
                 this.focusInside = this.host.contains(document.activeElement);
             }
         });

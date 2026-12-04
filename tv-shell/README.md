@@ -285,7 +285,12 @@ controls visible until dismissed. Back closes a dialog before leaving playback;
 the on-screen back arrow also returns the playback position to the web app.
 With the TV layout, leaving takes two Backs within 3 seconds, as in the web
 player's fullscreen: the first shows the controls and "Press Back again to
-exit"; Stop and the error screen leave at once.
+exit"; Stop and the error screen leave at once. The controls hide 4 seconds
+after the last key, as the web player's do with a remote. On a movie or an
+episode, Left/Right on the timeline work as in the web player: one tap only
+explains, a double tap chooses a point 10 seconds away (each further tap moves
+it), OK jumps there and Back cancels; rewind and fast-forward keys still seek
+at once.
 Quality lists the source's supported video variants and an automatic option;
 a single-variant file shows Original. Picture offers Fit, Zoom (crop), Stretch,
 16:9 and 4:3, and preserves the selection through rotation and quality changes.
