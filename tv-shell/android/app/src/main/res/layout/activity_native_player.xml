@@ -22,8 +22,10 @@
         android:layout_marginBottom="132dp"
         android:background="#C7000000"
         android:gravity="center"
-        android:paddingHorizontal="18dp"
-        android:paddingVertical="10dp"
+        android:paddingStart="18dp"
+        android:paddingEnd="18dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="10dp"
         android:textColor="@android:color/white"
         android:textSize="22sp"
         android:visibility="gone" />
