@@ -44,6 +44,17 @@ final class TvShellBridge {
                     if (id != null && id.matches("[a-f0-9-]{36}")) activity.replaceNative(id, args.get(2));
                 }
                 break;
+            case "nativeChannelInfo":
+                if (args.size() == 2 && args.get(1) instanceof java.util.Map<?, ?>) {
+                    java.util.Map<?, ?> info = (java.util.Map<?, ?>) args.get(1);
+                    Object title = info.get("title");
+                    Object programme = info.get("programme");
+                    if (title instanceof String) {
+                        NativeChannelBus.info(limit((String) title),
+                            programme instanceof String ? limit((String) programme) : "");
+                    }
+                }
+                break;
             case "acknowledgeNativePlaybackCheckpoint":
                 String checkpointId = stringAt(args, 1);
                 if (checkpointId != null) activity.acknowledgeNativePlaybackCheckpoint(checkpointId);
@@ -121,5 +132,9 @@ final class TvShellBridge {
 
     private static String stringAt(List<?> args, int index) {
         return index < args.size() && args.get(index) instanceof String ? (String) args.get(index) : null;
+    }
+
+    private static String limit(String value) {
+        return value.length() <= 200 ? value : value.substring(0, 200);
     }
 }

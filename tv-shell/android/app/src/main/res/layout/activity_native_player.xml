@@ -13,6 +13,24 @@
         app:show_previous_button="false"
         app:show_subtitle_button="false" />
 
+    <!-- The live channel's strip (TV layout): "4. Channel" and its current programme. -->
+    <TextView
+        android:id="@+id/native_channel_strip"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:layout_marginStart="48dp"
+        android:layout_marginTop="88dp"
+        android:background="#C7000000"
+        android:maxWidth="560dp"
+        android:paddingStart="18dp"
+        android:paddingEnd="18dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="10dp"
+        android:textColor="@android:color/white"
+        android:textSize="22sp"
+        android:visibility="gone" />
+
     <!-- The timeline's note (TV layout): "press twice", or the chosen point. -->
     <TextView
         android:id="@+id/native_timeline_note"

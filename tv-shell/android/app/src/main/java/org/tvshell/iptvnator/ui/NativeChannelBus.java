@@ -17,8 +17,22 @@ final class NativeChannelBus {
         void replace(Intent stream);
     }
 
+    interface InfoListener {
+        void info(String title, String programme);
+    }
+
     private static StepListener stepListener;
     private static ReplaceListener replaceListener;
+    private static InfoListener infoListener;
+
+    static void listenForInfo(InfoListener listener) {
+        infoListener = listener;
+    }
+
+    /** The live page's channel and current programme, for Media3's channel strip. */
+    static void info(String title, String programme) {
+        if (infoListener != null) infoListener.info(title, programme);
+    }
 
     private NativeChannelBus() {
     }

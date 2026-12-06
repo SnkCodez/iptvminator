@@ -4,6 +4,8 @@
  *   Media3's Down / Up        the web app picks the next / previous channel of the same category
  *                             and sends it to the same Media3 session (`replaceNative`), with its
  *                             name; Media3 is never closed and reopened for it
+ *   the guide strip           Media3 gets the channel's number, name and current programme
+ *                             (`nativeChannelInfo`) from the live page's status
  *   the provider              never sees a web connection while Media3 has the channel
  *
  * Media3's side (stopping the old stream before the new one) is native; its rules are checked by
@@ -114,6 +116,12 @@ for (const [width, height] of [[1280, 720], [960, 540]]) {
     check(/Channel 04/.test(down?.[2]?.title ?? ''), `the next channel of the category, with its name ("${down?.[2]?.title ?? ''}")`);
     check((await sent(page, 'stopNative')).length === 0 && (await sent(page, 'playNative')).length === 1,
         'Media3 is not stopped or reopened');
+
+    console.log('2b. the guide strip: Media3 gets the new channel\'s number, name and programme');
+    const strip = await waitFor(4000, async () =>
+        (await sent(page, 'nativeChannelInfo')).map(([, info]) => info).find((info) => /Channel 04/.test(info?.title ?? '')));
+    check(!!strip && /^\d+\. /.test(strip.title), `the strip names the channel with its number ("${strip?.title ?? ''}")`);
+    console.log(`     programme: "${strip?.programme ?? ''}"`);
 
     console.log('3. Media3\'s Up: back to the previous channel');
     await page.waitForTimeout(800);

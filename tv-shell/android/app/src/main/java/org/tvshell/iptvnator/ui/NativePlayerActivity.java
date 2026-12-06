@@ -89,6 +89,7 @@ public final class NativePlayerActivity extends Activity {
     private final TimelineScrub timelineScrub = new TimelineScrub();
     private final ChannelZapper channelZapper = new ChannelZapper();
     private final ControlsAutoHide autoHide = new ControlsAutoHide();
+    private final ChannelStrip channelStrip = new ChannelStrip();
     /** The key whose key-up belongs to a key that only showed the controls. */
     private int swallowKeyUp = -1;
     /** Media3's controller timeout, kept while a timeline point holds the controls up. */
@@ -120,7 +121,10 @@ public final class NativePlayerActivity extends Activity {
         if (savedState != null) view.setPictureMode(savedState.getInt("pictureMode"));
         // The TV layout's web app takes the stream back in the player picked in "Player".
         tvLayout = getIntent().getBooleanExtra("tvLayout", false);
-        if (tvLayout) NativeChannelBus.listenForReplacements(this::replaceLiveStream);
+        if (tvLayout) {
+            NativeChannelBus.listenForReplacements(this::replaceLiveStream);
+            NativeChannelBus.listenForInfo(this::channelInfo);
+        }
         controls = new NativePlayerControls(this, view, tvLayout ? this::switchToPlayer : null);
         // As the web player's controls with a remote: they hide 4 s after the last key, by
         // ControlsAutoHide only. Media3's own timeout is off: it kept them up indefinitely when a
@@ -482,7 +486,27 @@ public final class NativePlayerActivity extends Activity {
             || !ControlsAutoHide.revealOnly(view.isControllerFullyVisible(), navigation, failed)) return false;
         swallowKeyUp = code;
         view.showController();
+        if (live && channelStrip.reveal(SystemClock.uptimeMillis())) showChannelStrip();
         return true;
+    }
+
+    /** The live page's channel and programme (its remote-control status): the strip. */
+    private void channelInfo(String title, String programme) {
+        if (live && channelStrip.update(title, programme, SystemClock.uptimeMillis())) showChannelStrip();
+    }
+
+    private final Runnable hideChannelStrip = () -> {
+        TextView strip = findViewById(R.id.native_channel_strip);
+        if (strip != null) strip.setVisibility(View.GONE);
+    };
+
+    private void showChannelStrip() {
+        TextView strip = findViewById(R.id.native_channel_strip);
+        if (strip == null || view == null) return;
+        strip.setText(channelStrip.text());
+        strip.setVisibility(View.VISIBLE);
+        view.removeCallbacks(hideChannelStrip);
+        view.postDelayed(hideChannelStrip, ChannelStrip.SHOW_MS);
     }
 
     /** Twice a second: hide the controls 4 s after the last key (TV layout). */
@@ -531,10 +555,9 @@ public final class NativePlayerActivity extends Activity {
         stream = url;
         hls = next.getBooleanExtra("hls", false);
         ended = false;
+        // The strip shows the new channel at once; the page's status adds its number and programme.
         String title = next.getStringExtra("title");
-        if (title != null && !title.isEmpty()) {
-            Toast.makeText(this, title, Toast.LENGTH_SHORT).show();
-        }
+        if (title != null && channelStrip.update(title, "", SystemClock.uptimeMillis())) showChannelStrip();
         prepareStream();
         player.setPlayWhenReady(true);
     }
@@ -637,7 +660,10 @@ public final class NativePlayerActivity extends Activity {
 
     @Override
     public void finish() {
-        if (tvLayout) NativeChannelBus.listenForReplacements(null);
+        if (tvLayout) {
+            NativeChannelBus.listenForReplacements(null);
+            NativeChannelBus.listenForInfo(null);
+        }
         Intent result = playbackResult();
         if (ownsCheckpoint() && !isFinishing()) {
             pausedCheckpoint = result;
