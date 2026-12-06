@@ -175,7 +175,8 @@ from the configured `--www` directory, with symbolic links confined to that dire
   focusable elements (a JavaScript port of Android's FocusFinder), OK activates,
   Back closes dialogs and menus then walks the history (in fullscreen playback
   it takes two Backs within 3 seconds: the first only shows the controls and
-  "Press Back again to exit"), Menu opens the focused
+  "Press Back again to exit"; in a search box, OK on the keyboard closes the box
+  and lands on the first result, and Back returns to the box), Menu opens the focused
   item's context menu, play/pause/rewind/fast-forward drive the video. Virtual
   lists of thousands of channels work: the next row, already rendered past the
   fold, is the next stop, and a held arrow moves once per drawn frame.

@@ -535,6 +535,72 @@
         return key && key.length === 1 && !event.ctrlKey && !event.altKey && !event.metaKey;
     }
 
+    // ------------------------------------------------------------ search box (TV)
+    // OK / Search on the keyboard while typing in a search box: the box and the keyboard close and
+    // the focus goes to the first result; Back from the results returns to the box, text kept.
+    var searchReturn = null; // { input, path }
+
+    function isSearchField(el) {
+        if (!el || el.tagName !== 'INPUT' || !isTextField(el)) return false;
+        if ((el.getAttribute('type') || '').toLowerCase() === 'search') return true;
+        var hints = [el.getAttribute('aria-label'), el.getAttribute('placeholder'), el.getAttribute('name'),
+            el.getAttribute('formcontrolname'), String(el.className)].join(' ');
+        return /search|buscar|busca|recherch|suche|cerca|pesquis|zoek|szuk|поиск/i.test(hints) ||
+            !!el.closest('[role="search"]');
+    }
+
+    var RESULT_SELECTOR = 'mat-card, a[href], [role="option"], [role="row"], [role="gridcell"], mat-list-item, .mat-mdc-list-item';
+
+    /**
+     * The first result of a search, in page order: the first item showing the searched text, else
+     * the first card or list row, else the first control. Never the box's own buttons, a filter
+     * (checkbox, switch) or anything outside the content (the box may sit in the top bar).
+     */
+    function firstResultAfter(input) {
+        var box = input.closest('mat-form-field, [role="search"], form') || input.parentElement;
+        var rail = document.querySelector(RAIL_SELECTOR);
+        var header = document.querySelector(HEADER_SELECTOR);
+        var query = String(input.value || '').trim().toLowerCase();
+        var list = candidates(document, input);
+        var found = { text: null, item: null, any: null };
+        function earlier(slot, el) {
+            if (!found[slot] || (found[slot].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_PRECEDING)) found[slot] = el;
+        }
+        for (var i = 0; i < list.length; i++) {
+            var el = list[i].el;
+            if (box && box.contains(el)) continue;
+            if (el.tagName === 'INPUT' || el.closest('mat-checkbox, mat-slide-toggle, mat-button-toggle-group')) continue;
+            if (zoneOf(el, rail, header) !== 'content') continue;
+            earlier('any', el);
+            if (el.matches(RESULT_SELECTOR)) earlier('item', el);
+            var label = (el.getAttribute('aria-label') || el.innerText || '').toLowerCase();
+            if (query && label.indexOf(query) !== -1) earlier('text', el);
+        }
+        return found.text || found.item || found.any;
+    }
+
+    function finishSearch(input) {
+        searchReturn = { input: input, path: location.pathname };
+        settle(function () {
+            if (!input.isConnected) return true;
+            var first = firstResultAfter(input);
+            if (!first) return false;
+            setFocus(first);
+            return true;
+        });
+    }
+
+    /** Back from the results of a search box: the box again, with its text. */
+    function backToSearch() {
+        var back = searchReturn;
+        if (!back || touchLayout || document.fullscreenElement) return false;
+        searchReturn = null;
+        if (!back.input.isConnected || location.pathname !== back.path ||
+                document.activeElement === back.input || !isShown(back.input)) return false;
+        setFocus(back.input);
+        return true;
+    }
+
     /** OK on a text field: make a held field editable again, then open the keyboard. */
     function openKeyboard(el) {
         releaseKeyboard(el);
@@ -999,6 +1065,13 @@
         if (active && active.hasAttribute(KEYBOARD_HELD) && isHardwareEdit(event)) {
             releaseKeyboard(active);
         }
+        // OK / Search on the keyboard while typing a search: the app searches as usual (the key
+        // is not taken), then the box and the keyboard close and the first result gets the focus.
+        if (!touchLayout && event.key === 'Enter' && active && !active.hasAttribute(KEYBOARD_HELD) &&
+                !active.readOnly && isSearchField(active)) {
+            var searchBox = active;
+            setTimeout(function () { finishSearch(searchBox); }, 0);
+        }
         if (!touchLayout && !event.ctrlKey && !event.altKey && !event.metaKey) {
             // Timeline: OK jumps to the chosen point; Up or Down gives the choice up.
             if (scrub && event.key === 'Enter') {
@@ -1257,6 +1330,8 @@
         }
         // A movie or an episode playing inside its details page: close it and return to its entry.
         if (!touchLayout && closeInlinePlayer()) return true;
+        // Back from a search's results: the search box again, with what was typed.
+        if (backToSearch()) return true;
         // Focus parked on the video: leave "player mode" first. The video is
         // itself a candidate, so it is excluded here; with nothing else to land
         // on (a bare player page) Back falls through to the page-level Back.
