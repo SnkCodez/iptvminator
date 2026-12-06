@@ -110,9 +110,11 @@ import {
     RecordingsService,
     RuntimeCapabilitiesService,
     SettingsStore,
+} from '@iptvnator/services';
+import {
     tvShellChannelBridge,
     type RemoteControlBridge,
-} from '@iptvnator/services';
+} from '@iptvnator/services/tv-shell-channel-bridge';
 import { LiveStreamAutoOpenStateService } from './live-stream-auto-open-state.service';
 import { createPlaybackSessionKey } from '@iptvnator/playback/util';
 import { injectXtreamRecentHistory } from '../xtream-recent-history';

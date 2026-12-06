@@ -48,9 +48,11 @@ import {
     RuntimeCapabilitiesService,
     SettingsStore,
     injectTranslationTick,
+} from '@iptvnator/services';
+import {
     tvShellChannelBridge,
     type RemoteControlBridge,
-} from '@iptvnator/services';
+} from '@iptvnator/services/tv-shell-channel-bridge';
 import { isStalkerPlaybackRequestLockCurrent } from './stalker-live-lock-guard';
 import {
     foldSearchText,

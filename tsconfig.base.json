@@ -303,6 +303,9 @@
             "@iptvnator/services/activity-changes": [
                 "libs/services/src/lib/activity-sync/activity-changes.ts"
             ],
+            "@iptvnator/services/tv-shell-channel-bridge": [
+                "libs/services/src/lib/tv-shell-channel-bridge.ts"
+            ],
             "@iptvnator/services/activity-events": [
                 "libs/services/src/lib/activity-sync/activity-events.token.ts"
             ],

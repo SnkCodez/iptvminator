@@ -1,6 +1,7 @@
 export * from './lib/android-shell-controls';
 export * from './lib/tv-shell-layout';
-export * from './lib/tv-shell-channel-bridge';
+// The channel bridge is only for the (lazy) live pages: import it from
+// '@iptvnator/services/tv-shell-channel-bridge' so it stays out of the startup bundle.
 export * from './lib/catalog-title-match.service';
 export * from './lib/cross-portal-similar.service';
 export * from './lib/data.service';

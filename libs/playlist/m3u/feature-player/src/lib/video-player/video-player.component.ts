@@ -126,9 +126,11 @@ import {
     RuntimeCapabilitiesService,
     SettingsStore,
     TmdbEnrichmentService,
+} from '@iptvnator/services';
+import {
     tvShellChannelBridge,
     type RemoteControlBridge,
-} from '@iptvnator/services';
+} from '@iptvnator/services/tv-shell-channel-bridge';
 import { PlaybackHistoryGate } from '@iptvnator/playback/data-access';
 import {
     Channel,
