@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">IPTVminator</string>
+    <string name="file_picker_unavailable">Este dispositivo no tiene un selector de documentos.</string>
+    <string name="loading">Cargando IPTVminator…</string>
+    <string name="load_error_title">No se pudo cargar el reproductor</string>
+    <string name="load_error">Error: %1$s (código %2$s)</string>
+    <string name="server_error">El servidor interno no pudo arrancar (no hay un puerto libre).</string>
+    <string name="load_timeout">La app web no arrancó a tiempo. El WebView de este dispositivo puede ser demasiado viejo para IPTVminator (hace falta el motor Chrome 94 o más nuevo). El diagnóstico está abajo.</string>
+    <string name="webview_unavailable">El visor web del sistema no está disponible (se está actualizando o está desactivado). Prueba de nuevo en un minuto o actualiza Amazon WebView / Android System WebView.</string>
+    <string name="webview_bridge_unavailable">Actualiza Amazon WebView o Android System WebView para activar los controles seguros de IPTVminator.</string>
+    <string name="port_fallback">Otra app usa el puerto %1$d: por ahora funciona en el puerto %2$d. Tus listas guardadas vuelven cuando regreses a la app con el puerto %1$d libre.</string>
+    <string name="no_stream_to_open">No hay ningún stream para abrir</string>
+    <string name="renderer_restarted">El reproductor se reinició porque se quedó sin memoria.</string>
+    <string name="renderer_gone_loop">El visor web se sigue cerrando (¿falta de memoria?). Prueba con una lista más pequeña o borra los datos de la app desde los ajustes.</string>
+    <string name="retry">Reintentar</string>
+    <string name="device_settings_shortcut">Ajustes del dispositivo</string>
+    <string name="settings_title">Ajustes de IPTVminator</string>
+    <string name="done">Listo</string>
+    <string name="cannot_open_link">Ninguna app puede abrir este enlace.</string>
+    <string name="press_back_again">Pulsa Atrás otra vez para salir</string>
+    <string name="no_external_player">No hay ninguna app de video. Instala VLC para Android.</string>
+    <string name="external_prompt_title">¿Abrir en otro reproductor?</string>
+    <string name="external_prompt_title_error">Este stream no se puede reproducir aquí</string>
+    <string name="external_prompt_message">%1$s\n\nEl reproductor del navegador interno no admite este formato. ¿Abrirlo en un reproductor de video instalado (VLC, …)?</string>
+    <string name="external_prompt_open">Abrir en un reproductor</string>
+    <string name="external_prompt_cancel">Cancelar</string>
+    <string name="setting_width">Tamaño de la interfaz</string>
+    <string name="setting_width_hint">Ancho del diseño web. Letra más grande significa menos contenido por pantalla.</string>
+    <string name="width_960">Grande (960)</string>
+    <string name="width_1280">Normal (1280)</string>
+    <string name="width_1600">Compacto (1600)</string>
+    <string name="setting_external">Reproductor externo</string>
+    <string name="setting_prompt_external">Ofrecer un reproductor externo cuando un stream no se pueda reproducir</string>
+    <string name="setting_player_hint">Qué reproductor abre los streams:</string>
+    <string name="player_system_chooser">Preguntar cada vez (selector del sistema)</string>
+    <string name="setting_advanced">Avanzado</string>
+    <string name="setting_web_debug">Permitir la depuración remota del visor web (chrome://inspect por ADB)</string>
+    <string name="reset_title">Borrar los datos de IPTVminator</string>
+    <string name="reset_message">Se borrarán de este dispositivo las listas, portales, favoritos y ajustes de la app web.</string>
+    <string name="reset_confirm">Borrar</string>
+    <string name="reset_done">Datos borrados</string>
+    <string name="setting_diagnostics">Diagnóstico</string>
+    <string name="diagnostics">WebView (motor Chrome): %1$s %2$s\nDispositivo: %3$s — Android %4$s\nPuerto del servidor interno: %5$s\nPantalla: %6$s</string>
+    <string name="setting_layout_mode">Diseño</string>
+    <string name="layout_auto">Automático</string>
+    <string name="layout_touch">Teléfono y tableta</string>
+    <string name="layout_tv">TV</string>
+    <string name="connection_title">Conexión de la biblioteca</string>
+    <string name="connection_hint">Abre aquí una biblioteca alojada. La acción Conectar de la app web configura aparte la sincronización. Inicia sesión en la página alojada.</string>
+    <string name="connect_host">Conectar a una biblioteca alojada</string>
+    <string name="local_library">Biblioteca local</string>
+    <string name="connection_local">Usando la biblioteca local</string>
+    <string name="remove_pairing">Quitar el emparejamiento</string>
+    <string name="remove_pairing_confirm">¿Quitar el emparejamiento con este servidor de este dispositivo? Tendrás que emparejarlo de nuevo para usarlo.</string>
+    <string name="remove_pairing_failed">No se pudo quitar el emparejamiento. Inténtalo de nuevo.</string>
+    <string name="connection_offline_local">Servidor no disponible. Usando tu biblioteca local. Vuelve a conectar en Conectividad cuando el servidor regrese.</string>
+    <string name="connection_hosted">Usando la biblioteca alojada</string>
+    <string name="connection_checking">Revisando el servidor...</string>
+    <string name="connection_invalid">Escribe una dirección HTTP o HTTPS del servidor sin credenciales, sin consulta y sin ruta.</string>
+    <string name="connection_failed">No se pudo verificar este servidor de IPTVminator. Revisa la dirección, la conexión y el certificado HTTPS.</string>
+    <string name="connection_certificate">No se pudo verificar el certificado HTTPS. Revisa el certificado y la dirección del servidor.</string>
+    <string name="connection_nas_token">Token de acceso (déjalo vacío para usar uno guardado)</string>
+    <string name="connection_auth">El servidor pide autenticación antes de poder verificarlo.</string>
+    <string name="connection_access">Esta dirección lleva al inicio de sesión de Cloudflare Access. El inicio de sesión en el navegador todavía no puede conectar esta app nativa.</string>
+    <string name="connection_access_title">Conectar con Cloudflare Access</string>
+    <string name="connection_access_qr">En la computadora donde corre IPTVminator, elige Cloudflare Tunnel y pulsa Emparejar un dispositivo. En Android, escanea ese código QR desde Conectividad.</string>
+    <string name="connection_no_browser">No hay ningún navegador. Instala uno para abrir el reproductor web.</string>
+    <string name="connection_incompatible">Esta dirección no es de un servidor de IPTVminator.</string>
+    <string name="hosted_webview_upgrade">Actualiza Android System WebView para usar una biblioteca alojada de forma segura.</string>
+    <string name="pairing_title">Registrar este dispositivo Android</string>
+    <string name="inspection_title">Revisar el servidor</string>
+    <string name="inspection_confirm">¿Revisar el tipo de biblioteca en %1$s?</string>
+    <string name="connection_confirm_address">¿Conectar este dispositivo a %1$s?</string>
+    <string name="pairing_confirm">¿Conectar este dispositivo a %1$s? Sigue solo si es el servidor que elegiste en tu otro dispositivo.</string>
+    <string name="pairing_http">\n\nEsta conexión HTTP no está cifrada. Úsala solo en una red local de confianza.</string>
+    <string name="pairing_continue">Continuar</string>
+    <string name="pairing_invalid">Este enlace de registro del dispositivo no es válido.</string>
+    <string name="pairing_code">Código de confirmación: %1$s\n\nCompara este código con la solicitud en tu otro dispositivo para %2$s y apruébala allí. Esperando la aprobación…</string>
+    <string name="pairing_failed">El registro falló o venció. Crea un código QR nuevo e inténtalo de nuevo. Tu conexión actual con la biblioteca no cambia.</string>
+    <string name="pairing_success">Dispositivo registrado. Abriendo tu biblioteca alojada.</string>
+    <string name="pair_host">Emparejar con el servidor</string>
+    <string name="pairing_tv_scan">Código de confirmación: %1$s\n\nEn un teléfono emparejado, abre Conectividad y toca el ícono QR. Escanea este código y aprueba el TV para %2$s. Esperando la aprobación…</string>
+    <string name="pairing_tv_fallback">Código de confirmación: %1$s\n\nEn la computadora del servidor, abre el emparejamiento de dispositivos y aprueba este dispositivo para %2$s. Esperando la aprobación…</string>
+    <string name="approval_address_hint">Dirección HTTPS de aprobación opcional (para Cloudflare Access cuando este dispositivo usa una dirección local del servidor)</string>
+    <string name="approval_address_invalid">Escribe un origen HTTPS sin ruta, o deja vacía la dirección de aprobación.</string>
+    <string name="pairing_approval_host">Dirección de aprobación: %1$s</string>
+    <string name="pairing_tv_failed">El emparejamiento falló o venció. Elige Emparejar con el servidor para intentarlo de nuevo. Tu biblioteca actual no cambia.</string>
+    <string name="scan_tv">Escanear el QR del TV</string>
+    <string name="scan_qr">Escanear código QR</string>
+    <string name="scan_qr_image">Elegir imagen</string>
+    <string name="scan_qr_image_reading">Leyendo la imagen…</string>
+    <string name="scan_qr_image_no_code">No hay ningún código QR en esta imagen.</string>
+    <string name="scan_qr_image_unreadable">No se pudo abrir esta imagen. Elige otra e inténtalo de nuevo.</string>
+    <string name="scan_qr_camera_denied">El acceso a la cámara está apagado. Igual puedes elegir una imagen.</string>
+    <string name="scan_qr_prompt">Escanea un código QR de IPTVminator</string>
+    <string name="scan_qr_unavailable">No se pudo abrir la cámara. Revisa el acceso a la cámara e inténtalo de nuevo.</string>
+    <string name="scan_qr_invalid">Este no es un código QR de IPTVminator conocido.</string>
+    <string name="scan_tv_invalid">Este no es un código de aprobación de TV válido para esta biblioteca.</string>
+    <string name="scan_tv_unpaired">Empareja este teléfono con la biblioteca antes de aprobar un TV.</string>
+    <string name="scan_tv_compare">Dispositivo: %1$s\nCódigo: %2$s\n\nRevisa que el código sea el mismo que muestra tu TV antes de aprobarlo.</string>
+    <string name="scan_tv_approve">Aprobar el TV</string>
+    <string name="scan_tv_success">TV aprobado.</string>
+    <string name="scan_tv_failed">No se pudo aprobar este TV. La solicitud pudo vencer o este dispositivo no tiene permiso.</string>
+    <string name="scan_tv_forbidden">Este teléfono no tiene permiso para aprobar dispositivos. Pídeselo a quien administra la biblioteca.</string>
+    <string name="scan_tv_stale">Esta solicitud venció o es de otra biblioteca. Empieza el emparejamiento de nuevo.</string>
+    <string name="phone_server_address">Dirección del servidor</string>
+    <string name="phone_pair_device">Emparejar este dispositivo</string>
+    <string name="phone_use_local">Usar la biblioteca local</string>
+    <string name="phone_connection_options">Opciones de conexión</string>
+    <string name="phone_connect_with_code">Conectar con código de acceso</string>
+    <string name="phone_approval_address">Dirección HTTPS de aprobación (opcional)</string>
+    <string name="phone_approval_hint">Pon una dirección aparte para aprobar el emparejamiento cuando te conectas a un servidor local a través de Cloudflare Access.</string>
+    <string name="phone_playback">Reproducción</string>
+    <string name="phone_preferred_player">Reproductor preferido</string>
+    <string name="phone_preferred_player_value">Reproductor preferido\n%1$s</string>
+    <string name="phone_player_ask">Preguntar cada vez</string>
+    <string name="settings_expand">Mostrar %1$s</string>
+    <string name="settings_collapse">Ocultar %1$s</string>
+    <string name="access_sign_in">Iniciar sesión con Cloudflare Access</string>
+    <string name="access_denied">Cloudflare Access rechazó el inicio de sesión o la sesión venció.</string>
+    <string name="access_cancelled">Se canceló el inicio de sesión.</string>
+    <string name="access_tunnel_unavailable">El servidor no está disponible a través de Cloudflare. Revisa que IPTVminator y el conector del túnel estén funcionando en la computadora y reintenta.</string>
+    <string name="access_wrong_library">El servidor no coincide con este código QR. Abre Emparejar un dispositivo en la computadora y escanea su código actual.</string>
+    <string name="access_device_revoked">Este dispositivo fue revocado en la computadora.</string>
+    <string name="access_library_title">Dispositivo registrado</string>
+    <string name="access_library_http_failed">Este dispositivo está registrado, pero la biblioteca respondió HTTP %1$d. Puedes reintentar sin escanear otro código QR.</string>
+    <string name="access_library_unavailable">Este dispositivo está registrado, pero no se llega a la biblioteca. Revisa la computadora y el túnel y reintenta.</string>
+    <string name="access_library_save_failed">Este dispositivo está registrado, pero Android no pudo guardar la conexión con la biblioteca.</string>
+    <string name="access_invite_title">Emparejar otro dispositivo</string>
+    <string name="access_invite_help">Escanea este QR en IPTVminator en el otro dispositivo e inicia sesión con Cloudflare. El QR sirve una sola vez durante cinco minutos.</string>
+    <string name="access_invite_forbidden">Permite que este teléfono apruebe emparejamientos en Dispositivos emparejados, en la computadora.</string>
+    <string name="access_invite_failed">No se pudo crear un QR de emparejamiento. Inténtalo de nuevo.</string>
+    <string name="access_device_needs_invite">Abre Conectar un dispositivo en la computadora y escanea un código QR nuevo.</string>
+    <string name="setting_native_playback">Activar el reproductor integrado (experimental)</string>
+    <string name="native_playback_failed">El reproductor integrado no pudo reproducir este stream. Pulsa Atrás para volver.</string>
+    <string name="native_playback_mute">Silenciar</string>
+    <string name="native_playback_unmute">Activar el sonido</string>
+    <string name="native_playback_back">Volver a la pantalla anterior</string>
+    <string name="native_playback_audio">Audio</string>
+    <string name="native_playback_subtitles">Subtítulos</string>
+    <string name="native_playback_quality">Calidad</string>
+    <string name="native_playback_picture">Imagen</string>
+    <string name="native_playback_original">Original</string>
+    <string name="native_playback_subtitles_on">Subtítulos: activados</string>
+    <string name="native_playback_subtitles_off">Subtítulos: desactivados</string>
+    <string name="native_playback_picture_description">Imagen: %1$s</string>
+    <string name="native_playback_player">Reproductor</string>
+    <string name="native_playback_exit_hint">Pulsa Atrás otra vez para salir</string>
+    <string name="native_timeline_rewind">Toca dos veces para retroceder</string>
+    <string name="native_timeline_forward">Toca dos veces para adelantar</string>
+    <string name="native_timeline_jump">OK para saltar · Atrás para cancelar</string>
+    <!-- Mismo orden que NativePlayerControls.PLAYER_CHOICES. -->
+    <string-array name="native_player_choices">
+        <item>Reproductor de video HTML5</item>
+        <item>ArtPlayer</item>
+        <item>Reproductor Video.js</item>
+        <item>Reproductor externo</item>
+    </string-array>
+    <string-array name="native_picture_modes">
+        <item>Ajustar</item>
+        <item>Ampliar (recortar)</item>
+        <item>Estirar</item>
+        <item>16:9</item>
+        <item>4:3</item>
+    </string-array>
+</resources>
