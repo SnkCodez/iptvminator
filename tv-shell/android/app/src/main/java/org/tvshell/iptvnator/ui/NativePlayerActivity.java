@@ -25,6 +25,7 @@ import androidx.media3.common.MediaItem;
 import androidx.media3.common.MimeTypes;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
+import androidx.media3.ui.SubtitleView;
 import androidx.media3.common.TrackSelectionOverride;
 import androidx.media3.common.TrackSelectionParameters;
 import androidx.media3.common.Tracks;
@@ -82,12 +83,14 @@ public final class NativePlayerActivity extends Activity {
     private String requestId;
     /** The player picked in the "Player" menu; the web app plays the stream there. */
     private String switchTo;
-    private static final int TV_CONTROLS_TIMEOUT_MS = 4000;
     /** The app shows its TV layout: "Player" menu and double Back to leave. */
     private boolean tvLayout;
     private final DoubleBack doubleBack = new DoubleBack();
     private final TimelineScrub timelineScrub = new TimelineScrub();
     private final ChannelZapper channelZapper = new ChannelZapper();
+    private final ControlsAutoHide autoHide = new ControlsAutoHide();
+    /** The key whose key-up belongs to a key that only showed the controls. */
+    private int swallowKeyUp = -1;
     /** Media3's controller timeout, kept while a timeline point holds the controls up. */
     private int savedControllerTimeout = -1;
     private final Handler checkpointHandler = new Handler(Looper.getMainLooper());
@@ -119,8 +122,17 @@ public final class NativePlayerActivity extends Activity {
         tvLayout = getIntent().getBooleanExtra("tvLayout", false);
         if (tvLayout) NativeChannelBus.listenForReplacements(this::replaceLiveStream);
         controls = new NativePlayerControls(this, view, tvLayout ? this::switchToPlayer : null);
-        // As the web player's controls with a remote: they hide 4 s after the last key.
-        if (tvLayout) view.setControllerShowTimeoutMs(TV_CONTROLS_TIMEOUT_MS);
+        // As the web player's controls with a remote: they hide 4 s after the last key, by
+        // ControlsAutoHide only. Media3's own timeout is off: it kept them up indefinitely when a
+        // key reached it while paused (play/pause), and never armed again on the TV box.
+        if (tvLayout) view.setControllerShowTimeoutMs(0);
+        // Subtitles on a TV at a readable size until the subtitle settings arrive: ignore the
+        // font sizes some files carry (they made them huge) and use Media3's standard size.
+        SubtitleView subtitleView = view.getSubtitleView();
+        if (tvLayout && subtitleView != null) {
+            subtitleView.setApplyEmbeddedFontSizes(false);
+            subtitleView.setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION);
+        }
         muteButton = findViewById(R.id.native_mute);
         nativeVolume = getIntent().getFloatExtra("volume", 1f);
         audibleVolume = nativeVolume > 0f ? nativeVolume : getIntent().getFloatExtra("audibleVolume", 0.5f);
@@ -268,6 +280,7 @@ public final class NativePlayerActivity extends Activity {
             player.setPlayWhenReady(autoplay);
         }
         checkpointHandler.post(cacheCheckpoint);
+        if (tvLayout) checkpointHandler.post(autoHideTick);
     }
 
     private void openMediaSession() {
@@ -396,6 +409,7 @@ public final class NativePlayerActivity extends Activity {
     @Override
     protected void onPause() {
         checkpointHandler.removeCallbacks(cacheCheckpoint);
+        checkpointHandler.removeCallbacks(autoHideTick);
         releaseMediaSession();
         if (player != null) {
             autoplay = player.getPlayWhenReady();
@@ -442,12 +456,50 @@ public final class NativePlayerActivity extends Activity {
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
+        if (tvLayout && event.getAction() == KeyEvent.ACTION_DOWN) autoHide.keyPressed(SystemClock.uptimeMillis());
         if (tvLayout && handleChannelKey(event)) return true;
+        if (tvLayout && revealOnly(event)) return true;
         if (tvLayout && handleTimelineKey(event)) return true;
         if (view != null && findViewById(R.id.native_controls).hasFocus()) view.showController();
         if (controls != null && controls.handleKeyEvent(event)) return true;
         return handleExitKey(event) || super.dispatchKeyEvent(event);
     }
+
+    /**
+     * TV layout, controls hidden (ControlsAutoHide): the first arrow or OK only shows them, without
+     * pressing the focused button; its key-up is swallowed too.
+     */
+    private boolean revealOnly(KeyEvent event) {
+        int code = event.getKeyCode();
+        if (event.getAction() == KeyEvent.ACTION_UP && code == swallowKeyUp) {
+            swallowKeyUp = -1;
+            return true;
+        }
+        boolean navigation = code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN
+            || code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT
+            || code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER;
+        if (view == null || event.getAction() != KeyEvent.ACTION_DOWN
+            || !ControlsAutoHide.revealOnly(view.isControllerFullyVisible(), navigation, failed)) return false;
+        swallowKeyUp = code;
+        view.showController();
+        return true;
+    }
+
+    /** Twice a second: hide the controls 4 s after the last key (TV layout). */
+    private final Runnable autoHideTick = new Runnable() {
+        @Override
+        public void run() {
+            if (view == null || player == null || isFinishing()) return;
+            int state = player.getPlaybackState();
+            boolean busy = failed || !player.getPlayWhenReady() || state == Player.STATE_BUFFERING
+                || state == Player.STATE_IDLE || state == Player.STATE_ENDED
+                || (controls != null && controls.menuOpen()) || timelineScrub.isChoosing();
+            if (autoHide.tick(SystemClock.uptimeMillis(), view.isControllerFullyVisible(), busy)) {
+                view.hideController();
+            }
+            checkpointHandler.postDelayed(this, 500);
+        }
+    };
 
     /**
      * TV layout, a live channel, controls hidden: Up/Down ask the web app for the previous or next

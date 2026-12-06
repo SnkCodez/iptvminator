@@ -157,6 +157,11 @@ final class NativePlayerControls {
         if (dialog != null) dialog.dismiss();
     }
 
+    /** A track, quality, picture or player menu is open. */
+    boolean menuOpen() {
+        return dialog != null;
+    }
+
     boolean handleKeyEvent(KeyEvent event) {
         if (event.getAction() != KeyEvent.ACTION_DOWN || dialog != null) return false;
         if (event.getKeyCode() == KeyEvent.KEYCODE_DPAD_UP && !bar.hasFocus()) {
