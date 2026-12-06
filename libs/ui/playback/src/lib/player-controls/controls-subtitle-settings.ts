@@ -2,6 +2,10 @@ import type {
     PlayerController,
     PlayerSubtitleStyle,
 } from './player-controls.model';
+import type {
+    SubtitleBackground,
+    SubtitlePosition,
+} from '@iptvnator/shared/interfaces';
 import { clampSubtitleDelay } from './subtitle-style';
 
 export interface ControlsSubtitleSettingsDeps {
@@ -38,6 +42,16 @@ export class ControlsSubtitleSettings {
     setColor(color: string | null): void {
         const controller = this.deps.controller();
         this.applyStyle({ ...controller.state().subtitleStyle, color });
+    }
+
+    setBackground(background: SubtitleBackground): void {
+        const controller = this.deps.controller();
+        this.applyStyle({ ...controller.state().subtitleStyle, background });
+    }
+
+    setPosition(position: SubtitlePosition): void {
+        const controller = this.deps.controller();
+        this.applyStyle({ ...controller.state().subtitleStyle, position });
     }
 
     private applyDelay(seconds: number): void {

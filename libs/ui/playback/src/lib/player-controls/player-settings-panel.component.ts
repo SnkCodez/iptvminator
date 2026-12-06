@@ -25,8 +25,10 @@ import {
     SettingsRadioGroupDirective,
 } from './settings-radio-group.directive';
 import {
+    SUBTITLE_BACKGROUND_PRESETS,
     SUBTITLE_COLOR_PRESETS,
     SUBTITLE_DELAY_STEP_SECONDS,
+    SUBTITLE_POSITION_PRESETS,
     SUBTITLE_SIZE_PRESETS,
     subtitleDelayLabel,
 } from './subtitle-style';
@@ -75,7 +77,9 @@ export class PlayerSettingsPanelComponent implements OnDestroy {
     });
     /** On the Android TV: move the video to another player (the "Player" group). */
     readonly playerSwitch = inject(TV_PLAYER_SWITCH, { optional: true });
-    private readonly remote = !!inject(TV_REMOTE_CONTROLS, { optional: true });
+    protected readonly remote = !!inject(TV_REMOTE_CONTROLS, {
+        optional: true,
+    });
     readonly controller = input.required<PlayerController>();
     readonly settings = input.required<ControlsSettings>();
     readonly selection = input.required<ControlsMenuSelection>();
@@ -91,6 +95,8 @@ export class PlayerSettingsPanelComponent implements OnDestroy {
 
     readonly subtitleSizePresets = SUBTITLE_SIZE_PRESETS;
     readonly subtitleColorPresets = SUBTITLE_COLOR_PRESETS;
+    readonly subtitleBackgroundPresets = SUBTITLE_BACKGROUND_PRESETS;
+    readonly subtitlePositionPresets = SUBTITLE_POSITION_PRESETS;
     readonly subtitleDelayStep = SUBTITLE_DELAY_STEP_SECONDS;
     readonly subtitleDelayLabel = subtitleDelayLabel;
 

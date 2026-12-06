@@ -71,6 +71,15 @@ export class WebVideoSubtitleStyle {
         if (this.style.color) {
             declarations.push(`color: ${this.style.color}`);
         }
+        if (this.style.background === 'none') {
+            // No box: an outline keeps the text readable over bright frames.
+            declarations.push(
+                'background-color: transparent',
+                'text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 3px #000'
+            );
+        } else if (this.style.background === 'solid') {
+            declarations.push('background-color: #000');
+        }
 
         const doc = video.ownerDocument;
         if (!this.styleElement || !this.styleElement.isConnected) {
@@ -78,6 +87,14 @@ export class WebVideoSubtitleStyle {
             this.styleElement = doc.createElement('style');
             doc.head.appendChild(this.styleElement);
         }
-        this.styleElement.textContent = `.${this.scopeClass}::cue { ${declarations.join('; ')}; }`;
+        const cue = declarations.length
+            ? `.${this.scopeClass}::cue { ${declarations.join('; ')}; }`
+            : '';
+        // Raised: Chromium's cue container moves up, clear of the controls' area.
+        const raised =
+            this.style.position === 'raised'
+                ? `.${this.scopeClass}::-webkit-media-text-track-container { transform: translateY(-12%); }`
+                : '';
+        this.styleElement.textContent = [cue, raised].filter(Boolean).join('\n');
     }
 }

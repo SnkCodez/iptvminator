@@ -1,5 +1,7 @@
 import {
     DEFAULT_SUBTITLE_STYLE,
+    type SubtitleBackground,
+    type SubtitlePosition,
     type PlayerSubtitleStyle,
     isDefaultSubtitleStyle,
     normalizeSubtitleStyle,
@@ -52,7 +54,51 @@ export const SUBTITLE_COLOR_PRESETS: ReadonlyArray<PlayerPreset<string | null>> 
         { value: '#7fdbff', label: 'EMBEDDED_MPV.PLAYER.SUBTITLE_COLOR_CYAN' },
     ];
 
+/** The box behind the text (web engines). Labels are translation keys. */
+export const SUBTITLE_BACKGROUND_PRESETS: ReadonlyArray<
+    PlayerPreset<SubtitleBackground>
+> = [
+    {
+        value: 'default',
+        label: 'EMBEDDED_MPV.PLAYER.SUBTITLE_BACKGROUND_DEFAULT',
+    },
+    { value: 'none', label: 'EMBEDDED_MPV.PLAYER.SUBTITLE_BACKGROUND_NONE' },
+    { value: 'solid', label: 'EMBEDDED_MPV.PLAYER.SUBTITLE_BACKGROUND_SOLID' },
+];
+
+/** Where the text sits (web engines). Labels are translation keys. */
+export const SUBTITLE_POSITION_PRESETS: ReadonlyArray<
+    PlayerPreset<SubtitlePosition>
+> = [
+    { value: 'bottom', label: 'EMBEDDED_MPV.PLAYER.SUBTITLE_POSITION_BOTTOM' },
+    { value: 'raised', label: 'EMBEDDED_MPV.PLAYER.SUBTITLE_POSITION_RAISED' },
+];
+
 export const SUBTITLE_DELAY_STEP_SECONDS = 0.5;
+
+/** The preferred subtitle language (ISO 639-1, like "es"), next to the style. */
+export const SUBTITLE_LANGUAGE_STORAGE_KEY = 'subtitleLanguage';
+
+export function readStoredSubtitleLanguage(): string {
+    try {
+        const value = localStorage.getItem(SUBTITLE_LANGUAGE_STORAGE_KEY) ?? '';
+        return /^[a-z]{2,3}$/.test(value) ? value : '';
+    } catch {
+        return '';
+    }
+}
+
+export function persistSubtitleLanguage(language: string): void {
+    try {
+        if (/^[a-z]{2,3}$/.test(language)) {
+            localStorage.setItem(SUBTITLE_LANGUAGE_STORAGE_KEY, language);
+        } else {
+            localStorage.removeItem(SUBTITLE_LANGUAGE_STORAGE_KEY);
+        }
+    } catch {
+        // Storage can be unavailable; the preference then lasts this session only.
+    }
+}
 
 export function readStoredSubtitleStyle(): PlayerSubtitleStyle {
     try {

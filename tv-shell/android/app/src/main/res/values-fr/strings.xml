@@ -150,6 +150,8 @@
     <string name="native_timeline_rewind">Appuyez deux fois pour reculer</string>
     <string name="native_timeline_forward">Appuyez deux fois pour avancer</string>
     <string name="native_timeline_jump">OK pour sauter · Retour pour annuler</string>
+    <string name="native_subtitles_none">Cette vidéo n’a pas de sous-titres</string>
+    <string name="native_subtitles_unnamed">Sous-titres %1$d (langue non indiquée)</string>
     <string-array name="native_player_choices">
         <item>Lecteur vidéo HTML5</item>
         <item>ArtPlayer</item>

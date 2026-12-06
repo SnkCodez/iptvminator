@@ -228,6 +228,8 @@ describe('EmbeddedMpvControlsAdapter', () => {
             externalSubtitles: true,
             subtitleDelay: true,
             subtitleStyle: true,
+            // MPV keeps its own box and position: no background/position rows.
+            subtitleLayout: false,
             qualityLevels: false,
             playbackSpeed: true,
             aspectRatio: true,
@@ -259,6 +261,7 @@ describe('EmbeddedMpvControlsAdapter', () => {
             externalSubtitles: false,
             subtitleDelay: false,
             subtitleStyle: false,
+            subtitleLayout: false,
             qualityLevels: false,
             playbackSpeed: false,
             aspectRatio: false,

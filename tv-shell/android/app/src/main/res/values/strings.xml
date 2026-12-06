@@ -150,6 +150,8 @@
     <string name="native_timeline_rewind">Press twice to rewind</string>
     <string name="native_timeline_forward">Press twice to fast-forward</string>
     <string name="native_timeline_jump">OK to jump · Back to cancel</string>
+    <string name="native_subtitles_none">This video has no subtitles</string>
+    <string name="native_subtitles_unnamed">Subtitles %1$d (language not set)</string>
     <!-- Same order as NativePlayerControls.PLAYER_CHOICES. -->
     <string-array name="native_player_choices">
         <item>HTML5 video player</item>

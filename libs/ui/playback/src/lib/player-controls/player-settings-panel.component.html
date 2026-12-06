@@ -160,8 +160,17 @@
                         </button>
                     }
                 </div>
+            } @else if (remote) {
+                <!-- The TV: said plainly, instead of an empty group. -->
+                <p
+                    class="player-settings__hint"
+                    data-test-id="player-controls-no-subtitles"
+                >
+                    {{ 'EMBEDDED_MPV.PLAYER.SUBTITLES_NONE' | translate }}
+                </p>
             }
-            @if (capabilities().externalSubtitles) {
+            <!-- The TV box has no file picker: no "Load subtitle file…" there. -->
+            @if (capabilities().externalSubtitles && !remote) {
                 <!-- An action, not a choice: kept out of the radio group. -->
                 <button
                     type="button"
@@ -332,6 +341,93 @@
                             ></button>
                         }
                     </div>
+                    @if (capabilities().subtitleLayout) {
+                        @let style = state().subtitleStyle;
+                        <h4
+                            class="player-settings__subheading"
+                            [id]="headingId('subtitle-background')"
+                        >
+                            {{
+                                'EMBEDDED_MPV.PLAYER.SUBTITLE_BACKGROUND'
+                                    | translate
+                            }}
+                        </h4>
+                        <div
+                            class="player-settings__seg"
+                            data-test-id="player-controls-subtitle-background"
+                            appSettingsRadioGroup
+                            [attr.aria-labelledby]="
+                                headingId('subtitle-background')
+                            "
+                        >
+                            @for (
+                                preset of subtitleBackgroundPresets;
+                                track preset.value
+                            ) {
+                                @let on =
+                                    preset.value ===
+                                    (style.background ?? 'default');
+                                <button
+                                    type="button"
+                                    class="player-settings__seg-item"
+                                    [attr.data-value]="preset.value"
+                                    [appSettingsRadio]="on"
+                                    [class.player-settings__seg-item--selected]="
+                                        on
+                                    "
+                                    (click)="
+                                        subtitleSettings().setBackground(
+                                            preset.value
+                                        )
+                                    "
+                                >
+                                    {{ preset.label | translate }}
+                                </button>
+                            }
+                        </div>
+                        <h4
+                            class="player-settings__subheading"
+                            [id]="headingId('subtitle-position')"
+                        >
+                            {{
+                                'EMBEDDED_MPV.PLAYER.SUBTITLE_POSITION'
+                                    | translate
+                            }}
+                        </h4>
+                        <div
+                            class="player-settings__seg"
+                            data-test-id="player-controls-subtitle-position"
+                            appSettingsRadioGroup
+                            [attr.aria-labelledby]="
+                                headingId('subtitle-position')
+                            "
+                        >
+                            @for (
+                                preset of subtitlePositionPresets;
+                                track preset.value
+                            ) {
+                                @let on =
+                                    preset.value ===
+                                    (style.position ?? 'bottom');
+                                <button
+                                    type="button"
+                                    class="player-settings__seg-item"
+                                    [attr.data-value]="preset.value"
+                                    [appSettingsRadio]="on"
+                                    [class.player-settings__seg-item--selected]="
+                                        on
+                                    "
+                                    (click)="
+                                        subtitleSettings().setPosition(
+                                            preset.value
+                                        )
+                                    "
+                                >
+                                    {{ preset.label | translate }}
+                                </button>
+                            }
+                        </div>
+                    }
                 </div>
             }
         </section>

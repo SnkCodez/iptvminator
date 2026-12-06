@@ -31,16 +31,21 @@ describe('EmbeddedMpvSubtitleSettings', () => {
         localStorage.clear();
     });
 
+    /** A normalized style: the box and position keep their defaults. */
+    const full = (sizePercent: number, color: string | null) => ({
+        sizePercent,
+        color,
+        background: 'default',
+        position: 'bottom',
+    });
+
     it('starts with the stored style and a zero delay', () => {
         localStorage.setItem(
             SUBTITLE_STYLE_STORAGE_KEY,
             JSON.stringify({ sizePercent: 150, color: '#ffffff' })
         );
         const settings = createSettings();
-        expect(settings.style()).toEqual({
-            sizePercent: 150,
-            color: '#ffffff',
-        });
+        expect(settings.style()).toEqual(full(150, '#ffffff'));
         expect(settings.delaySeconds()).toBe(0);
     });
 
@@ -55,17 +60,13 @@ describe('EmbeddedMpvSubtitleSettings', () => {
         const settings = createSettings();
         settings.setStyle({ sizePercent: 125, color: '#FFE94F' });
 
-        expect(settings.style()).toEqual({
-            sizePercent: 125,
-            color: '#ffe94f',
-        });
-        expect(controller.setSubtitleStyle).toHaveBeenCalledWith({
-            sizePercent: 125,
-            color: '#ffe94f',
-        });
+        expect(settings.style()).toEqual(full(125, '#ffe94f'));
+        expect(controller.setSubtitleStyle).toHaveBeenCalledWith(
+            full(125, '#ffe94f')
+        );
         expect(
             JSON.parse(localStorage.getItem(SUBTITLE_STYLE_STORAGE_KEY) ?? '')
-        ).toEqual({ sizePercent: 125, color: '#ffe94f' });
+        ).toEqual(full(125, '#ffe94f'));
     });
 
     it('resets the delay per session and re-applies a non-default style', () => {
@@ -80,10 +81,9 @@ describe('EmbeddedMpvSubtitleSettings', () => {
 
         settings.syncSession('session-2');
         expect(settings.delaySeconds()).toBe(0);
-        expect(controller.setSubtitleStyle).toHaveBeenCalledWith({
-            sizePercent: 200,
-            color: null,
-        });
+        expect(controller.setSubtitleStyle).toHaveBeenCalledWith(
+            full(200, null)
+        );
 
         // Re-observing the same session must not re-apply or reset anything.
         settings.setDelay(1.5);

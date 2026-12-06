@@ -175,6 +175,15 @@
     hyphens: auto;
 }
 
+// A plain note in a group ("This video has no subtitles" on the TV).
+.player-settings__hint {
+    margin: 0;
+    padding: 4px 4px 0;
+    color: var(--pc-text-secondary, #9aa3b2);
+    font-size: var(--app-text-xs);
+    line-height: 1.4;
+}
+
 .player-settings__heading {
     display: flex;
     align-items: center;

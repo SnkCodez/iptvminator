@@ -17,6 +17,8 @@ export interface PlayerControlsCapabilities {
     subtitleDelay: boolean;
     /** Adjusting subtitle text size and color. */
     subtitleStyle: boolean;
+    /** Also the box behind the text and the position (the web engines). */
+    subtitleLayout: boolean;
     /** Manifest-driven: true only when the source exposes >1 video rendition. */
     qualityLevels: boolean;
     playbackSpeed: boolean;

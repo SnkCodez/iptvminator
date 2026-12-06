@@ -6,17 +6,24 @@ import android.app.Dialog;
 import android.view.KeyEvent;
 import android.view.View;
 import android.widget.Button;
+import android.widget.Toast;
 
 import androidx.annotation.OptIn;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.media3.common.C;
+import androidx.media3.common.Format;
 import androidx.media3.common.Player;
 import androidx.media3.common.Tracks;
 import androidx.media3.common.util.UnstableApi;
+import androidx.media3.ui.DefaultTrackNameProvider;
 import androidx.media3.ui.PlayerView;
+import androidx.media3.ui.TrackNameProvider;
 import androidx.media3.ui.TrackSelectionDialogBuilder;
+
+import java.util.IdentityHashMap;
+import java.util.Map;
 
 import org.tvshell.iptvnator.R;
 
@@ -82,7 +89,8 @@ final class NativePlayerControls {
     void updateTracks(Tracks tracks) {
         if (failed) return;
         audio.setEnabled(supportedTracks(tracks, C.TRACK_TYPE_AUDIO) > 0);
-        subtitles.setEnabled(supportedTracks(tracks, C.TRACK_TYPE_TEXT) > 0);
+        // Always reachable: without subtitles it says so (showTracks).
+        subtitles.setEnabled(true);
         boolean captions = tracks.isTypeSelected(C.TRACK_TYPE_TEXT);
         subtitles.setSelected(captions);
         subtitles.setContentDescription(activity.getString(captions
@@ -104,9 +112,39 @@ final class NativePlayerControls {
     private void showTracks(int type, int title, View anchor) {
         Player player = playerView.getPlayer();
         if (player == null) return;
-        show(new TrackSelectionDialogBuilder(activity, activity.getString(title), player, type)
+        if (type == C.TRACK_TYPE_TEXT && supportedTracks(player.getCurrentTracks(), C.TRACK_TYPE_TEXT) == 0) {
+            // Said, not a greyed-out button: this video brings no subtitles.
+            Toast.makeText(activity, R.string.native_subtitles_none, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        TrackSelectionDialogBuilder builder = new TrackSelectionDialogBuilder(activity, activity.getString(title), player, type)
             .setIsDisabled(player.getTrackSelectionParameters().disabledTrackTypes.contains(type))
-            .setShowDisableOption(type == C.TRACK_TYPE_TEXT).build(), anchor);
+            .setShowDisableOption(type == C.TRACK_TYPE_TEXT);
+        if (type == C.TRACK_TYPE_TEXT) builder.setTrackNameProvider(subtitleNames(player.getCurrentTracks()));
+        show(builder.build(), anchor);
+    }
+
+    /**
+     * Subtitle tracks without a language or a label: "Subtitles 1 (language not set)", numbered in
+     * the order the video lists them, instead of Media3's "Unknown". Others keep Media3's names.
+     */
+    private TrackNameProvider subtitleNames(Tracks tracks) {
+        Map<Format, Integer> unnamed = new IdentityHashMap<>();
+        for (Tracks.Group group : tracks.getGroups()) {
+            if (group.getType() != C.TRACK_TYPE_TEXT) continue;
+            for (int index = 0; index < group.length; index++) {
+                Format format = group.getTrackFormat(index);
+                if (SubtitlePrefs.base(format.language).isEmpty() && (format.label == null || format.label.isEmpty())) {
+                    unnamed.put(format, unnamed.size() + 1);
+                }
+            }
+        }
+        TrackNameProvider media3 = new DefaultTrackNameProvider(activity.getResources());
+        return format -> {
+            Integer number = unnamed.get(format);
+            return number != null ? activity.getString(R.string.native_subtitles_unnamed, number)
+                : media3.getTrackName(format);
+        };
     }
 
     private void showQuality() {

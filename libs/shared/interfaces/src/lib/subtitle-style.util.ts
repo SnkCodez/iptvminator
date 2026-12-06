@@ -14,11 +14,31 @@
 export interface PlayerSubtitleStyle {
     sizePercent: number;
     color: string | null;
+    /**
+     * The box behind the text: the engine's own (`default`), none (text with an
+     * outline) or a solid black box. Optional: engines that do not know it
+     * (Embedded MPV) keep their default, as before.
+     */
+    background?: SubtitleBackground;
+    /** At the bottom (default) or raised above the controls' area. */
+    position?: SubtitlePosition;
 }
+
+export type SubtitleBackground = 'default' | 'none' | 'solid';
+export type SubtitlePosition = 'bottom' | 'raised';
+
+const SUBTITLE_BACKGROUNDS: readonly SubtitleBackground[] = [
+    'default',
+    'none',
+    'solid',
+];
+const SUBTITLE_POSITIONS: readonly SubtitlePosition[] = ['bottom', 'raised'];
 
 export const DEFAULT_SUBTITLE_STYLE: PlayerSubtitleStyle = {
     sizePercent: 100,
     color: null,
+    background: 'default',
+    position: 'bottom',
 };
 
 export const SUBTITLE_DELAY_LIMIT_SECONDS = 60;
@@ -60,12 +80,24 @@ export function normalizeSubtitleStyle(value: unknown): PlayerSubtitleStyle {
         HEX_COLOR_PATTERN.test(candidate.color)
             ? candidate.color.toLowerCase()
             : null;
-    return { sizePercent, color };
+    const background = SUBTITLE_BACKGROUNDS.includes(
+        candidate.background as SubtitleBackground
+    )
+        ? (candidate.background as SubtitleBackground)
+        : 'default';
+    const position = SUBTITLE_POSITIONS.includes(
+        candidate.position as SubtitlePosition
+    )
+        ? (candidate.position as SubtitlePosition)
+        : 'bottom';
+    return { sizePercent, color, background, position };
 }
 
 export function isDefaultSubtitleStyle(style: PlayerSubtitleStyle): boolean {
     return (
         style.sizePercent === DEFAULT_SUBTITLE_STYLE.sizePercent &&
-        style.color === DEFAULT_SUBTITLE_STYLE.color
+        style.color === DEFAULT_SUBTITLE_STYLE.color &&
+        (style.background ?? 'default') === 'default' &&
+        (style.position ?? 'bottom') === 'bottom'
     );
 }

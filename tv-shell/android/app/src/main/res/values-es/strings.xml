@@ -150,6 +150,8 @@
     <string name="native_timeline_rewind">Toca dos veces para retroceder</string>
     <string name="native_timeline_forward">Toca dos veces para adelantar</string>
     <string name="native_timeline_jump">OK para saltar · Atrás para cancelar</string>
+    <string name="native_subtitles_none">Este video no trae subtítulos</string>
+    <string name="native_subtitles_unnamed">Subtítulos %1$d (idioma no indicado)</string>
     <!-- Mismo orden que NativePlayerControls.PLAYER_CHOICES. -->
     <string-array name="native_player_choices">
         <item>Reproductor de video HTML5</item>

@@ -25,6 +25,7 @@ import androidx.media3.common.MediaItem;
 import androidx.media3.common.MimeTypes;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
+import androidx.media3.ui.CaptionStyleCompat;
 import androidx.media3.ui.SubtitleView;
 import androidx.media3.common.TrackSelectionOverride;
 import androidx.media3.common.TrackSelectionParameters;
@@ -46,6 +47,8 @@ import com.google.common.util.concurrent.ListenableFuture;
 
 import org.tvshell.iptvnator.R;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 import okhttp3.HttpUrl;
@@ -90,6 +93,7 @@ public final class NativePlayerActivity extends Activity {
     private final ChannelZapper channelZapper = new ChannelZapper();
     private final ControlsAutoHide autoHide = new ControlsAutoHide();
     private final ChannelStrip channelStrip = new ChannelStrip();
+    private SubtitlePrefs subtitlePrefs;
     /** The key whose key-up belongs to a key that only showed the controls. */
     private int swallowKeyUp = -1;
     /** Media3's controller timeout, kept while a timeline point holds the controls up. */
@@ -132,10 +136,20 @@ public final class NativePlayerActivity extends Activity {
         if (tvLayout) view.setControllerShowTimeoutMs(0);
         // Subtitles on a TV at a readable size until the subtitle settings arrive: ignore the
         // font sizes some files carry (they made them huge) and use Media3's standard size.
+        // The web player's subtitle look (size, colour, background, position): SubtitlePrefs.
+        // The sizes and colours some files carry are ignored (they made subtitles huge).
+        subtitlePrefs = SubtitlePrefs.from(getIntent().getIntExtra("subtitleSize", 100),
+            getIntent().getStringExtra("subtitleColor"), getIntent().getStringExtra("subtitleBackground"),
+            getIntent().getStringExtra("subtitlePosition"), getIntent().getStringExtra("subtitleLanguage"));
         SubtitleView subtitleView = view.getSubtitleView();
         if (tvLayout && subtitleView != null) {
             subtitleView.setApplyEmbeddedFontSizes(false);
-            subtitleView.setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION);
+            subtitleView.setApplyEmbeddedStyles(false);
+            subtitleView.setStyle(new CaptionStyleCompat(subtitlePrefs.foreground, subtitlePrefs.background,
+                SubtitlePrefs.TRANSPARENT, subtitlePrefs.outline ? CaptionStyleCompat.EDGE_TYPE_OUTLINE
+                    : CaptionStyleCompat.EDGE_TYPE_NONE, SubtitlePrefs.BLACK, null));
+            subtitleView.setFractionalTextSize(subtitlePrefs.textFraction());
+            subtitleView.setBottomPaddingFraction(subtitlePrefs.bottomFraction);
         }
         muteButton = findViewById(R.id.native_mute);
         nativeVolume = getIntent().getFloatExtra("volume", 1f);
@@ -353,19 +367,31 @@ public final class NativePlayerActivity extends Activity {
         if (!preserveSavedPosition) player.seekTo(seek);
     }
 
+    /**
+     * Subtitles on by default: the preferred language, else English, else the only track without a
+     * language, else the first (SubtitlePrefs.choose). Forced tracks are not candidates.
+     */
     private void selectInitialCaption(Tracks tracks) {
         if (!seedCaptions) return;
+        List<Tracks.Group> groups = new ArrayList<>();
+        List<Integer> indexes = new ArrayList<>();
+        List<String> languages = new ArrayList<>();
         for (Tracks.Group group : tracks.getGroups()) {
             if (group.getType() != C.TRACK_TYPE_TEXT) continue;
             for (int index = 0; index < group.length; index++) {
                 if (!group.isTrackSupported(index)
                     || (group.getTrackFormat(index).selectionFlags & C.SELECTION_FLAG_FORCED) != 0) continue;
-                seedCaptions = false;
-                player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon()
-                    .setOverrideForType(new TrackSelectionOverride(group.getMediaTrackGroup(), index)).build());
-                return;
+                groups.add(group);
+                indexes.add(index);
+                languages.add(group.getTrackFormat(index).language);
             }
         }
+        int chosen = SubtitlePrefs.choose(languages, subtitlePrefs == null ? "" : subtitlePrefs.language);
+        if (chosen < 0) return;
+        seedCaptions = false;
+        player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon()
+            .setOverrideForType(new TrackSelectionOverride(groups.get(chosen).getMediaTrackGroup(),
+                indexes.get(chosen))).build());
     }
 
     @Override

@@ -143,6 +143,27 @@ export const PLAYBACK_SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] =
             keywords: ['subtitles', 'captions', 'cc'],
         },
         {
+            id: 'subtitle-language',
+            section: 'playback',
+            labelKey: 'SETTINGS.SUBTITLE_LANGUAGE',
+            descriptionKey: 'SETTINGS.SUBTITLE_LANGUAGE_DESCRIPTION',
+            keywords: ['subtitles', 'captions', 'language'],
+        },
+        {
+            id: 'subtitle-look',
+            section: 'playback',
+            labelKey: 'SETTINGS.SUBTITLE_LOOK',
+            descriptionKey: 'SETTINGS.SUBTITLE_LOOK_DESCRIPTION',
+            keywords: [
+                'subtitles',
+                'captions',
+                'size',
+                'color',
+                'background',
+                'position',
+            ],
+        },
+        {
             id: 'detail-trailer-backdrop',
             section: 'playback',
             labelKey: 'SETTINGS.PLAY_TRAILERS_IN_BACKGROUND',

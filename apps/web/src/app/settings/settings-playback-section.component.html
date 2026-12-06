@@ -630,6 +630,163 @@
                 </div>
             </div>
 
+            <!-- Saved on this device at once (the players' gear edits the same values). -->
+            <div class="setting-item" data-setting-id="subtitle-language">
+                <div class="setting-item__meta">
+                    <h4 id="subtitle-language-label">
+                        {{ 'SETTINGS.SUBTITLE_LANGUAGE' | translate }}
+                    </h4>
+                    <p>
+                        {{
+                            'SETTINGS.SUBTITLE_LANGUAGE_DESCRIPTION' | translate
+                        }}
+                    </p>
+                </div>
+                <div class="setting-item__control">
+                    <mat-form-field
+                        class="settings-select"
+                        appearance="outline"
+                        subscriptSizing="dynamic"
+                    >
+                        <mat-select
+                            aria-labelledby="subtitle-language-label"
+                            data-test-id="select-subtitle-language"
+                            [value]="subtitles.language()"
+                            (selectionChange)="
+                                subtitles.setLanguage($event.value)
+                            "
+                        >
+                            <mat-option value="" data-test-id="auto">{{
+                                'SETTINGS.SUBTITLE_LANGUAGE_AUTO' | translate
+                            }}</mat-option>
+                            @for (
+                                language of subtitles.languages;
+                                track language.code
+                            ) {
+                                <mat-option
+                                    [value]="language.code"
+                                    [attr.data-test-id]="language.code"
+                                    >{{ language.name }}</mat-option
+                                >
+                            }
+                        </mat-select>
+                    </mat-form-field>
+                </div>
+            </div>
+
+            <div class="setting-item" data-setting-id="subtitle-look">
+                <div class="setting-item__meta">
+                    <h4 id="subtitle-look-label">
+                        {{ 'SETTINGS.SUBTITLE_LOOK' | translate }}
+                    </h4>
+                    <p>
+                        {{ 'SETTINGS.SUBTITLE_LOOK_DESCRIPTION' | translate }}
+                    </p>
+                </div>
+                @let look = subtitles.style();
+                <div
+                    class="setting-item__control settings-subtitle-look"
+                    role="group"
+                    aria-labelledby="subtitle-look-label"
+                >
+                    <mat-form-field
+                        class="settings-select"
+                        appearance="outline"
+                        subscriptSizing="dynamic"
+                    >
+                        <mat-label>{{
+                            'EMBEDDED_MPV.PLAYER.SUBTITLE_SIZE' | translate
+                        }}</mat-label>
+                        <mat-select
+                            data-test-id="select-subtitle-size"
+                            [value]="look.sizePercent"
+                            (selectionChange)="subtitles.setSize($event.value)"
+                        >
+                            @for (size of subtitles.sizes; track size.value) {
+                                <mat-option [value]="size.value">{{
+                                    size.label
+                                }}</mat-option>
+                            }
+                        </mat-select>
+                    </mat-form-field>
+                    <mat-form-field
+                        class="settings-select"
+                        appearance="outline"
+                        subscriptSizing="dynamic"
+                    >
+                        <mat-label>{{
+                            'EMBEDDED_MPV.PLAYER.SUBTITLE_COLOR' | translate
+                        }}</mat-label>
+                        <mat-select
+                            data-test-id="select-subtitle-color"
+                            [value]="look.color"
+                            (selectionChange)="subtitles.setColor($event.value)"
+                        >
+                            @for (color of subtitles.colors; track color.label) {
+                                <mat-option [value]="color.value">{{
+                                    color.label | translate
+                                }}</mat-option>
+                            }
+                        </mat-select>
+                    </mat-form-field>
+                    <mat-form-field
+                        class="settings-select"
+                        appearance="outline"
+                        subscriptSizing="dynamic"
+                    >
+                        <mat-label>{{
+                            'EMBEDDED_MPV.PLAYER.SUBTITLE_BACKGROUND'
+                                | translate
+                        }}</mat-label>
+                        <mat-select
+                            data-test-id="select-subtitle-background"
+                            [value]="look.background ?? 'default'"
+                            (selectionChange)="
+                                subtitles.setBackground($event.value)
+                            "
+                        >
+                            @for (
+                                background of subtitles.backgrounds;
+                                track background.value
+                            ) {
+                                <mat-option
+                                    [value]="background.value"
+                                    [attr.data-test-id]="background.value"
+                                    >{{ background.label | translate }}</mat-option
+                                >
+                            }
+                        </mat-select>
+                    </mat-form-field>
+                    <mat-form-field
+                        class="settings-select"
+                        appearance="outline"
+                        subscriptSizing="dynamic"
+                    >
+                        <mat-label>{{
+                            'EMBEDDED_MPV.PLAYER.SUBTITLE_POSITION' | translate
+                        }}</mat-label>
+                        <mat-select
+                            data-test-id="select-subtitle-position"
+                            [value]="look.position ?? 'bottom'"
+                            (selectionChange)="
+                                subtitles.setPosition($event.value)
+                            "
+                        >
+                            @for (
+                                position of subtitles.positions;
+                                track position.value
+                            ) {
+                                <mat-option
+                                    [value]="position.value"
+                                    [attr.data-test-id]="position.value"
+                                    >{{ position.label | translate }}</mat-option
+                                >
+                            }
+                        </mat-select>
+                    </mat-form-field>
+                </div>
+            </div>
+
             <!-- A details-page feature: shown for every player, not only the web ones. -->
             <div
                 class="setting-item"

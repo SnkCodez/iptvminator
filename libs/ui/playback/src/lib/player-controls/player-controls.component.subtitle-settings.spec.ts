@@ -208,18 +208,16 @@ describe('PlayerControlsComponent subtitle settings', () => {
             chip.textContent?.includes('150%')
         );
         largeChip?.click();
-        expect(fake.commands.setSubtitleStyle).toHaveBeenCalledWith({
-            sizePercent: 150,
-            color: null,
-        });
+        expect(fake.commands.setSubtitleStyle).toHaveBeenCalledWith(
+            expect.objectContaining({ sizePercent: 150, color: null })
+        );
 
         (
             style.querySelector('[aria-label="Yellow"]') as HTMLButtonElement
         ).click();
-        expect(fake.commands.setSubtitleStyle).toHaveBeenLastCalledWith({
-            sizePercent: 100,
-            color: '#ffe94f',
-        });
+        expect(fake.commands.setSubtitleStyle).toHaveBeenLastCalledWith(
+            expect.objectContaining({ sizePercent: 100, color: '#ffe94f' })
+        );
     });
 
     it('guards the new commands behind their capabilities', () => {

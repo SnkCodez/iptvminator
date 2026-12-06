@@ -65,8 +65,8 @@ final class NativePlaybackRequest {
                 }
             });
         }
-        return new Intent(context, NativePlayerActivity.class)
-            .putExtra("url", stream.toString())
+        Intent intent = new Intent(context, NativePlayerActivity.class);
+        intent.putExtra("url", stream.toString())
             .putExtra("hls", hls)
             .putExtra("live", Boolean.TRUE.equals(request.get("live")))
             .putExtra("captions", Boolean.TRUE.equals(request.get("captions")))
@@ -76,6 +76,17 @@ final class NativePlaybackRequest {
             .putExtra("headers", headers)
             // The channel's name, shown when Up/Down change it inside Media3.
             .putExtra("title", limit(text(request.get("title")), 200));
+        // The web player's subtitle look and preferred language (checked again by SubtitlePrefs).
+        if (request.get("subtitles") instanceof Map<?, ?>) {
+            Map<?, ?> subtitles = (Map<?, ?>) request.get("subtitles");
+            Object size = subtitles.get("sizePercent");
+            intent.putExtra("subtitleSize", size instanceof Number ? ((Number) size).intValue() : 100)
+                .putExtra("subtitleColor", limit(text(subtitles.get("color")), 16))
+                .putExtra("subtitleBackground", limit(text(subtitles.get("background")), 16))
+                .putExtra("subtitlePosition", limit(text(subtitles.get("position")), 16))
+                .putExtra("subtitleLanguage", limit(text(subtitles.get("language")), 8));
+        }
+        return intent;
     }
 
     static OkHttpClient client(HttpUrl stream, Bundle headers) {

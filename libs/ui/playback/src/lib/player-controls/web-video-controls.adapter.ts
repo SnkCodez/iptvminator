@@ -141,6 +141,7 @@ export class WebVideoControlsAdapter implements PlayerController {
                 typeof this.opts.setSubtitleDelay === 'function' &&
                 (this.opts.canAdjustSubtitleDelay?.() ?? true),
             subtitleStyle: typeof this.opts.setSubtitleStyle === 'function',
+            subtitleLayout: typeof this.opts.setSubtitleStyle === 'function',
             qualityLevels: hasQualityLevels,
             aspectRatio: false,
             recording: false,

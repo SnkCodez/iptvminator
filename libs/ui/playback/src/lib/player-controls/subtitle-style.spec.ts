@@ -4,7 +4,9 @@ import {
     clampSubtitleDelay,
     isDefaultSubtitleStyle,
     normalizeSubtitleStyle,
+    persistSubtitleLanguage,
     persistSubtitleStyle,
+    readStoredSubtitleLanguage,
     readStoredSubtitleStyle,
     subtitleDelayLabel,
 } from './subtitle-style';
@@ -44,20 +46,63 @@ describe('subtitle-style', () => {
         it('clamps the size and validates the color format', () => {
             expect(
                 normalizeSubtitleStyle({ sizePercent: 1000, color: '#FFE94F' })
-            ).toEqual({ sizePercent: 400, color: '#ffe94f' });
+            ).toEqual({
+                sizePercent: 400,
+                color: '#ffe94f',
+                background: 'default',
+                position: 'bottom',
+            });
             expect(
                 normalizeSubtitleStyle({ sizePercent: 5, color: 'red' })
-            ).toEqual({ sizePercent: 25, color: null });
+            ).toEqual({
+                sizePercent: 25,
+                color: null,
+                background: 'default',
+                position: 'bottom',
+            });
+        });
+
+        it('keeps a known background and position, and drops anything else', () => {
+            expect(
+                normalizeSubtitleStyle({
+                    sizePercent: 100,
+                    color: null,
+                    background: 'none',
+                    position: 'raised',
+                })
+            ).toMatchObject({ background: 'none', position: 'raised' });
+            expect(
+                normalizeSubtitleStyle({
+                    sizePercent: 100,
+                    color: null,
+                    background: 'pink',
+                    position: 'top',
+                })
+            ).toMatchObject({ background: 'default', position: 'bottom' });
         });
     });
 
     describe('persistence', () => {
         it('round-trips a non-default style through localStorage', () => {
-            persistSubtitleStyle({ sizePercent: 150, color: '#ffffff' });
+            persistSubtitleStyle({
+                sizePercent: 150,
+                color: '#ffffff',
+                background: 'solid',
+                position: 'raised',
+            });
             expect(readStoredSubtitleStyle()).toEqual({
                 sizePercent: 150,
                 color: '#ffffff',
+                background: 'solid',
+                position: 'raised',
             });
+        });
+
+        it('round-trips the preferred subtitle language', () => {
+            persistSubtitleLanguage('es');
+            expect(readStoredSubtitleLanguage()).toBe('es');
+            persistSubtitleLanguage('Spanish');
+            expect(readStoredSubtitleLanguage()).toBe('');
         });
 
         it('removes the stored value when the style returns to default', () => {
@@ -85,6 +130,13 @@ describe('subtitle-style', () => {
             ).toBe(false);
             expect(
                 isDefaultSubtitleStyle({ sizePercent: 125, color: null })
+            ).toBe(false);
+            expect(
+                isDefaultSubtitleStyle({
+                    sizePercent: 100,
+                    color: null,
+                    position: 'raised',
+                })
             ).toBe(false);
         });
     });

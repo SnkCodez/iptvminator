@@ -21,6 +21,7 @@ public class HostedAccessRedirectTest {
         ChannelZapperTest.main(args);
         ControlsAutoHideTest.main(args);
         ChannelStripTest.main(args);
+        SubtitlePrefsTest.main(args);
         for (int status : new int[] {301, 302, 303, 307, 308}) {
             check(true, status, "https://team.cloudflareaccess.com/cdn-cgi/access/login/server.example?redirect_url=%2F");
         }

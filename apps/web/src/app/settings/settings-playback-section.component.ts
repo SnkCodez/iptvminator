@@ -31,6 +31,7 @@ import {
 } from '@iptvnator/shared/interfaces';
 import { SettingsPlayerOption } from './settings.models';
 import { SETTINGS_TV_PLAYER_OPTIONS } from './settings-options';
+import { SettingsSubtitlePrefs } from './settings-subtitle-prefs';
 import { markSectionForCheckOnFormEvents } from './settings-section-form-render';
 import { provideFormFieldDefaults } from '@iptvnator/ui/components/form-field-defaults';
 import { merge } from 'rxjs';
@@ -53,7 +54,10 @@ import { merge } from 'rxjs';
     templateUrl: './settings-playback-section.component.html',
     encapsulation: ViewEncapsulation.None,
     changeDetection: ChangeDetectionStrategy.OnPush,
-    styles: [':host { display: contents; }'],
+    styles: [
+        ':host { display: contents; }',
+        '.settings-subtitle-look { display: flex; flex-wrap: wrap; gap: 8px; }',
+    ],
 })
 export class SettingsPlaybackSectionComponent {
     protected readonly androidSettingsControls = getAndroidSettingsControls();
@@ -62,6 +66,8 @@ export class SettingsPlaybackSectionComponent {
         inject(DOCUMENT).defaultView
     );
     protected readonly tvPlayers = SETTINGS_TV_PLAYER_OPTIONS;
+    /** Subtitle language and look, shared with the players' gear. */
+    protected readonly subtitles = new SettingsSubtitlePrefs();
     readonly mpvPlayerArgumentsPlaceholder = [
         '--ontop',
         '--autofit=640x360',

@@ -1,5 +1,9 @@
 import { getPlaybackMediaExtensionFromUrl } from '@iptvnator/playback/util';
 import type { ResolvedPortalPlayback } from '@iptvnator/shared/interfaces';
+import {
+    readStoredSubtitleLanguage,
+    readStoredSubtitleStyle,
+} from '../player-controls/subtitle-style';
 
 export function isSmoothStreamingPath(pathname: string): boolean {
     return /\.ism[l]?(?:\/|$)/i.test(pathname);
@@ -59,6 +63,11 @@ export function nativePlaybackPayload(
         startTime: options.startTime,
         headers,
         captions: options.captions,
+        // The same subtitle look as the web player's, and the preferred language.
+        subtitles: {
+            ...readStoredSubtitleStyle(),
+            language: readStoredSubtitleLanguage(),
+        },
         volume: options.volume,
         audibleVolume: options.audibleVolume,
         // Only resume metadata crosses this bridge alongside the stream request.
