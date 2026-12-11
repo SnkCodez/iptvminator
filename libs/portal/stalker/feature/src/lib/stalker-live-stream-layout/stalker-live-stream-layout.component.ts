@@ -50,6 +50,7 @@ import {
     injectTranslationTick,
 } from '@iptvnator/services';
 import {
+    onTvShellLeaveChannel,
     tvShellChannelBridge,
     type RemoteControlBridge,
 } from '@iptvnator/services/tv-shell-channel-bridge';
@@ -996,6 +997,15 @@ export class StalkerLiveStreamLayoutComponent
                 this.unsubscribeRemoteCommand = unsubscribe;
             }
         }
+        // Back on a live channel in the Android TV app: the list again,
+        // without the player and its guide (the selection mounts them).
+        destroyRef.onDestroy(
+            onTvShellLeaveChannel(() => {
+                this.playbackRequestId += 1;
+                this.stalkerStore.clearSelectedItem();
+                this.clearActivePlayback();
+            })
+        );
     }
 
     ngOnDestroy() {

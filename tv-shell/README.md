@@ -292,10 +292,12 @@ episode, Left/Right on the timeline work as in the web player: one tap only
 explains, a double tap chooses a point 10 seconds away (each further tap moves
 it), OK jumps there and Back cancels; rewind and fast-forward keys still seek
 at once. On a live channel with the controls hidden, Up/Down (and the remote's
-channel keys) change to the previous or next channel of the same category: the
-web app picks it as for the desktop remote control and sends it to the same
-Media3 session (`replaceNative`), which stops the old stream before opening the
-new one and shows the channel's name. One change at a time.
+channel keys) change to the next (Up) or previous (Down) channel of the same
+category, and the list wraps: the web app picks it from the same list as for the
+desktop remote control and sends it to the same Media3 session
+(`replaceNative`), which stops the old stream before opening the new one and
+shows the channel's number and name. One change at a time. On a live channel the
+controls do not come up by themselves; OK shows them.
 Quality lists the source's supported video variants and an automatic option;
 a single-variant file shows Original. Picture offers Fit, Zoom (crop), Stretch,
 16:9 and 4:3, and preserves the selection through rotation and quality changes.
@@ -423,7 +425,7 @@ includes the matching FFmpeg source archive with its artifacts.
 | --- | --- |
 | D-pad | move between elements (landing on a text field does not open the keyboard); on the picture: ◀ ▶ seek, ▲ ▼ leave the picture / reach the controls; in a text field the arrows move the caret until it cannot move further; in the source switcher's search: ▲ ▼ highlight a source without leaving the field |
 | OK | activate; OK that starts a channel, movie or episode puts it in fullscreen at once; on the picture in fullscreen: the controls; on a text field: keyboard. A held OK is one activation |
-| Back | close dialog/menu → cancel a timeline jump → stop a live channel (its stream is closed) or close a movie/episode and return to it → leave fullscreen → previous page → (twice) exit the app; **hold**: IPTVnator settings (remotes without a Menu key) |
+| Back | close dialog/menu → cancel a timeline jump → stop a live channel (its stream is closed; the list it was opened from comes back without the small player and guide, focus on that channel) or close a movie/episode and return to it → leave fullscreen → previous page → (twice) exit the app; **hold**: IPTVnator settings (remotes without a Menu key) |
 | Menu | context menu of the focused item; on the picture: playback options when Media3 is available, otherwise open the stream in an external player; **long press**: IPTVnator settings. The HDMI-CEC context-menu key and Y on a game controller do the same |
 | ▶⏸ ⏪ ⏩ | play/pause, −15 s, +30 s |
 
@@ -431,7 +433,12 @@ Fullscreen playback (TV layout): OK on a channel, Play or an episode puts the
 player in fullscreen with that same press, black with a loading ring until the
 picture moves. The ring returns over the picture if playback stalls for a
 second; no start within 15 seconds, or an error, shows a message with Back to
-return. OK or any arrow on the picture shows the controls on play/pause. On the
+return. On a live channel ▲ is the next channel of the category and ▼ the
+previous one, with the new channel's number and name on screen for 5 seconds;
+the web player lets go of the old stream, waits 250 ms and only then asks the
+live page for the new one, and quick presses in between are added up. Once OK,
+◀, ▶ or Back opened the controls, the arrows move between them until they hide.
+Otherwise OK or any arrow on the picture shows the controls on play/pause. On the
 timeline one ◀ ▶ only shows how to move; a quick double press starts choosing a
 point (each press moves it and shows its time), OK jumps there and Back cancels.
 The remote's ⏪ ⏩ keys still seek directly. If fullscreen is refused, the player

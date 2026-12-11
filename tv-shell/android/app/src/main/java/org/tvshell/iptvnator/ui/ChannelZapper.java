@@ -1,8 +1,8 @@
 package org.tvshell.iptvnator.ui;
 
 /**
- * Up/Down in Media3 on a live channel (TV layout) ask the web app for the previous or next
- * channel of the category. One change at a time: while one is on its way, further Up/Down are
+ * Up/Down in Media3 on a live channel (TV layout) ask the web app for the next (Up) or previous
+ * (Down) channel of the category. One change at a time: while one is on its way, further Up/Down are
  * ignored, so the provider never sees two streams opening (many allow only one connection). If
  * the web app does not answer within {@link #TIMEOUT_MS}, Up/Down work again. Pure Java, so it
  * is checked without Android.

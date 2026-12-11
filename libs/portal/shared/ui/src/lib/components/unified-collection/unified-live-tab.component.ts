@@ -327,9 +327,9 @@ export class UnifiedLiveTabComponent implements FullscreenChannelPanelHost {
             activeChannelName: computed(() => this.activeItem()?.name ?? null),
             isPlaybackActive: computed(() => this.activeDetail() !== null),
             epgSummary: this.liveEpgPanelSummary,
-            playChannel: (channel) => {
-                void this.onChannelPlaybackRequested(channel);
-            },
+            playChannel: (channel) =>
+                void this.onChannelPlaybackRequested(channel),
+            stopChannel: () => this.selection.close(),
         });
 
         const tickInterval = setInterval(

@@ -1,5 +1,6 @@
 import {
     channelStripText,
+    TV_SHELL_CHANNEL_INFO_EVENT,
     TV_SHELL_CHANNEL_STEP_EVENT,
     tvShellChannelBridge,
 } from './tv-shell-channel-bridge';
@@ -23,7 +24,7 @@ describe('tvShellChannelBridge', () => {
         expect(tvShellChannelBridge(window)).toBeUndefined();
     });
 
-    it("passes Media3's Up/Down to the live page as channel changes", () => {
+    it('turns Up into the next channel of the page and Down into the previous one', () => {
         shell.TvShell = { postMessage: jest.fn() };
         const changes: string[] = [];
         const stop = tvShellChannelBridge(window)?.onChannelChange?.(
@@ -39,13 +40,53 @@ describe('tvShellChannelBridge', () => {
                 detail: { direction: 'sideways' },
             })
         );
+        const up = () =>
+            window.dispatchEvent(
+                new CustomEvent(TV_SHELL_CHANNEL_STEP_EVENT, {
+                    cancelable: true,
+                    detail: { direction: 'up' },
+                })
+            );
+        up();
         stop?.();
-        window.dispatchEvent(
-            new CustomEvent(TV_SHELL_CHANNEL_STEP_EVENT, {
-                detail: { direction: 'up' },
-            })
-        );
-        expect(changes).toEqual(['down']);
+        up();
+        expect(changes).toEqual(['up', 'down']);
+    });
+
+    it('answers a probe without changing the channel', () => {
+        shell.TvShell = { postMessage: jest.fn() };
+        const onChange = jest.fn();
+        const probe = () =>
+            !window.dispatchEvent(
+                new CustomEvent(TV_SHELL_CHANNEL_STEP_EVENT, {
+                    cancelable: true,
+                    detail: { direction: 'up', probe: true },
+                })
+            );
+        expect(probe()).toBe(false);
+        const stop = tvShellChannelBridge(window)?.onChannelChange?.(onChange);
+        expect(probe()).toBe(true);
+        stop?.();
+        expect(probe()).toBe(false);
+        expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it("sends the page's live status to the web player's strip", () => {
+        shell.TvShell = { postMessage: jest.fn() };
+        const details: unknown[] = [];
+        const listener = (event: Event) =>
+            details.push((event as CustomEvent).detail);
+        window.addEventListener(TV_SHELL_CHANNEL_INFO_EVENT, listener);
+        tvShellChannelBridge(window)?.updateRemoteControlStatus?.({
+            portal: 'm3u',
+            isLiveView: true,
+            channelName: 'Example News',
+            channelNumber: 4,
+        });
+        window.removeEventListener(TV_SHELL_CHANNEL_INFO_EVENT, listener);
+        expect(details).toEqual([
+            { name: 'Example News', title: '4. Example News', programme: '' },
+        ]);
     });
 
     it("sends the page's live status to Media3's channel strip", () => {

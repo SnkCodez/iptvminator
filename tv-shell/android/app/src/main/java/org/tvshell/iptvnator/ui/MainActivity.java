@@ -1022,7 +1022,7 @@ public class MainActivity extends ComponentActivity {
         if (stream != null) NativeChannelBus.replace(stream);
     }
 
-    /** Media3's Up/Down on a live channel: the web app picks the channel of the category. */
+    /** Media3's Up (next) / Down (previous) on a live channel: the web app picks it in the category. */
     private void stepNativeChannel(String direction) {
         if (!pageReady || nativePlaybackId == null) return;
         js("window.dispatchEvent(new CustomEvent('iptvnator:android-channel-step',{detail:{direction:"

@@ -194,6 +194,40 @@ describe('UnifiedLiveTabComponent remote control', () => {
         expect(window.electron?.onRemoteControlCommand).not.toHaveBeenCalled();
     });
 
+    it('follows Up/Down of the Android TV player: Up is the next channel', async () => {
+        supportsRemoteControl = false;
+        const shell = window as Window & { TvShell?: unknown };
+        shell.TvShell = { postMessage: jest.fn() };
+        try {
+            await configure();
+            await setItems([
+                buildItem('xtream::pl-1::1', 'Alpha'),
+                buildItem('xtream::pl-1::2', 'Bravo'),
+                buildItem('xtream::pl-1::3', 'Charlie'),
+            ]);
+            await activate('xtream::pl-1::1');
+            for (const [direction, expectedUid] of [
+                ['up', 'xtream::pl-1::2'],
+                ['down', 'xtream::pl-1::1'],
+                ['down', 'xtream::pl-1::3'],
+                ['up', 'xtream::pl-1::1'],
+            ]) {
+                window.dispatchEvent(
+                    new CustomEvent('iptvnator:android-channel-step', {
+                        detail: { direction },
+                    })
+                );
+                fixture.detectChanges();
+                await fixture.whenStable();
+                expect(component.activeUid()).toBe(expectedUid);
+            }
+            expect(window.electron?.onChannelChange).not.toHaveBeenCalled();
+        } finally {
+            fixture.destroy();
+            delete shell.TvShell;
+        }
+    });
+
     it('navigates channel down through the sorted visible list and starts playback', async () => {
         // Double-click-to-play would normally leave playback to a second
         // click; a remote action must start it explicitly regardless.

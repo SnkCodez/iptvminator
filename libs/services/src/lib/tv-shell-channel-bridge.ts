@@ -10,8 +10,33 @@ export type RemoteControlBridge = Pick<
     'onChannelChange' | 'onRemoteControlCommand' | 'updateRemoteControlStatus'
 >;
 
-/** Sent by the Android TV app when Up/Down change the channel inside Media3. */
+/**
+ * Up/Down on a live channel, from Media3 or from the TV layer (tv.js, web
+ * player in fullscreen): `{ direction: 'up' | 'down' }`. A live page cancels
+ * it; with `probe: true` it only answers that it would change the channel.
+ */
 export const TV_SHELL_CHANNEL_STEP_EVENT = 'iptvnator:android-channel-step';
+/** The live channel and its programme, for tv.js's strip: `{ name, title, programme }`. */
+export const TV_SHELL_CHANNEL_INFO_EVENT = 'iptvnator:tv-channel-info';
+/**
+ * Back on a live channel, from the web player in fullscreen or from Media3
+ * (tv.js): the channel is over, and the live page goes back to its list.
+ */
+export const TV_SHELL_LEAVE_CHANNEL_EVENT = 'tvshell-leave-channel';
+
+/**
+ * The Android TV app (TV layout) left the playing live channel: the live page
+ * lets it go, so it shows its list again without the player and its guide.
+ * Returns the unsubscribe; a no-op elsewhere.
+ */
+export function onTvShellLeaveChannel(
+    leave: () => void,
+    view: Window | null | undefined = globalThis.window
+): () => void {
+    if (!view || !isTvShellLayout(view)) return () => undefined;
+    view.addEventListener(TV_SHELL_LEAVE_CHANNEL_EVENT, leave);
+    return () => view.removeEventListener(TV_SHELL_LEAVE_CHANNEL_EVENT, leave);
+}
 
 type ShellWindow = Window & {
     TvShell?: { postMessage(message: string): void };
@@ -48,10 +73,12 @@ export function channelStripText(
 }
 
 /**
- * The Android TV app's remote control for the live pages (TV layout): Media3's
- * Up/Down come in as channel changes, picked exactly as for the desktop remote
- * control, and the pages' status (channel number, name and current programme)
- * goes out to Media3's channel strip. Undefined outside the TV layout.
+ * The Android TV app's remote control for the live pages (TV layout): Up/Down
+ * in the player come in as channel changes, picked from the same list as for
+ * the desktop remote control but as on a TV: Up is the next channel (the pages'
+ * `down`), Down the previous one. The pages' status (channel number, name and
+ * current programme) goes out to the channel strips of Media3 and of tv.js.
+ * Undefined outside the TV layout.
  */
 export function tvShellChannelBridge(
     view: Window | null | undefined = globalThis.window
@@ -61,9 +88,12 @@ export function tvShellChannelBridge(
     return {
         onChannelChange: (callback) => {
             const listener = (event: Event) => {
-                const direction = (event as CustomEvent).detail?.direction;
-                if (direction === 'up' || direction === 'down')
-                    callback({ direction });
+                const { direction, probe } =
+                    (event as CustomEvent).detail ?? {};
+                if (direction !== 'up' && direction !== 'down') return;
+                event.preventDefault();
+                if (!probe)
+                    callback({ direction: direction === 'up' ? 'down' : 'up' });
             };
             view.addEventListener(TV_SHELL_CHANNEL_STEP_EVENT, listener);
             return () =>
@@ -72,6 +102,11 @@ export function tvShellChannelBridge(
         updateRemoteControlStatus: (status) => {
             const strip = channelStripText(status);
             if (!strip) return;
+            view.dispatchEvent(
+                new CustomEvent(TV_SHELL_CHANNEL_INFO_EVENT, {
+                    detail: { name: status.channelName, ...strip },
+                })
+            );
             try {
                 shell.TvShell?.postMessage(
                     JSON.stringify(['nativeChannelInfo', strip])

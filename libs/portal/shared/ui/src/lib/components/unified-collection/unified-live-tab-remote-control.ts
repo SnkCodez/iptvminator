@@ -7,6 +7,11 @@ import {
     getChannelItemByNumber,
 } from '@iptvnator/portal/shared/util';
 import { RuntimeCapabilitiesService } from '@iptvnator/services';
+import {
+    onTvShellLeaveChannel,
+    type RemoteControlBridge,
+    tvShellChannelBridge,
+} from '@iptvnator/services/tv-shell-channel-bridge';
 import { isCatalogUnavailable } from '@iptvnator/shared/interfaces';
 import { LiveEpgPanelSummary } from '@iptvnator/ui/shared-portals';
 
@@ -32,6 +37,8 @@ export interface UnifiedLiveRemoteControlHost {
     isPlaybackActive: Signal<boolean>;
     epgSummary: Signal<LiveEpgPanelSummary | null>;
     playChannel: (channel: UnifiedFavoriteChannel) => void;
+    /** Back on a live channel in the Android TV app: the list, without the player and guide. */
+    stopChannel?: () => void;
 }
 
 /**
@@ -45,17 +52,15 @@ export function setupUnifiedLiveTabRemoteControl(
 ): void {
     const runtime = inject(RuntimeCapabilitiesService);
     const destroyRef = inject(DestroyRef);
+    if (host.stopChannel)
+        destroyRef.onDestroy(onTvShellLeaveChannel(host.stopChannel));
 
-    if (!runtime.supportsRemoteControl) {
-        return;
-    }
-
-    const bridge = window.electron;
-    if (
-        !bridge?.onChannelChange ||
-        !bridge.onRemoteControlCommand ||
-        !bridge.updateRemoteControlStatus
-    ) {
+    // The desktop remote control, or on the Android TV the player's Up/Down.
+    const bridge: RemoteControlBridge | undefined =
+        runtime.supportsRemoteControl
+            ? window.electron
+            : tvShellChannelBridge();
+    if (!bridge?.onChannelChange || !bridge.updateRemoteControlStatus) {
         return;
     }
 
@@ -78,7 +83,7 @@ export function setupUnifiedLiveTabRemoteControl(
         }
     });
 
-    const unsubscribeCommand = bridge.onRemoteControlCommand((command) => {
+    const unsubscribeCommand = bridge.onRemoteControlCommand?.((command) => {
         if (command.type !== 'channel-select-number' || !command.number) {
             return;
         }

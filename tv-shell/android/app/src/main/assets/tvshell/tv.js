@@ -119,6 +119,11 @@
             'padding:10px 18px;border-radius:10px;background:rgba(0,0,0,.78);color:#fff;' +
             'font:500 22px/1.3 system-ui,sans-serif;pointer-events:none;white-space:nowrap;text-align:center}' +
             '.tv-shell-timeline-note strong{display:block;font-size:30px}' +
+            // Up/Down on a live channel: the new channel's number, name and current programme.
+            '.tv-shell-channel-strip{position:absolute;left:48px;top:48px;z-index:2147483601;max-width:60%;' +
+            'padding:12px 22px;border-radius:10px;background:rgba(0,0,0,.78);color:#fff;' +
+            'font:500 30px/1.3 system-ui,sans-serif;pointer-events:none;overflow:hidden}' +
+            '.tv-shell-channel-strip small{display:block;font-size:20px;opacity:.85}' +
             'body.tv-shell ::-webkit-scrollbar{width:0;height:0}' +
             (fullMotion() ? '' : LITE_MOTION_CSS);
         (document.head || document.documentElement).appendChild(style);
@@ -1081,6 +1086,16 @@
                 return;
             }
             if (scrub && (dir === 'up' || dir === 'down')) endScrub(false);
+            // A live channel in fullscreen: Up is the next channel and Down the previous one.
+            if ((dir === 'up' || dir === 'down') && canStepChannel(active, playSession, dir)) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                // A held key is one press: each channel is a new connection to the provider. (The
+                // keys the shell forwards carry no `repeat`.)
+                if (!event.repeat && heldArrow !== event.key) stepChannel(playSession, dir);
+                heldArrow = event.key;
+                return;
+            }
             if ((dir === 'left' || dir === 'right') && isTimeline(active)) {
                 event.preventDefault();
                 event.stopImmediatePropagation();
@@ -1866,15 +1881,7 @@
                 closeInlinePlayer(true, entry);
                 return;
             }
-            if (!entry) return;
-            stoppedChannel = { label: entry.label };
-            settle(function () {
-                if (entry.el.isConnected && isShown(entry.el)) {
-                    setFocus(entry.el);
-                    return true;
-                }
-                return returnTo(entry, true);
-            });
+            if (entry) leaveChannel(entry);
         });
         document.addEventListener('iptvnator:playback-issue', function (event) {
             var code = event.detail && event.detail.code;
@@ -2043,6 +2050,7 @@
         var entry = { el: el, path: location.pathname, tag: el.tagName, label: entryLabel(el), rect: rectOf(el), at: performance.now() };
         pendingOpen = entry;
         lastActivated = entry;
+        channelMoved = false; // a step left unanswered (one channel) must not claim this channel
         // OK on the very channel Back stopped plays it again (tv-shell-playback-stop); another
         // channel lifts the stop by itself, with its new stream.
         if (stoppedChannel && (entry.label === stoppedChannel.label ||
@@ -2316,6 +2324,7 @@
             endPlaySession();
             return;
         }
+        if (controlsHidden(session)) session.controlsOpen = false;
         var now = performance.now();
         var t = video.currentTime;
         if (session.lastTime === null || Math.abs(t - session.lastTime) > 0.04) {
@@ -2339,6 +2348,9 @@
         clearInterval(session.timer);
         if (session.overlay && session.overlay.parentNode) session.overlay.parentNode.removeChild(session.overlay);
         if (session.filled) session.surface.classList.remove(FILL_CLASS);
+        if (channelStep) clearTimeout(channelStep.timer);
+        channelStep = null;
+        hideChannelStrip();
         return session;
     }
 
@@ -2372,15 +2384,164 @@
         var video = session.surface.querySelector('video');
         if (video) video.pause();
         (video || session.surface).dispatchEvent(new CustomEvent('tvshell-stop-playback', { bubbles: true }));
-        stoppedChannel = { label: opener.label };
+        leaveChannel(opener);
+        return true;
+    }
+
+    // ------------------------------------------------------------ channel up/down
+    // The live page picks the channel (tv-shell-channel-bridge.ts), as for Media3's Up/Down, and
+    // answers with its number and name. The old channel stops first and the next one is asked for
+    // once its connection is gone: many providers allow only one.
+    var CHANNEL_STEP_EVENT = 'iptvnator:android-channel-step';
+    var CHANNEL_INFO_EVENT = 'iptvnator:tv-channel-info';
+    var CHANNEL_GAP_MS = 250;
+    var CHANNEL_ANSWER_MS = 3000;
+    var CHANNEL_STRIP_MS = 5000;
+    var channelStep = null;  // { timer, steps }: a web player's channel change on its way
+    var channelTitle = '';   // the live page's current channel: "4. Name"
+    var channelMoved = false; // Up/Down was pressed and the new channel's name has not arrived yet
+    var channelStrip = null, channelStripTimer = 0;
+
+    /** Sends a step to the live page. True when there is one listening. */
+    function askChannel(dir, probe) {
+        return !window.dispatchEvent(new CustomEvent(CHANNEL_STEP_EVENT, {
+            cancelable: true, detail: { direction: dir, probe: probe }
+        }));
+    }
+
+    /**
+     * Does Up/Down change the channel now? Live, in fullscreen, with the controls hidden or only
+     * shown by the player itself while a channel starts: once OK (or Left/Right, or Back) opened
+     * them, the arrows are theirs until they hide.
+     */
+    function canStepChannel(active, session, dir) {
+        if (!session || session.kind !== 'live' || !inPlaybackScreen(session)) return false;
+        if (!controlsHidden(session) && (session.controlsOpen || !onPicture(active, session))) return false;
+        // A catch-up programme has a timeline: it is watched like a movie.
+        if (session.surface.querySelector(TIMELINE_SELECTOR)) return false;
+        return askChannel(dir, true);
+    }
+
+    function stepChannel(session, dir) {
+        // One change at a time; presses meanwhile are added to it, so none is lost.
+        if (channelStep) {
+            channelStep.steps += dir === 'up' ? 1 : -1;
+            return;
+        }
+        var own = channelStep = { timer: 0, steps: dir === 'up' ? 1 : -1 };
+        session.controlsOpen = false;
+        exitPlaybackUntil = 0;
+        hideTimelineNote();
+        // The new channel starts like the first one: black with the ring, 15 s to start.
+        session.createdAt = session.lastProgressAt = performance.now();
+        session.started = false;
+        session.lastTime = null;
+        setPlayMode(session, 'loading');
+        session.surface.dispatchEvent(new CustomEvent('tvshell-stop-playback', { bubbles: true }));
+        own.timer = setTimeout(function () {
+            if (channelStep !== own) return;
+            if (playSession !== session) {
+                channelStep = null;
+                return;
+            }
+            var steps = own.steps;
+            own.steps = 0;
+            for (var i = Math.abs(steps); i > 0; i--) askChannel(steps > 0 ? 'up' : 'down', false);
+            // The new stream lifts the stop by itself. No answer (a category with one channel, or
+            // an Up and a Down that cancel out): the same channel plays again.
+            own.timer = setTimeout(function () {
+                if (channelStep !== own) return;
+                channelStep = null;
+                channelMoved = false;
+                window.dispatchEvent(new CustomEvent('tvshell-resume-playback'));
+            }, steps ? CHANNEL_ANSWER_MS : 0);
+        }, CHANNEL_GAP_MS);
+    }
+
+    /** The live page's channel and programme (also its guide's updates while it plays). */
+    function onChannelInfo(event) {
+        var info = event.detail || {};
+        var moved = channelMoved && !!info.name && info.title !== channelTitle;
+        channelTitle = info.title || '';
+        // Back returns to the entry of the channel now on screen, not to the one OK was pressed on.
+        if (lastActivated && info.name && (moved || lastActivated.first)) {
+            lastActivated = {
+                el: null, path: lastActivated.path, tag: lastActivated.tag, label: info.name,
+                rect: lastActivated.rect, at: lastActivated.at, first: lastActivated.first || lastActivated
+            };
+            if (playSession) playSession.opener = lastActivated;
+        }
+        if (!moved) {
+            // The rest of the change (Favorites sends the number before the name) or the guide's
+            // programme: it completes the strip on screen.
+            if (channelStrip && channelStrip.parentNode) paintChannelStrip(info);
+            return;
+        }
+        channelMoved = false;
+        var late = channelStep ? channelStep.steps : 0;
+        if (channelStep) clearTimeout(channelStep.timer);
+        channelStep = null;
+        if (!playSession || !inPlaybackScreen(playSession)) return; // Media3 shows its own strip
+        paintChannelStrip(info);
+        clearTimeout(channelStripTimer);
+        channelStripTimer = setTimeout(hideChannelStrip, CHANNEL_STRIP_MS);
+        if (late) {
+            stepChannel(playSession, late > 0 ? 'up' : 'down');
+            channelStep.steps = late;
+        }
+    }
+
+    function paintChannelStrip(info) {
+        if (!channelStrip) {
+            channelStrip = document.createElement('div');
+            channelStrip.className = 'tv-shell-channel-strip';
+            channelStrip.setAttribute('role', 'status');
+        }
+        channelStrip.textContent = info.title || info.name;
+        if (info.programme) {
+            var programme = document.createElement('small');
+            programme.textContent = info.programme;
+            channelStrip.appendChild(programme);
+        }
+        var host = document.fullscreenElement || (playSession && playSession.surface);
+        if (host && channelStrip.parentNode !== host) host.appendChild(channelStrip);
+    }
+
+    function hideChannelStrip() {
+        clearTimeout(channelStripTimer);
+        if (channelStrip && channelStrip.parentNode) channelStrip.parentNode.removeChild(channelStrip);
+    }
+
+    /**
+     * Back on a live channel (web player or Media3): the live page lets the channel go and shows
+     * the list it was opened from, without the player and its guide (tv-shell-channel-bridge.ts);
+     * the focus goes to the channel's entry. A page that does not listen keeps it stopped there.
+     */
+    function leaveChannel(entry) {
+        stoppedChannel = { label: entry.label };
+        window.dispatchEvent(new CustomEvent('tvshell-leave-channel'));
+        // Opened from another page (Search opens the channel in Live TV): that page again; its
+        // return (onRouteChange) puts the focus back on the entry OK was pressed on.
+        if (entry.path && entry.path !== location.pathname && canGoBackInApp()) {
+            history.back();
+            return;
+        }
+        returnToChannel(entry);
+    }
+
+    /** Focus the entry of the channel that just stopped, or the one it was opened from. */
+    function returnToChannel(entry) {
+        var since = performance.now();
         settle(function () {
-            if (opener.el.isConnected && isShown(opener.el)) {
-                setFocus(opener.el);
+            if (entry.el && entry.el.isConnected && isShown(entry.el)) {
+                setFocus(entry.el);
                 return true;
             }
-            return returnTo(opener, true);
+            if (returnTo(entry, true)) return true;
+            // A long list may not have the new channel's row drawn.
+            var first = performance.now() - since > 1500 && entry.first;
+            return !!first && returnTo(first, true);
         });
-        return true;
     }
 
     /** Is the focus on the picture (not on one of the player's controls)? */
@@ -2398,6 +2559,7 @@
     /** OK or any arrow on the picture: show the controls and land on play/pause. */
     function showPlayerControls(session) {
         var video = sessionVideo(session);
+        session.controlsOpen = true;
         if (video) revealPlayerControls(video);
         var tries = 0;
         (function land() {
@@ -2510,7 +2672,7 @@
                 var still = document.querySelector('app-portal-inline-player .player-shell');
                 if (still && isVisible(still)) return false;
                 if (!opener) return true;
-                if (opener.el.isConnected && isShown(opener.el)) {
+                if (opener.el && opener.el.isConnected && isShown(opener.el)) {
                     setFocus(opener.el);
                     return true;
                 }
@@ -2580,6 +2742,11 @@
         installStyle();
         installFocusMirror();
         document.addEventListener('keydown', onKeyDown, true);
+        window.addEventListener(CHANNEL_INFO_EVENT, onChannelInfo);
+        // Media3's Up/Down reach the page the same way.
+        window.addEventListener(CHANNEL_STEP_EVENT, function (event) {
+            if (!(event.detail && event.detail.probe)) channelMoved = true;
+        }, true);
         // Keyups arrive in queue order: a keydown after one is a new press, however late it runs.
         document.addEventListener('keyup', function (e) {
             if (DIR[e.key]) heldArrow = null;

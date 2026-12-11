@@ -112,6 +112,7 @@ import {
     SettingsStore,
 } from '@iptvnator/services';
 import {
+    onTvShellLeaveChannel,
     tvShellChannelBridge,
     type RemoteControlBridge,
 } from '@iptvnator/services/tv-shell-channel-bridge';
@@ -945,6 +946,11 @@ export class LiveStreamLayoutComponent
                 this.unsubscribeRemoteCommand = unsubscribe;
             }
         }
+        // Back on a live channel in the Android TV app: the list again,
+        // without the player and its guide.
+        this.destroyRef.onDestroy(
+            onTvShellLeaveChannel(() => this.leaveTvChannel())
+        );
 
         this.liveChannelSortMode.set(
             restorePortalChannelSortMode(LIVE_CHANNEL_SORT_STORAGE_KEY)
@@ -1246,6 +1252,22 @@ export class LiveStreamLayoutComponent
         );
     }
 
+    /** The category on screen when a channel was opened ("All items": null). */
+    private categoryBeforePlay?: number | null;
+
+    private leaveTvChannel(): void {
+        // Opened from "All items": that grid again, not the channel's category.
+        if (this.categoryBeforePlay === null)
+            this.xtreamStore.setSelectedCategory(null);
+        this.categoryBeforePlay = undefined;
+        this.tuneRequests.invalidate();
+        this.panelPlayback.set(null);
+        this.activeLiveItemId.set(null);
+        this.activeGuideItem.set(null);
+        this.panelCatchupProgram.set(null);
+        this.activeLiveProviderCategoryId = null;
+    }
+
     private handleRemoteChannelChange(direction: 'up' | 'down'): void {
         const selectionBased = this.usesSelectionForRemote();
         const tuning = selectionBased
@@ -1457,6 +1479,7 @@ export class LiveStreamLayoutComponent
     }
 
     private selectLiveItemCategory(item: XtreamLiveChannelItem): void {
+        this.categoryBeforePlay = this.selectedCategoryId();
         const categoryId = Number(item.category_id);
         if (Number.isFinite(categoryId) && categoryId > 0) {
             this.xtreamStore.setSelectedCategory(categoryId);

@@ -1,9 +1,10 @@
 /**
  * Media3 on a live channel (TV layout, bridge simulated), at 1280×720 and 960×540:
  *
- *   Media3's Down / Up        the web app picks the next / previous channel of the same category
+ *   Media3's Up / Down        the web app picks the next / previous channel of the same category
  *                             and sends it to the same Media3 session (`replaceNative`), with its
  *                             name; Media3 is never closed and reopened for it
+ *   Back in Media3            returns to the entry of the channel last watched
  *   the guide strip           Media3 gets the channel's number, name and current programme
  *                             (`nativeChannelInfo`) from the live page's status
  *   the provider              never sees a web connection while Media3 has the channel
@@ -105,15 +106,15 @@ for (const [width, height] of [[1280, 720], [960, 540]]) {
     check(!!first && first[2]?.live === true, 'OK sends channel 03 to Media3');
     const firstId = streamId(first?.[2]?.url);
 
-    console.log('2. Media3\'s Down: the next channel of the category, in the same Media3');
+    console.log('2. Media3\'s Up: the next channel of the category, in the same Media3');
     await page.waitForTimeout(1000);
-    await step(page, 'down');
-    const down = await waitFor(4000, async () => (await sent(page, 'replaceNative'))[0]);
-    check(!!down, 'the web app answers with replaceNative');
-    check(down?.[1] === first?.[1], 'for the same Media3 session (not a new playNative)');
-    check(!!down && streamId(down[2]?.url) !== firstId && down[2]?.live === true,
-        `with another live stream (${firstId} → ${streamId(down?.[2]?.url)})`);
-    check(/Channel 04/.test(down?.[2]?.title ?? ''), `the next channel of the category, with its name ("${down?.[2]?.title ?? ''}")`);
+    await step(page, 'up');
+    const next = await waitFor(4000, async () => (await sent(page, 'replaceNative'))[0]);
+    check(!!next, 'the web app answers with replaceNative');
+    check(next?.[1] === first?.[1], 'for the same Media3 session (not a new playNative)');
+    check(!!next && streamId(next[2]?.url) !== firstId && next[2]?.live === true,
+        `with another live stream (${firstId} → ${streamId(next?.[2]?.url)})`);
+    check(/Channel 04/.test(next?.[2]?.title ?? ''), `the next channel of the category, with its name ("${next?.[2]?.title ?? ''}")`);
     check((await sent(page, 'stopNative')).length === 0 && (await sent(page, 'playNative')).length === 1,
         'Media3 is not stopped or reopened');
 
@@ -123,15 +124,24 @@ for (const [width, height] of [[1280, 720], [960, 540]]) {
     check(!!strip && /^\d+\. /.test(strip.title), `the strip names the channel with its number ("${strip?.title ?? ''}")`);
     console.log(`     programme: "${strip?.programme ?? ''}"`);
 
-    console.log('3. Media3\'s Up: back to the previous channel');
-    await page.waitForTimeout(800);
-    await step(page, 'up');
-    const up = await waitFor(4000, async () => (await sent(page, 'replaceNative'))[1]);
-    check(!!up && streamId(up[2]?.url) === firstId && /Channel 03/.test(up[2]?.title ?? ''),
-        `Up returns to channel 03 ("${up?.[2]?.title ?? ''}")`);
+    console.log('3. Media3\'s Down: the previous channel');
+    for (const [at, channel] of [[1, '03'], [2, '02']]) {
+        await page.waitForTimeout(800);
+        await step(page, 'down');
+        const previous = await waitFor(4000, async () => (await sent(page, 'replaceNative'))[at]);
+        check(new RegExp(`Channel ${channel}`).test(previous?.[2]?.title ?? ''),
+            `Down plays channel ${channel} ("${previous?.[2]?.title ?? ''}")`);
+    }
     await page.waitForTimeout(1500);
     const web = await page.evaluate(() =>
         !!document.querySelector('app-web-player-view :is(app-html-video-player, app-vjs-player, app-art-player)'));
+
+    console.log('4. Back in Media3: on the entry of channel 02, the last one watched');
+    await page.evaluate((id) => window.dispatchEvent(new CustomEvent('iptvnator:android-playback-result', {
+        detail: { id, result: { started: true, playedMs: 4000, positionMs: 0, durationMs: 0 } },
+    })), first?.[1]);
+    const focus = () => page.evaluate(() => (document.activeElement?.getAttribute('aria-label') || document.activeElement?.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 60));
+    check(await waitFor(4000, async () => /Group 01 Channel 02/.test(await focus())), `the focus is on it ("${await focus()}")`);
     watching = false;
     await watcher;
     check(!web && most === 0, `no web player and no web connection meanwhile (most at once: ${most})`);

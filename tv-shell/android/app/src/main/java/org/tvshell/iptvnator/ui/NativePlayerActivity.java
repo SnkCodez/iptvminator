@@ -156,6 +156,10 @@ public final class NativePlayerActivity extends Activity {
         audibleVolume = nativeVolume > 0f ? nativeVolume : getIntent().getFloatExtra("audibleVolume", 0.5f);
         if (audibleVolume == 0f) audibleVolume = 0.5f;
         live = getIntent().getBooleanExtra("live", false);
+        // A live channel on the TV: starting, changing channel or a stall must not bring the
+        // controls up by themselves, or the next Up/Down would move between them instead of
+        // changing the channel. OK, Left/Right, Back and the media keys still show them.
+        if (tvLayout && live) view.setControllerAutoShow(false);
         hls = getIntent().getBooleanExtra("hls", false);
         seedCaptions = getIntent().getBooleanExtra("captions", false);
         position = live ? 0 : getIntent().getLongExtra("position", 0);
@@ -552,9 +556,10 @@ public final class NativePlayerActivity extends Activity {
     };
 
     /**
-     * TV layout, a live channel, controls hidden: Up/Down ask the web app for the previous or next
-     * channel of the category (one at a time: ChannelZapper). With the controls up, Up/Down keep
-     * moving between them.
+     * TV layout, a live channel, controls hidden: Up asks the web app for the next channel of the
+     * category and Down for the previous one (one at a time: ChannelZapper; the web app's bridge,
+     * tvShellChannelBridge, gives each key its meaning). With the controls up, Up/Down keep moving
+     * between them.
      */
     private boolean handleChannelKey(KeyEvent event) {
         int code = event.getKeyCode();

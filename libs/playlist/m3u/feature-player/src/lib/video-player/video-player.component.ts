@@ -128,6 +128,7 @@ import {
     TmdbEnrichmentService,
 } from '@iptvnator/services';
 import {
+    onTvShellLeaveChannel,
     tvShellChannelBridge,
     type RemoteControlBridge,
 } from '@iptvnator/services/tv-shell-channel-bridge';
@@ -156,7 +157,10 @@ import {
 import { M3uEpgGuideSourceService } from '../epg-guide/m3u-epg-guide-source.service';
 import { M3uVodDetailComponent } from '../m3u-vod-detail/m3u-vod-detail.component';
 import { M3uFullscreenChannelListComponent } from './fullscreen-channel-list/m3u-fullscreen-channel-list.component';
-import { createM3uChannelPlaybackRequest } from './m3u-channel-playback-actions';
+import {
+    createM3uChannelPlaybackRequest,
+    m3uChannelsForStep,
+} from './m3u-channel-playback-actions';
 
 const M3U_EPG_GUIDE_HEADER_ACTION_ID = 'm3u-epg-guide';
 const M3U_SIDEBAR_STORAGE_KEY = 'm3u-sidebar-width';
@@ -746,6 +750,10 @@ export class VideoPlayerComponent
 
     private unsubscribeRemoteChannelChange?: () => void;
     private unsubscribeRemoteCommand?: () => void;
+    /** Back on a live channel in the Android TV app: the list, without the player. */
+    private readonly unsubscribeTvLeave = onTvShellLeaveChannel(() =>
+        this.store.dispatch(ChannelActions.resetActiveChannel())
+    );
     private statusSubscription?: Subscription;
     private lastKnownVolume = 1;
     private lastRecordedRecentKey = '';
@@ -1100,7 +1108,12 @@ export class VideoPlayerComponent
                 })
             )
             .subscribe({
-                next: ({ channels, activeChannel }) => {
+                next: ({ channels: all, activeChannel }) => {
+                    const channels = m3uChannelsForStep(
+                        all,
+                        activeChannel,
+                        this.activeView()
+                    );
                     const nextChannel = getAdjacentChannelItem(
                         this.isLivePlayerFullscreen()
                             ? channels.filter((channel) =>
@@ -1130,6 +1143,7 @@ export class VideoPlayerComponent
         this.workspaceHeaderContext.clearAction(M3U_EPG_GUIDE_HEADER_ACTION_ID);
         this.unsubscribeRemoteChannelChange?.();
         this.unsubscribeRemoteCommand?.();
+        this.unsubscribeTvLeave();
         this.statusSubscription?.unsubscribe();
         // Leaving the player would otherwise keep the last channel advertised
         // as live on the remote forever.
