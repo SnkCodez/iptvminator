@@ -156,6 +156,9 @@ for (const [width, height] of [[1280, 720], [960, 540]]) {
             const video = document.querySelector('app-web-player-view video');
             if (!video || video.closest('app-portal-inline-player')) return;
             if (!started.has(video)) {
+                // A slow provider (set by the test): the new channel starts this many ms later.
+                video.__seenAt = video.__seenAt || performance.now();
+                if (performance.now() - video.__seenAt < (window.__startDelayMs || 0)) return;
                 started.add(video);
                 const since = performance.now();
                 Object.defineProperty(video, 'paused', { configurable: true, get: () => false });
@@ -218,6 +221,23 @@ for (const [width, height] of [[1280, 720], [960, 540]]) {
         s = await state(page);
         check(/Channel 08$/.test(s.strip), `a held Up moves one channel ("${s.strip}")`);
 
+        console.log('3b. a slow channel: Up and Down while it is still loading');
+        await waitFor(8000, async () => !(await state(page)).bar);
+        await page.evaluate(() => { window.__startDelayMs = 6000; });
+        let from = await playing(3000);
+        s = await zap(page, 'ArrowUp', from);
+        const loadingFocus = (await state(page)).focus;
+        await page.waitForTimeout(1500);
+        from = await playing(3000);
+        s = await zap(page, 'ArrowUp', from);
+        check(!!s.path && s.path !== from, `Up while the channel loads changes it again ("${s.strip}", focus was "${loadingFocus}")`);
+        await page.waitForTimeout(1500);
+        from = await playing(3000);
+        s = await zap(page, 'ArrowDown', from);
+        check(!!s.path && s.path !== from, `and so does Down ("${s.strip}")`);
+        await page.evaluate(() => { window.__startDelayMs = 0; });
+        await waitFor(10000, async () => !(await state(page)).bar);
+
         console.log('4. OK shows the controls; with them up, the arrows move between them');
         await waitFor(8000, async () => !(await state(page)).bar);
         const before = await playing(3000);
@@ -232,10 +252,28 @@ for (const [width, height] of [[1280, 720], [960, 540]]) {
         s = await zap(page, 'ArrowUp', before);
         check(!!s.path && s.path !== before, `once they hide, Up changes the channel again ("${s.strip}")`);
 
+        console.log('4b. controls open: Back closes them and Up changes the channel at once');
+        await waitFor(8000, async () => !(await state(page)).bar);
+        const third = await playing(3000);
+        await page.keyboard.press('Enter');
+        await page.waitForTimeout(500);
+        check((await state(page)).bar, 'OK opened the controls');
+        await back(page);
+        const note = await page.evaluate(() => document.querySelector('.tv-shell-timeline-note')?.textContent ?? '');
+        const closed = await waitFor(800, async () => !(await state(page)).bar);
+        check(!!closed && (await state(page)).full, 'the first Back closes the controls, still in fullscreen');
+        check(/Back again|Atrás otra vez/.test(note), `with "press Back again to exit" ("${note}")`);
+        s = await zap(page, 'ArrowUp', third);
+        check(!!s.path && s.path !== third && !s.onControls, `right after it, Up changes the channel ("${s.strip}")`);
+
+        console.log('4c. controls hidden: the first Back does not show them');
+        await waitFor(8000, async () => !(await state(page)).bar);
+        await back(page);
+        await page.waitForTimeout(600);
+        check(!(await state(page)).bar && (await state(page)).full, 'no controls after the first Back, still in fullscreen');
+
         console.log('5. Back twice: on the entry of the channel last watched');
         const name = s.strip.replace(/^\d+\. /, '');
-        await back(page);
-        await page.waitForTimeout(400);
         await back(page);
         check(await waitFor(4000, async () => (await streams()).live === 0), 'the channel stops (no connection left)');
         const landed = await waitFor(4000, async () => {

@@ -1,4 +1,4 @@
-import { InjectionToken, inject } from '@angular/core';
+import { DestroyRef, InjectionToken, inject } from '@angular/core';
 import {
     ControlsVisibility,
     HIDE_CONTROLS_DELAY_MS,
@@ -18,14 +18,28 @@ export const TV_REMOTE_CONTROLS = new InjectionToken<boolean>(
 
 export const TV_REMOTE_HIDE_CONTROLS_DELAY_MS = 4000;
 
+/**
+ * Sent on the window by the TV's remote layer (tv-shell tv.js): Back on a live
+ * channel closes the controls at once, so Up/Down change the channel again.
+ */
+export const TV_REMOTE_HIDE_CONTROLS_EVENT = 'tvshell-hide-controls';
+
 /** The controls' auto-hide, for a remote on the TV or a pointer/keyboard elsewhere. */
 export function injectControlsVisibility(
     canHide: () => boolean
 ): ControlsVisibility {
     const remote = !!inject(TV_REMOTE_CONTROLS, { optional: true });
-    return new ControlsVisibility(
+    const visibility = new ControlsVisibility(
         canHide,
         remote ? TV_REMOTE_HIDE_CONTROLS_DELAY_MS : HIDE_CONTROLS_DELAY_MS,
         remote
     );
+    if (remote && typeof window !== 'undefined') {
+        const hide = () => visibility.hide();
+        window.addEventListener(TV_REMOTE_HIDE_CONTROLS_EVENT, hide);
+        inject(DestroyRef).onDestroy(() =>
+            window.removeEventListener(TV_REMOTE_HIDE_CONTROLS_EVENT, hide)
+        );
+    }
+    return visibility;
 }

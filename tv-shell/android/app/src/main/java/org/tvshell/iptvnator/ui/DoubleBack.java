@@ -22,6 +22,14 @@ final class DoubleBack {
         return false;
     }
 
+    /**
+     * The first Back on a movie or an episode shows the controls (to pause or seek before
+     * leaving); on a live channel it closes them, so Up/Down change the channel at once.
+     */
+    static boolean firstBackShowsControls(boolean live) {
+        return !live;
+    }
+
     /** Is the "press Back again" notice still on at {@code now}? */
     boolean noticeShown(long now) {
         return armed && now < armedUntil;

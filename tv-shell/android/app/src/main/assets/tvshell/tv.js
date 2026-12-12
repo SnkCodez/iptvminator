@@ -1093,8 +1093,13 @@
                 // A held key is one press: each channel is a new connection to the provider. (The
                 // keys the shell forwards carry no `repeat`.)
                 if (!event.repeat && heldArrow !== event.key) stepChannel(playSession, dir);
+                else channelLog(dir + ' held: ignored');
                 heldArrow = event.key;
                 return;
+            }
+            if ((dir === 'up' || dir === 'down') && playSession && playSession.kind === 'live' &&
+                    inPlaybackScreen(playSession)) {
+                channelLog(dir + ': no channel change (controls open)');
             }
             if ((dir === 'left' || dir === 'right') && isTimeline(active)) {
                 event.preventDefault();
@@ -2360,8 +2365,19 @@
     /** First Back on the picture: the controls, and "press Back again to exit" for 3 s. */
     function armPlaybackExit(session) {
         exitPlaybackUntil = performance.now() + EXIT_PLAYBACK_MS;
-        showPlayerControls(session);
+        // A live channel: Back closes the controls instead (Up/Down change the channel again at
+        // once); a movie or an episode shows them, to pause or seek before leaving.
+        if (session.kind === 'live') hidePlayerControls(session);
+        else showPlayerControls(session);
         showTimelineNote(session.surface, playbackText('exit'), EXIT_PLAYBACK_MS);
+    }
+
+    /** Closes the player's controls now (player-controls listens on the window) and focuses the picture. */
+    function hidePlayerControls(session) {
+        session.controlsOpen = false;
+        window.dispatchEvent(new CustomEvent('tvshell-hide-controls'));
+        var video = sessionVideo(session);
+        if (video && ensureFocusable(video)) setFocus(video, { silent: true });
     }
 
     /** The close button of a panel open in the playing player (the gear's settings). */
@@ -2402,6 +2418,12 @@
     var channelMoved = false; // Up/Down was pressed and the new channel's name has not arrived yet
     var channelStrip = null, channelStripTimer = 0;
 
+    /** Channel up/down diagnostics in the TV's logcat (fixed words, never channel names). */
+    function channelLog(text) {
+        if (isAndroid) native('channelLog', text);
+        else log('[channel] ' + text);
+    }
+
     /** Sends a step to the live page. True when there is one listening. */
     function askChannel(dir, probe) {
         return !window.dispatchEvent(new CustomEvent(CHANNEL_STEP_EVENT, {
@@ -2426,8 +2448,10 @@
         // One change at a time; presses meanwhile are added to it, so none is lost.
         if (channelStep) {
             channelStep.steps += dir === 'up' ? 1 : -1;
+            channelLog(dir + ' added to the change on its way (' + channelStep.steps + ')');
             return;
         }
+        channelLog(dir + ': stopping the channel');
         var own = channelStep = { timer: 0, steps: dir === 'up' ? 1 : -1 };
         session.controlsOpen = false;
         exitPlaybackUntil = 0;
@@ -2446,11 +2470,13 @@
             }
             var steps = own.steps;
             own.steps = 0;
+            channelLog('asking the page for ' + steps + ' channel(s)');
             for (var i = Math.abs(steps); i > 0; i--) askChannel(steps > 0 ? 'up' : 'down', false);
             // The new stream lifts the stop by itself. No answer (a category with one channel, or
             // an Up and a Down that cancel out): the same channel plays again.
             own.timer = setTimeout(function () {
                 if (channelStep !== own) return;
+                channelLog('no new channel from the page: the same one again');
                 channelStep = null;
                 channelMoved = false;
                 window.dispatchEvent(new CustomEvent('tvshell-resume-playback'));
@@ -2479,6 +2505,7 @@
         }
         channelMoved = false;
         var late = channelStep ? channelStep.steps : 0;
+        channelLog('new channel on screen' + (late ? ', then ' + late + ' more' : ''));
         if (channelStep) clearTimeout(channelStep.timer);
         channelStep = null;
         if (!playSession || !inPlaybackScreen(playSession)) return; // Media3 shows its own strip

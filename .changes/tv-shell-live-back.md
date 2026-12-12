@@ -3,4 +3,4 @@ type: fix
 area: tv-shell
 ---
 
-On Android TV, Back on a live channel stops it and returns straight to the list it was opened from (a category, All items, Favorites, Search or an M3U playlist), with the focus on that channel, instead of a split view with a small player and a small guide.
+On Android TV, the first Back on a live channel closes the controls, so Up and Down change the channel right away; the second Back stops it and returns to the list it was opened from (a category, All items, Favorites, Search or an M3U playlist), focus on that channel, without the small player and guide.

@@ -32,6 +32,14 @@ final class TvShellBridge {
                 Log.i(ShellApp.TAG, "web app ready");
                 activity.onWebAppReady();
                 break;
+            case "channelLog": {
+                // Channel up/down diagnostics from tv.js: short fixed words only, never page data.
+                String text = stringAt(args, 1);
+                if (text != null && text.matches("[a-z0-9 :.,()+-]{1,120}")) {
+                    Log.d(ShellApp.TAG, "[channel] web " + text);
+                }
+                break;
+            }
             case "playNative":
                 if (args.size() == 3) {
                     String id = stringAt(args, 1);

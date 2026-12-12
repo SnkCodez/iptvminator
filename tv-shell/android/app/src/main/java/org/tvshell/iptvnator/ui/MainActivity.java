@@ -913,6 +913,9 @@ public class MainActivity extends ComponentActivity {
         View fullscreenView = customView;
         KeyEvent nativeKey = new KeyEvent(event);
         String type = action == KeyEvent.ACTION_DOWN ? "keydown" : "keyup";
+        if (key.startsWith("Arrow")) {
+            Log.d(ShellApp.TAG, "[channel] web fullscreen " + type + " " + key + " repeat " + event.getRepeatCount());
+        }
         webView.evaluateJavascript(
             "window.__tvShell && window.__tvShell.key && window.__tvShell.key('" + type + "','" + key + "')",
             handled -> {
@@ -1017,14 +1020,22 @@ public class MainActivity extends ComponentActivity {
      * session switches streams; Media3 closes the old connection before opening the new one.
      */
     void replaceNative(String id, Object payload) {
-        if (!id.equals(nativePlaybackId)) return;
+        if (!id.equals(nativePlaybackId)) {
+            Log.d(ShellApp.TAG, "[channel] replaceNative ignored: another session");
+            return;
+        }
+        Log.d(ShellApp.TAG, "[channel] replaceNative from the page");
         Intent stream = NativePlaybackRequest.toIntent(this, payload);
         if (stream != null) NativeChannelBus.replace(stream);
     }
 
     /** Media3's Up (next) / Down (previous) on a live channel: the web app picks it in the category. */
     private void stepNativeChannel(String direction) {
-        if (!pageReady || nativePlaybackId == null) return;
+        if (!pageReady || nativePlaybackId == null) {
+            Log.d(ShellApp.TAG, "[channel] step " + direction + " dropped: page not ready or no session");
+            return;
+        }
+        Log.d(ShellApp.TAG, "[channel] step " + direction + " to the page");
         js("window.dispatchEvent(new CustomEvent('iptvnator:android-channel-step',{detail:{direction:"
             + JSONObject.quote(direction) + "}}))");
     }

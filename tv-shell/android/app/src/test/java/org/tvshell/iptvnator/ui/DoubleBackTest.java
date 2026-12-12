@@ -23,6 +23,9 @@ public class DoubleBackTest {
         again.press(0);
         again.press(100);
         check(again.press(200), false, "after leaving, a Back is a first one again");
+
+        check(DoubleBack.firstBackShowsControls(false), true, "a movie: the first Back shows the controls");
+        check(DoubleBack.firstBackShowsControls(true), false, "a live channel: the first Back closes them");
         System.out.println("Double Back checks passed");
     }
 }

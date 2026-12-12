@@ -567,17 +567,33 @@ public final class NativePlayerActivity extends Activity {
             || (code != KeyEvent.KEYCODE_DPAD_UP && code != KeyEvent.KEYCODE_DPAD_DOWN
                 && code != KeyEvent.KEYCODE_CHANNEL_UP && code != KeyEvent.KEYCODE_CHANNEL_DOWN)) return false;
         boolean channelKey = code == KeyEvent.KEYCODE_CHANNEL_UP || code == KeyEvent.KEYCODE_CHANNEL_DOWN;
-        if (!channelKey && view.isControllerFullyVisible()) return false;
-        if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0
-            && channelZapper.request(SystemClock.uptimeMillis())) {
-            boolean up = code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_CHANNEL_UP;
-            if (!NativeChannelBus.step(up ? "up" : "down")) channelZapper.settled();
+        boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
+        if (!channelKey && view.isControllerFullyVisible()) {
+            if (down) channelLog("controls up: the key moves between them");
+            return false;
+        }
+        if (!down) return true;
+        if (event.getRepeatCount() > 0) return true;
+        boolean up = code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_CHANNEL_UP;
+        if (!channelZapper.request(SystemClock.uptimeMillis())) {
+            channelLog((up ? "up" : "down") + " ignored: a change is on its way");
+        } else if (!NativeChannelBus.step(up ? "up" : "down")) {
+            channelLog((up ? "up" : "down") + " dropped: no page to ask");
+            channelZapper.settled();
+        } else {
+            channelLog((up ? "up" : "down") + " sent to the page");
         }
         return true;
     }
 
+    /** Channel up/down diagnostics in logcat (tag TvShell): no stream addresses or names. */
+    private static void channelLog(String message) {
+        android.util.Log.d(org.tvshell.iptvnator.ShellApp.TAG, "[channel] media3 " + message);
+    }
+
     /** The web app's next channel: stop the old stream (closing its connection), then play the new. */
     private void replaceLiveStream(Intent next) {
+        channelLog("new stream from the page");
         channelZapper.settled();
         HttpUrl url = HttpUrl.parse(String.valueOf(next.getStringExtra("url")));
         if (isFinishing() || player == null || !live || url == null) return;
@@ -670,11 +686,14 @@ public final class NativePlayerActivity extends Activity {
         int code = event.getKeyCode();
         if (code == KeyEvent.KEYCODE_BACK || code == KeyEvent.KEYCODE_MEDIA_STOP) {
             if (event.getAction() != KeyEvent.ACTION_UP || event.isCanceled()) return true;
-            // TV layout: Back twice to leave (the first shows the controls and the notice). Stop,
-            // and the error screen ("press Back to return"), leave at once.
+            // TV layout: Back twice to leave. The first shows the notice and, on a movie or an
+            // episode, the controls; on a live channel it closes them, so Up/Down change the
+            // channel again at once. Stop, and the error screen ("press Back to return"), leave
+            // at once.
             if (tvLayout && code == KeyEvent.KEYCODE_BACK && !failed
                     && !doubleBack.press(SystemClock.uptimeMillis())) {
-                if (view != null) view.showController();
+                if (view != null && DoubleBack.firstBackShowsControls(live)) view.showController();
+                else if (view != null) view.hideController();
                 Toast.makeText(this, R.string.native_playback_exit_hint, Toast.LENGTH_SHORT).show();
                 return true;
             }
