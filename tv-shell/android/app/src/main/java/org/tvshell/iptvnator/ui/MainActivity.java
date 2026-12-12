@@ -1025,9 +1025,14 @@ public class MainActivity extends ComponentActivity {
             return;
         }
         Log.d(ShellApp.TAG, "[channel] replaceNative from the page");
+        handler.removeCallbacks(flushPage);
         Intent stream = NativePlaybackRequest.toIntent(this, payload);
         if (stream != null) NativeChannelBus.replace(stream);
     }
+
+    /** When a channel step is on its way, the page is asked to finish its work (see stepNativeChannel). */
+    private static final long[] PAGE_FLUSH_DELAYS_MS = {100, 300, 700, 1500, 3000, 5000};
+    private final Runnable flushPage = () -> js("window.__tvShellFlush && window.__tvShellFlush()");
 
     /** Media3's Up (next) / Down (previous) on a live channel: the web app picks it in the category. */
     private void stepNativeChannel(String direction) {
@@ -1036,6 +1041,11 @@ public class MainActivity extends ComponentActivity {
             return;
         }
         Log.d(ShellApp.TAG, "[channel] step " + direction + " to the page");
+        // Behind Media3 the page is hidden and Chromium throttles its timers (down to once a
+        // minute), so its scheduler would answer late. These calls are never throttled: each asks
+        // the page to finish its pending work now, until the new channel arrives.
+        handler.removeCallbacks(flushPage);
+        for (long delay : PAGE_FLUSH_DELAYS_MS) handler.postDelayed(flushPage, delay);
         js("window.dispatchEvent(new CustomEvent('iptvnator:android-channel-step',{detail:{direction:"
             + JSONObject.quote(direction) + "}}))");
     }

@@ -575,15 +575,21 @@ public final class NativePlayerActivity extends Activity {
         if (!down) return true;
         if (event.getRepeatCount() > 0) return true;
         boolean up = code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_CHANNEL_UP;
-        if (!channelZapper.request(SystemClock.uptimeMillis())) {
-            channelLog((up ? "up" : "down") + " ignored: a change is on its way");
-        } else if (!NativeChannelBus.step(up ? "up" : "down")) {
-            channelLog((up ? "up" : "down") + " dropped: no page to ask");
-            channelZapper.settled();
-        } else {
-            channelLog((up ? "up" : "down") + " sent to the page");
-        }
+        int step = channelZapper.press(up ? 1 : -1, SystemClock.uptimeMillis());
+        if (step == 0) channelLog((up ? "up" : "down") + " waits for the change on its way");
+        else sendChannelStep(step);
         return true;
+    }
+
+    /** One step (1 = Up, -1 = Down) to the web app; with no page to ask, the waiting ones are dropped. */
+    private void sendChannelStep(int step) {
+        String direction = step > 0 ? "up" : "down";
+        if (NativeChannelBus.step(direction)) {
+            channelLog(direction + " sent to the page");
+            return;
+        }
+        channelLog(direction + " dropped: no page to ask");
+        channelZapper.reset();
     }
 
     /** Channel up/down diagnostics in logcat (tag TvShell): no stream addresses or names. */
@@ -594,9 +600,11 @@ public final class NativePlayerActivity extends Activity {
     /** The web app's next channel: stop the old stream (closing its connection), then play the new. */
     private void replaceLiveStream(Intent next) {
         channelLog("new stream from the page");
-        channelZapper.settled();
         HttpUrl url = HttpUrl.parse(String.valueOf(next.getStringExtra("url")));
-        if (isFinishing() || player == null || !live || url == null) return;
+        if (isFinishing() || player == null || !live || url == null) {
+            channelZapper.reset();
+            return;
+        }
         player.stop();
         player.clearMediaItems();
         stream = url;
@@ -607,6 +615,10 @@ public final class NativePlayerActivity extends Activity {
         if (title != null && channelStrip.update(title, "", SystemClock.uptimeMillis())) showChannelStrip();
         prepareStream();
         player.setPlayWhenReady(true);
+        // More presses were waiting: on to the next channel (the next replace stops this stream
+        // first, so the provider still sees one connection at a time).
+        int waiting = channelZapper.settled(SystemClock.uptimeMillis());
+        if (waiting != 0) sendChannelStep(waiting);
     }
 
     /**
@@ -710,6 +722,8 @@ public final class NativePlayerActivity extends Activity {
 
     @Override
     public void finish() {
+        // Leaving drops the presses still waiting: nothing opens a channel again afterwards.
+        channelZapper.reset();
         if (tvLayout) {
             NativeChannelBus.listenForReplacements(null);
             NativeChannelBus.listenForInfo(null);

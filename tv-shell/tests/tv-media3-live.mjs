@@ -145,6 +145,43 @@ for (const [width, height] of [[1280, 720], [960, 540]]) {
     watching = false;
     await watcher;
     check(!web && most === 0, `no web player and no web connection meanwhile (most at once: ${most})`);
+
+    console.log('5. behind Media3 the page is hidden and its timers are throttled (frozen here)');
+    await page.keyboard.press('Enter');
+    const reopened = await waitFor(4000, async () => (await sent(page, 'playNative'))[1]);
+    check(!!reopened, 'OK opens channel 02 in Media3 again');
+    await page.waitForTimeout(1000);
+    const freeze = () => page.evaluate(() => {
+        window.__frozen = [];
+        window.__realTimeout = window.setTimeout;
+        window.__realFrame = window.requestAnimationFrame;
+        window.setTimeout = (fn, ms, ...rest) => { window.__frozen.push(() => fn(...rest)); return 0; };
+        window.requestAnimationFrame = (fn) => { window.__frozen.push(() => fn(performance.now())); return 0; };
+    });
+    const thaw = () => page.evaluate(() => {
+        window.setTimeout = window.__realTimeout;
+        window.requestAnimationFrame = window.__realFrame;
+        window.__frozen.splice(0).forEach((run) => run());
+    });
+    await freeze();
+    const replacesBefore = (await sent(page, 'replaceNative')).length;
+    await step(page, 'up');
+    await sleep(600);
+    const replaced = (await sent(page, 'replaceNative')).slice(replacesBefore);
+    check(replaced.length === 1 && /Channel 03/.test(replaced[0]?.[2]?.title ?? ''),
+        `Up still reaches Media3 at once: channel 03 (${replaced.map(([, , x]) => x.title).join(', ') || 'nothing'})`);
+    check(await page.evaluate(() => typeof window.__tvShellFlush === 'function'),
+        'the app can ask the page to finish its work (window.__tvShellFlush)');
+
+    console.log('6. Back in Media3 right after Up: nothing opens the channel again');
+    await step(page, 'up');
+    await page.evaluate((id) => window.dispatchEvent(new CustomEvent('iptvnator:android-playback-result', {
+        detail: { id, result: { started: true, playedMs: 4000, positionMs: 0, durationMs: 0 } },
+    })), reopened?.[1]);
+    const playsBefore = (await sent(page, 'playNative')).length;
+    await thaw();
+    await page.waitForTimeout(3000);
+    check((await sent(page, 'playNative')).length === playsBefore, 'after leaving, Media3 is not opened again');
     await context.close();
 }
 

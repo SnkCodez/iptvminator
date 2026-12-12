@@ -22,6 +22,7 @@ import type {
 } from '../player-controls/tv-player-switch';
 import type { AndroidTvExternalPlayback } from './android-tv-external-playback';
 import type { AndroidTvPlayback } from './android-tv-playback';
+import { flushTvShellPageOnChannelStep } from './tv-shell-page-flush';
 import {
     TV_SHELL_STOP_PLAYBACK_EVENT,
     TvShellPlaybackStop,
@@ -155,6 +156,8 @@ export class TvDefaultPlayer implements TvPlayerSwitch {
     constructor(private readonly host: TvDefaultPlayerHost) {
         if (!this.active) return;
         const injector = inject(Injector);
+        // Behind Media3 this page is hidden: its work after Up/Down runs at once.
+        flushTvShellPageOnChannelStep(this.window);
         const stop = new TvShellPlaybackStop(host.playbackSessionKey);
         const media3 = host.androidPlayback;
         // Up/Down in Media3 change the live channel: the same Media3 plays the next one.
