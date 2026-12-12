@@ -90,7 +90,7 @@ public final class NativePlayerActivity extends Activity {
     private boolean tvLayout;
     private final DoubleBack doubleBack = new DoubleBack();
     private final TimelineScrub timelineScrub = new TimelineScrub();
-    private final ChannelZapper channelZapper = new ChannelZapper();
+    private final ChannelZapper<Intent> channelZapper = new ChannelZapper<>();
     private final ControlsAutoHide autoHide = new ControlsAutoHide();
     private final ChannelStrip channelStrip = new ChannelStrip();
     private SubtitlePrefs subtitlePrefs;
@@ -581,44 +581,76 @@ public final class NativePlayerActivity extends Activity {
         return true;
     }
 
-    /** One step (1 = Up, -1 = Down) to the web app; with no page to ask, the waiting ones are dropped. */
+    /**
+     * One step (1 = Up, -1 = Down) to the web app. With no page to ask, the waiting presses are
+     * dropped and a held channel opens; with no answer in time, the same (checkChannelTimeout).
+     */
     private void sendChannelStep(int step) {
         String direction = step > 0 ? "up" : "down";
         if (NativeChannelBus.step(direction)) {
             channelLog(direction + " sent to the page");
+            checkpointHandler.removeCallbacks(checkChannelTimeout);
+            checkpointHandler.postDelayed(checkChannelTimeout, ChannelZapper.TIMEOUT_MS);
             return;
         }
         channelLog(direction + " dropped: no page to ask");
-        channelZapper.reset();
+        openLiveStream(channelZapper.giveUp());
     }
+
+    private final Runnable checkChannelTimeout = () -> {
+        if (channelZapper.isPending(SystemClock.uptimeMillis())) {
+            checkpointHandler.postDelayed(this.checkChannelTimeout, 250);
+            return;
+        }
+        Intent held = channelZapper.expire(SystemClock.uptimeMillis());
+        if (held != null) {
+            channelLog("no answer in time: opening the last channel that arrived");
+            openLiveStream(held);
+        }
+    };
 
     /** Channel up/down diagnostics in logcat (tag TvShell): no stream addresses or names. */
     private static void channelLog(String message) {
         android.util.Log.d(org.tvshell.iptvnator.ShellApp.TAG, "[channel] media3 " + message);
     }
 
-    /** The web app's next channel: stop the old stream (closing its connection), then play the new. */
+    /**
+     * The web app's next channel. The old stream stops at once (closing its connection). While
+     * more presses wait, the channel is only held and the next step goes: only the channel the
+     * presses end on opens, so the provider never sees the ones in between.
+     */
     private void replaceLiveStream(Intent next) {
         channelLog("new stream from the page");
-        HttpUrl url = HttpUrl.parse(String.valueOf(next.getStringExtra("url")));
-        if (isFinishing() || player == null || !live || url == null) {
+        if (isFinishing() || player == null || !live) {
             channelZapper.reset();
             return;
         }
         player.stop();
         player.clearMediaItems();
+        // The strip shows each channel at once; the page's status adds its number and programme.
+        String title = next.getStringExtra("title");
+        if (title != null && channelStrip.update(title, "", SystemClock.uptimeMillis())) showChannelStrip();
+        int waiting = channelZapper.received(next, SystemClock.uptimeMillis());
+        if (waiting != 0) {
+            channelLog("more presses waiting: this channel is skipped");
+            sendChannelStep(waiting);
+            return;
+        }
+        checkpointHandler.removeCallbacks(checkChannelTimeout);
+        openLiveStream(next);
+    }
+
+    /** Opens a live channel the web app sent (the previous stream is already stopped). */
+    private void openLiveStream(Intent next) {
+        HttpUrl url = next == null ? null : HttpUrl.parse(String.valueOf(next.getStringExtra("url")));
+        if (url == null || isFinishing() || player == null || !live) return;
+        player.stop();
+        player.clearMediaItems();
         stream = url;
         hls = next.getBooleanExtra("hls", false);
         ended = false;
-        // The strip shows the new channel at once; the page's status adds its number and programme.
-        String title = next.getStringExtra("title");
-        if (title != null && channelStrip.update(title, "", SystemClock.uptimeMillis())) showChannelStrip();
         prepareStream();
         player.setPlayWhenReady(true);
-        // More presses were waiting: on to the next channel (the next replace stops this stream
-        // first, so the provider still sees one connection at a time).
-        int waiting = channelZapper.settled(SystemClock.uptimeMillis());
-        if (waiting != 0) sendChannelStep(waiting);
     }
 
     /**
@@ -724,6 +756,7 @@ public final class NativePlayerActivity extends Activity {
     public void finish() {
         // Leaving drops the presses still waiting: nothing opens a channel again afterwards.
         channelZapper.reset();
+        checkpointHandler.removeCallbacks(checkChannelTimeout);
         if (tvLayout) {
             NativeChannelBus.listenForReplacements(null);
             NativeChannelBus.listenForInfo(null);
