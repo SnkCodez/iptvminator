@@ -750,9 +750,10 @@ public final class NativePlayerActivity extends Activity {
         player.clearMediaItems();
         String language = next.getStringExtra("uiLanguage");
         if (language != null) uiLanguage = language;
-        // The strip shows each channel at once; the page's status adds its number and programme.
+        // The strip shows each channel at once; the page's status adds its number and programme
+        // (usually just before: then the name alone keeps them, ChannelStrip.stream).
         String title = next.getStringExtra("title");
-        if (title != null && channelStrip.update(title, "", SystemClock.uptimeMillis())) showChannelStrip();
+        if (title != null && channelStrip.stream(title, SystemClock.uptimeMillis())) showChannelStrip();
         int waiting = channelZapper.received(next, SystemClock.uptimeMillis());
         if (waiting != 0) {
             channelLog("more presses waiting: this channel is skipped");

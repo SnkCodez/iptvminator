@@ -24,6 +24,19 @@ final class ChannelStrip {
         return changed && !title.isEmpty();
     }
 
+    /**
+     * A new stream from the page (Up/Down) with only its name: true when the strip should show.
+     * The page's status for that channel ("4. Name" and programme) usually arrives just before:
+     * then the strip stays as it is. Another channel shows its name alone, never with the
+     * previous channel's number or programme, until its own status arrives.
+     */
+    boolean stream(String name, long now) {
+        String clean = name == null ? "" : name.trim();
+        if (!clean.isEmpty() && (title.equals(clean) || title.matches("\\d+\\. .*")
+                && title.substring(title.indexOf(". ") + 2).equals(clean))) return false;
+        return update(clean, "", now);
+    }
+
     /** The hidden controls came back (OK): the strip shows again, if there is one. */
     boolean reveal(long now) {
         if (title.isEmpty()) return false;
