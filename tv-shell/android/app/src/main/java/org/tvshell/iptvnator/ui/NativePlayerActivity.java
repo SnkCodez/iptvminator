@@ -88,6 +88,8 @@ public final class NativePlayerActivity extends Activity {
     private boolean seedCaptions;
     private TrackSelectionParameters trackPreferences;
     private String requestId;
+    /** The app's language (the page's), for Media3's own notices; null: the TV's. */
+    private String uiLanguage;
     /** The player picked in the "Player" menu; the web app plays the stream there. */
     private String switchTo;
     /** The app shows its TV layout: "Player" menu and double Back to leave. */
@@ -122,6 +124,7 @@ public final class NativePlayerActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedState) {
         super.onCreate(savedState);
+        uiLanguage = getIntent().getStringExtra("uiLanguage");
         requestId = getIntent().getStringExtra("requestId");
         if (requestId == null || !requestId.equals(checkpointId)) pausedCheckpoint = null;
         checkpointId = requestId;
@@ -629,6 +632,17 @@ public final class NativePlayerActivity extends Activity {
         }
     };
 
+    /** One of the app's strings in the app's language (AppLanguage), not necessarily the TV's. */
+    private String appText(int id) {
+        java.util.Locale system = getResources().getConfiguration().getLocales().get(0);
+        java.util.Locale wanted = AppLanguage.locale(uiLanguage, system);
+        if (wanted.equals(system)) return getString(id);
+        android.content.res.Configuration config =
+            new android.content.res.Configuration(getResources().getConfiguration());
+        config.setLocale(wanted);
+        return createConfigurationContext(config).getString(id);
+    }
+
     /** A live channel's errors and long stalls in logcat (tag TvShell): LiveErrorLog's fixed words. */
     private static void liveLog(String message) {
         if (message != null) android.util.Log.d(org.tvshell.iptvnator.ShellApp.TAG, "[live] " + message);
@@ -734,6 +748,8 @@ public final class NativePlayerActivity extends Activity {
         }
         player.stop();
         player.clearMediaItems();
+        String language = next.getStringExtra("uiLanguage");
+        if (language != null) uiLanguage = language;
         // The strip shows each channel at once; the page's status adds its number and programme.
         String title = next.getStringExtra("title");
         if (title != null && channelStrip.update(title, "", SystemClock.uptimeMillis())) showChannelStrip();
@@ -857,7 +873,7 @@ public final class NativePlayerActivity extends Activity {
                     && !doubleBack.press(SystemClock.uptimeMillis())) {
                 if (view != null && DoubleBack.firstBackShowsControls(live)) view.showController();
                 else if (view != null) view.hideController();
-                Toast.makeText(this, R.string.native_playback_exit_hint, Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, appText(R.string.native_playback_exit_hint), Toast.LENGTH_SHORT).show();
                 return true;
             }
             finish();

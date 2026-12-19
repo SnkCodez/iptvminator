@@ -75,7 +75,9 @@ final class NativePlaybackRequest {
             .putExtra("audibleVolume", volume(request.get("audibleVolume"), 0.5f))
             .putExtra("headers", headers)
             // The channel's name, shown when Up/Down change it inside Media3.
-            .putExtra("title", limit(text(request.get("title")), 200));
+            .putExtra("title", limit(text(request.get("title")), 200))
+            // The app's language for Media3's own texts (AppLanguage).
+            .putExtra("uiLanguage", AppLanguage.tag(limit(text(request.get("uiLanguage")), 16)));
         // The web player's subtitle look and preferred language (checked again by SubtitlePrefs).
         if (request.get("subtitles") instanceof Map<?, ?>) {
             Map<?, ?> subtitles = (Map<?, ?>) request.get("subtitles");

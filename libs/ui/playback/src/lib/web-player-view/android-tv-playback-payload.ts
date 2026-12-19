@@ -20,6 +20,13 @@ export function isHlsManifest(pathname: string, extension: string): boolean {
     );
 }
 
+/** The app's language as the page shows it (`<html lang>`, kept by the app), or ''. */
+export function appUiLanguage(): string {
+    const lang =
+        typeof document === 'undefined' ? '' : document.documentElement.lang;
+    return /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})?$/.test(lang) ? lang : '';
+}
+
 export interface NativePlaybackOptions {
     readonly live: boolean;
     readonly startTime: number;
@@ -70,6 +77,8 @@ export function nativePlaybackPayload(
         },
         volume: options.volume,
         audibleVolume: options.audibleVolume,
+        // Media3's own texts follow the app, not the TV's Android language.
+        uiLanguage: appUiLanguage(),
         // Only resume metadata crosses this bridge alongside the stream request.
         checkpoint: contentInfo && {
             profile,
