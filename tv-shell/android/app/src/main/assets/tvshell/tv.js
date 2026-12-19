@@ -2470,10 +2470,16 @@
         if (channelStep) {
             channelStep.steps += dir === 'up' ? 1 : -1;
             channelLog(dir + ' added to the change on its way (' + channelStep.steps + ')');
+            // Not asked yet: the page is asked 250 ms after the last press, not the first, so
+            // the provider never sees a channel in between.
+            if (!channelStep.asked) {
+                clearTimeout(channelStep.timer);
+                channelStep.timer = setTimeout(channelStep.ask, CHANNEL_GAP_MS);
+            }
             return;
         }
         channelLog(dir + ': stopping the channel');
-        var own = channelStep = { timer: 0, steps: dir === 'up' ? 1 : -1 };
+        var own = channelStep = { timer: 0, steps: dir === 'up' ? 1 : -1, asked: false, ask: null };
         session.controlsOpen = false;
         exitPlaybackUntil = 0;
         hideTimelineNote();
@@ -2483,8 +2489,9 @@
         session.lastTime = null;
         setPlayMode(session, 'loading');
         session.surface.dispatchEvent(new CustomEvent('tvshell-stop-playback', { bubbles: true }));
-        own.timer = setTimeout(function () {
+        own.ask = function () {
             if (channelStep !== own) return;
+            own.asked = true;
             if (playSession !== session) {
                 channelStep = null;
                 return;
@@ -2502,7 +2509,8 @@
                 channelMoved = false;
                 window.dispatchEvent(new CustomEvent('tvshell-resume-playback'));
             }, steps ? CHANNEL_ANSWER_MS : 0);
-        }, CHANNEL_GAP_MS);
+        };
+        own.timer = setTimeout(own.ask, CHANNEL_GAP_MS);
     }
 
     /** The live page's channel and programme (also its guide's updates while it plays). */

@@ -744,8 +744,20 @@ public final class NativePlayerActivity extends Activity {
             return;
         }
         checkpointHandler.removeCallbacks(checkChannelTimeout);
-        openLiveStream(next);
+        // It opens 250 ms after the last press (ChannelZapper.GAP_MS); a press before drops it.
+        checkpointHandler.removeCallbacks(openSettledChannel);
+        checkpointHandler.postDelayed(openSettledChannel,
+            Math.max(0, channelZapper.openIn(SystemClock.uptimeMillis())));
     }
+
+    private final Runnable openSettledChannel = () -> {
+        long wait = channelZapper.openIn(SystemClock.uptimeMillis());
+        if (wait > 0) {
+            checkpointHandler.postDelayed(this.openSettledChannel, wait);
+            return;
+        }
+        openLiveStream(channelZapper.open(SystemClock.uptimeMillis()));
+    };
 
     /** Opens a live channel the web app sent (the previous stream is already stopped). */
     private void openLiveStream(Intent next) {
@@ -864,6 +876,7 @@ public final class NativePlayerActivity extends Activity {
         // Leaving drops the presses still waiting and a reconnect: nothing opens a channel again.
         channelZapper.reset();
         checkpointHandler.removeCallbacks(checkChannelTimeout);
+        checkpointHandler.removeCallbacks(openSettledChannel);
         checkpointHandler.removeCallbacks(reconnectNow);
         if (tvLayout) {
             NativeChannelBus.listenForReplacements(null);

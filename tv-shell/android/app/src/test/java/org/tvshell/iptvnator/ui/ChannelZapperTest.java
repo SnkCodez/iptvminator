@@ -14,8 +14,32 @@ public class ChannelZapperTest {
         check(zapper.received("ch2", 400) == 1, "channel 2 arrives while two Ups wait: the next Up goes");
         check(zapper.received("ch3", 500) == 1, "channel 3 arrives: the last Up goes");
         check(zapper.received("ch4", 600) == 0, "channel 4 arrives with nothing waiting: it is the one to open");
+        check("ch4".equals(zapper.open(600)), "channel 4 opens (250 ms after the last press)");
         check(zapper.giveUp() == null, "channels 2 and 3 were only held, never left to open");
         check(!zapper.isPending(600), "no change on its way");
+
+        // The channel a press ends on opens 250 ms after that press, never sooner: a press in
+        // between drops it, so the provider never sees a connection that is cut at once.
+        ChannelZapper<String> gap = new ChannelZapper<>();
+        gap.press(1, 0);
+        check(gap.received("a", 100) == 0, "channel a arrives 100 ms after the press");
+        check(gap.openIn(100) == ChannelZapper.GAP_MS - 100, "it waits until 250 ms after the press");
+        check(gap.open(ChannelZapper.GAP_MS - 1) == null, "not a moment sooner");
+        check("a".equals(gap.open(ChannelZapper.GAP_MS)), "then it opens");
+        check(gap.open(ChannelZapper.GAP_MS + 10) == null, "only once");
+
+        ChannelZapper<String> again = new ChannelZapper<>();
+        again.press(1, 0);
+        again.received("a", 100);
+        check(again.press(1, 200) == 1, "a press while channel a waits: the next step goes at once");
+        check(again.open(300) == null, "and channel a never opens");
+        check(again.received("b", 300) == 0 && again.openIn(300) == 150, "channel b waits 250 ms from that press");
+        check("b".equals(again.open(450)), "channel b opens");
+
+        ChannelZapper<String> slow = new ChannelZapper<>();
+        slow.press(-1, 0);
+        check(slow.received("a", 1000) == 0 && slow.openIn(1000) == 0, "a slow answer opens at once");
+        check("a".equals(slow.open(1000)), "the slow channel opens");
 
         ChannelZapper<String> mixed = new ChannelZapper<>();
         check(mixed.press(1, 0) == 1, "Up goes");

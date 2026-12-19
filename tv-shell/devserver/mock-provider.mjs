@@ -35,6 +35,8 @@ const NEVER_STARTS_ID = 129999;
 const openLiveStreams = new Set();
 /** Large-catalog live connections opened since the start (tests/tv-live-reconnect.mjs). */
 let openedLiveStreams = 0;
+/** The large catalog's live channels opened (the last 5000), as stream ids (tests/tv-live-zapping.mjs). */
+const openedChannels = [];
 /** After GET /__cut-live?then=403&times=1: the next live requests answer that status. */
 const cutLive = { statuses: [0], times: 0, answered: [] };
 
@@ -300,7 +302,7 @@ createServer((req, res) => {
     if (url.pathname === '/__open-streams') {
         res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
         return res.end(JSON.stringify({
-            live: openLiveStreams.size, opened: openedLiveStreams, cutLeft: cutLive.times, cutAnswered: cutLive.answered, requests: [...openLiveStreams].map((r) => r.__tvRequest),
+            live: openLiveStreams.size, opened: openedLiveStreams, channels: openedChannels, cutLeft: cutLive.times, cutAnswered: cutLive.answered, requests: [...openLiveStreams].map((r) => r.__tvRequest),
         }));
     }
     // A provider that drops its live connections (they break, as a cut line does), then answers
@@ -341,6 +343,9 @@ createServer((req, res) => {
         }
         if (/^\/live\/(many|slow)\//.test(url.pathname) && existsSync(VIDEO)) {
             openedLiveStreams += 1;
+            // The channels opened, in order (the stream id only): tests/tv-live-zapping.mjs.
+            openedChannels.push(url.pathname.replace(/^.*\//, '').replace(/\.\w+$/, ''));
+            if (openedChannels.length > 5000) openedChannels.shift();
             const data = readFileSync(VIDEO);
             // CORS like a provider the web players can read: without it the browser rejects the
             // response but may keep the socket, which would look like a connection left open.
