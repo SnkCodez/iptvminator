@@ -462,7 +462,10 @@ scrolling it (also past rows a long list has not drawn yet), so no row,
 category or item is skipped: ▲ and ◀ leave the content only from its first
 row or item, and ▼ and ▶ stop at the end of a list or a row instead of
 jumping to another column. Dialogs, menus and fullscreen keep their own
-navigation.
+navigation. ▶ from a list of categories (Xtream and Stalker categories, an M3U
+playlist's groups, the Favorites folders) lands on the first item of the list,
+or, back in the same category, on the item focused last there; ◀ out of the
+list returns to the chosen category (`tv-shell/tests/tv-category-focus.mjs`).
 
 OK that opens a page (a movie, a series, a search result, Recently viewed,
 Favorites, Settings) lands on its main action, Play / Continue, as soon as it

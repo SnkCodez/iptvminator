@@ -718,6 +718,66 @@
         return el;
     }
 
+    // ------------------------------------------------------------- category lists
+    // A list of categories beside its items: Xtream and Stalker categories, an M3U playlist's
+    // groups, the Favorites folders. Right from it lands on the list's first item (top-left),
+    // never the one level with the category on screen; back in the same category, on the item
+    // focused last there. Left out of the list returns to the chosen category.
+    var CATEGORY_ENTRY = 'button.nav-item.category-item,button.nav-item.group-nav-item,button.folder-row';
+    var CATEGORY_CHOSEN = 'button.category-item--selected,button.group-nav-item.selected,button.folder-row[aria-pressed="true"]';
+    var CATEGORY_ITEM = 'button.channel-content,mat-card';
+    var categoryMemory = null; // { path, category, label, el }: the item focused last, and its category
+
+    function plainText(el) {
+        return (el.innerText || el.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim();
+    }
+
+    /** The chosen category on screen, or null (no category list here). */
+    function chosenCategory() {
+        var chosen = document.querySelector(CATEGORY_CHOSEN);
+        return chosen && isVisible(chosen) && qualifies(chosen) ? chosen : null;
+    }
+
+    /** Is `el` one of the items beside a category list? */
+    function isCategoryItem(el) {
+        return !!(el && el.matches && el.matches(CATEGORY_ITEM) && !el.closest('.cdk-overlay-container') &&
+            document.querySelector(CATEGORY_ENTRY));
+    }
+
+    /** Remembers the item focused (focusin), with the category it belongs to. */
+    function noteCategoryItem(el) {
+        if (!isCategoryItem(el)) return;
+        var chosen = chosenCategory();
+        categoryMemory = chosen ? { path: location.pathname, category: plainText(chosen), label: plainText(el), el: el } : null;
+    }
+
+    /** Where Right from the category list lands, or null to keep the usual move. */
+    function categoryListEntry() {
+        var chosen = chosenCategory();
+        if (!chosen) return null;
+        var kept = categoryMemory;
+        if (kept && kept.path === location.pathname && kept.category === plainText(chosen)) {
+            // A virtual list may have drawn the row again: the same label is the same item.
+            if (kept.el.isConnected && plainText(kept.el) === kept.label && qualifies(kept.el)) return kept.el;
+            var again = document.querySelectorAll(CATEGORY_ITEM);
+            for (var i = 0; i < again.length; i++) {
+                if (isCategoryItem(again[i]) && plainText(again[i]) === kept.label && qualifies(again[i])) return again[i];
+            }
+        }
+        var best = null, bestRect = null;
+        var items = document.querySelectorAll(CATEGORY_ITEM);
+        for (var j = 0; j < items.length; j++) {
+            var el = items[j];
+            if (!isCategoryItem(el) || !isVisible(el) || !qualifies(el)) continue;
+            var r = el.getBoundingClientRect();
+            if (!best || r.top < bestRect.top - 4 || (Math.abs(r.top - bestRect.top) <= 4 && r.left < bestRect.left)) {
+                best = el;
+                bestRect = r;
+            }
+        }
+        return best;
+    }
+
     // ------------------------------------------------------------- zones
     // The workspace splits the screen into the left rail, the top bar and the content. Spatial
     // navigation alone crossed between them: a rail icon far below (Settings) lost to a nearer
@@ -855,7 +915,11 @@
         // A sideways step into another list (rail to categories, categories to channels) lands on
         // that list's selected entry, else its first, instead of whichever entry is level with the
         // source: the Live TV rail icon sits beside the 4th category.
-        if (next && exclude && (dir === 'left' || dir === 'right')) next = { el: listEntry(next.el, exclude) };
+        var intoItems = dir === 'right' && exclude && exclude.matches && exclude.matches(CATEGORY_ENTRY) ? categoryListEntry() : null;
+        var backToCategory = !intoItems && dir === 'left' && isCategoryItem(exclude) && (!next || !isCategoryItem(next.el))
+            ? chosenCategory() : null;
+        if (intoItems || backToCategory) next = { el: intoItems || backToCategory };
+        else if (next && exclude && (dir === 'left' || dir === 'right')) next = { el: listEntry(next.el, exclude) };
         // Left into the rail returns to the icon of the section on screen.
         if (next && zones && zoneOf(next.el, zones.rail, zones.header) === 'rail') {
             next = { el: currentRailItem(zones.rail) || next.el };
@@ -2771,6 +2835,7 @@
             lastRect = rectOf(t);
             if (zoneOf(t, document.querySelector(RAIL_SELECTOR), document.querySelector(HEADER_SELECTOR)) === 'content') {
                 lastContentFocus = { el: t, path: location.pathname };
+                noteCategoryItem(t);
             }
         }, true);
         // When the focused element disappears (virtual scroll recycling, route
