@@ -32,6 +32,7 @@ import androidx.media3.common.TrackSelectionParameters;
 import androidx.media3.common.Tracks;
 import androidx.media3.common.util.Log;
 import androidx.media3.common.util.UnstableApi;
+import androidx.media3.datasource.HttpDataSource;
 import androidx.media3.datasource.okhttp.OkHttpDataSource;
 import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlayer;
@@ -74,6 +75,8 @@ public final class NativePlayerActivity extends Activity {
     private boolean failed;
     private boolean ended;
     private boolean started;
+    /** When the current buffering began (uptime ms), or -1: a long one is logged (LiveErrorLog). */
+    private long bufferingSince = -1;
     private boolean positionVerified;
     private boolean canSnapshotCurrentPlayer;
     private boolean preserveSavedPosition;
@@ -250,6 +253,7 @@ public final class NativePlayerActivity extends Activity {
 
             @Override
             public void onPlaybackStateChanged(int state) {
+                if (live) noteStall(state);
                 if (failed) return;
                 if (state == Player.STATE_READY) {
                     applyInitialSeek();
@@ -270,6 +274,10 @@ public final class NativePlayerActivity extends Activity {
                     hls = true;
                     prepareStream();
                     return;
+                }
+                if (live) {
+                    noteStall(Player.STATE_IDLE);
+                    liveLog(LiveErrorLog.error(error.getErrorCodeName(), error.errorCode, httpStatus(error), error.getCause()));
                 }
                 failed = true;
                 showError();
@@ -608,6 +616,33 @@ public final class NativePlayerActivity extends Activity {
             openLiveStream(held);
         }
     };
+
+    /** A live channel's errors and long stalls in logcat (tag TvShell): LiveErrorLog's fixed words. */
+    private static void liveLog(String message) {
+        if (message != null) android.util.Log.d(org.tvshell.iptvnator.ShellApp.TAG, "[live] " + message);
+    }
+
+    /** Times each buffering; one of at least LiveErrorLog.STALL_MS is logged when it ends. */
+    private void noteStall(int state) {
+        long now = SystemClock.uptimeMillis();
+        if (state == Player.STATE_BUFFERING) {
+            if (bufferingSince < 0) bufferingSince = now;
+            return;
+        }
+        if (bufferingSince >= 0) liveLog(LiveErrorLog.stalled(now - bufferingSince));
+        bufferingSince = -1;
+    }
+
+    /** The HTTP status behind a playback error (only its number), or -1. */
+    private static int httpStatus(PlaybackException error) {
+        for (Throwable cause = error.getCause(); cause != null; cause = cause.getCause()) {
+            if (cause instanceof HttpDataSource.InvalidResponseCodeException) {
+                return ((HttpDataSource.InvalidResponseCodeException) cause).responseCode;
+            }
+            if (cause.getCause() == cause) break;
+        }
+        return -1;
+    }
 
     /** Channel up/down diagnostics in logcat (tag TvShell): no stream addresses or names. */
     private static void channelLog(String message) {

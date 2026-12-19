@@ -184,10 +184,12 @@ jobs:
         with:
           packages: platforms;android-36 ndk;28.2.13676358
 
-      - name: Backend tests (parser fixtures, routes)
+      # The app's pure-Java rules (channel zapper, double Back, live error log, pairing...) run
+      # on the JVM; :app:assembleRelease alone would never run them.
+      - name: Backend and app JVM tests (parser fixtures, routes, player rules)
         shell: bash
         working-directory: ${{ env.SHELL_DIR }}/android
-        run: ./gradlew --no-daemon :backend:check
+        run: ./gradlew --no-daemon :backend:check :app:hostedConnectionTests
 
       - name: Build the APK
         id: apk
