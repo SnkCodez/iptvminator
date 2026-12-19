@@ -40,6 +40,21 @@ final class LiveErrorLog {
         return ms < STALL_MS ? null : "media3 stalled " + ms / 1000 + " s";
     }
 
+    /** "media3 reconnect 1/3 in 1000 ms" (LiveReconnect). */
+    static String reconnect(int attempt, int of, long waitMs) {
+        return "media3 reconnect " + attempt + "/" + of + " in " + waitMs + " ms";
+    }
+
+    /** "media3 reconnect ok after 2": the channel plays again. */
+    static String reconnected(int attempts) {
+        return "media3 reconnect ok after " + attempts;
+    }
+
+    /** "media3 gave up after 3": every attempt failed, the error shows. */
+    static String gaveUp(int attempts) {
+        return "media3 gave up after " + attempts;
+    }
+
     private static String typeName(Class<?> type) {
         while (type.getSimpleName().isEmpty() && type.getSuperclass() != null) type = type.getSuperclass();
         return type.getSimpleName();

@@ -26,6 +26,7 @@ import androidx.media3.common.MimeTypes;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.ui.CaptionStyleCompat;
+import androidx.media3.ui.PlayerView;
 import androidx.media3.ui.SubtitleView;
 import androidx.media3.common.TrackSelectionOverride;
 import androidx.media3.common.TrackSelectionParameters;
@@ -94,6 +95,13 @@ public final class NativePlayerActivity extends Activity {
     private final DoubleBack doubleBack = new DoubleBack();
     private final TimelineScrub timelineScrub = new TimelineScrub();
     private final ChannelZapper<Intent> channelZapper = new ChannelZapper<>();
+    /** A live channel that stops by itself opens again quietly (LiveReconnect). */
+    private final LiveReconnect reconnect = new LiveReconnect();
+    private final Runnable reconnectNow = () -> {
+        if (isFinishing() || player == null || !live || failed) return;
+        prepareStream();
+        player.setPlayWhenReady(true);
+    };
     private final ControlsAutoHide autoHide = new ControlsAutoHide();
     private final ChannelStrip channelStrip = new ChannelStrip();
     private SubtitlePrefs subtitlePrefs;
@@ -236,6 +244,12 @@ public final class NativePlayerActivity extends Activity {
                 started |= isPlaying;
                 if (isPlaying) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                 else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                if (!live) return;
+                if (!isPlaying) reconnect.paused();
+                else if (reconnect.playing(SystemClock.uptimeMillis())) {
+                    liveLog(LiveErrorLog.reconnected(reconnect.attempts()));
+                    showReconnecting(false);
+                }
             }
 
             @Override
@@ -275,10 +289,7 @@ public final class NativePlayerActivity extends Activity {
                     prepareStream();
                     return;
                 }
-                if (live) {
-                    noteStall(Player.STATE_IDLE);
-                    liveLog(LiveErrorLog.error(error.getErrorCodeName(), error.errorCode, httpStatus(error), error.getCause()));
-                }
+                if (live && reconnectAfter(error)) return;
                 failed = true;
                 showError();
             }
@@ -464,6 +475,7 @@ public final class NativePlayerActivity extends Activity {
     @Override
     protected void onStop() {
         if (controls != null) controls.dismiss();
+        checkpointHandler.removeCallbacks(reconnectNow);
         if (player != null) {
             snapshot();
             played = playedMs();
@@ -633,6 +645,64 @@ public final class NativePlayerActivity extends Activity {
         bufferingSince = -1;
     }
 
+    /**
+     * A live channel's error: logged, then retried quietly when LiveReconnect allows it (true).
+     * Media3 has already released the stream; stop() keeps it so until the attempt, so the
+     * provider never sees two connections.
+     */
+    private boolean reconnectAfter(PlaybackException error) {
+        noteStall(Player.STATE_IDLE);
+        int status = httpStatus(error);
+        liveLog(LiveErrorLog.error(error.getErrorCodeName(), error.errorCode, status, error.getCause()));
+        long wait = reconnect.failed(kind(error), status, SystemClock.uptimeMillis());
+        if (wait == LiveReconnect.GIVE_UP) {
+            if (reconnect.attempts() > 0) liveLog(LiveErrorLog.gaveUp(reconnect.attempts()));
+            showReconnecting(false);
+            return false;
+        }
+        liveLog(LiveErrorLog.reconnect(reconnect.attempts(), LiveReconnect.WAITS_MS.length, wait));
+        player.stop();
+        // After Media3's own view has handled the error (it hides the ring while idle).
+        checkpointHandler.post(() -> showReconnecting(reconnect.reconnecting()));
+        checkpointHandler.removeCallbacks(reconnectNow);
+        checkpointHandler.postDelayed(reconnectNow, wait);
+        return true;
+    }
+
+    /** A new channel, or leaving: no attempt is left waiting. */
+    private void cancelReconnect() {
+        checkpointHandler.removeCallbacks(reconnectNow);
+        reconnect.reset();
+        showReconnecting(false);
+    }
+
+    private static LiveReconnect.Kind kind(PlaybackException error) {
+        switch (error.errorCode) {
+            case PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW:
+                return LiveReconnect.Kind.BEHIND_LIVE_WINDOW;
+            case PlaybackException.ERROR_CODE_TIMEOUT:
+            case PlaybackException.ERROR_CODE_IO_UNSPECIFIED:
+            case PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED:
+            case PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT:
+                return LiveReconnect.Kind.NETWORK;
+            case PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS:
+                return LiveReconnect.Kind.HTTP;
+            default:
+                return LiveReconnect.Kind.OTHER;
+        }
+    }
+
+    /**
+     * The loading ring while a reconnect lasts: on its own Media3 shows none (show_buffering is
+     * "never"), and none at all while the player waits idle between attempts.
+     */
+    private void showReconnecting(boolean on) {
+        if (view == null) return;
+        view.setShowBuffering(on ? PlayerView.SHOW_BUFFERING_ALWAYS : PlayerView.SHOW_BUFFERING_NEVER);
+        View ring = view.findViewById(androidx.media3.ui.R.id.exo_buffering);
+        if (on && ring != null) ring.setVisibility(View.VISIBLE);
+    }
+
     /** The HTTP status behind a playback error (only its number), or -1. */
     private static int httpStatus(PlaybackException error) {
         for (Throwable cause = error.getCause(); cause != null; cause = cause.getCause()) {
@@ -656,6 +726,8 @@ public final class NativePlayerActivity extends Activity {
      */
     private void replaceLiveStream(Intent next) {
         channelLog("new stream from the page");
+        // A reconnect of the old channel is dropped: the new one starts afresh.
+        cancelReconnect();
         if (isFinishing() || player == null || !live) {
             channelZapper.reset();
             return;
@@ -789,9 +861,10 @@ public final class NativePlayerActivity extends Activity {
 
     @Override
     public void finish() {
-        // Leaving drops the presses still waiting: nothing opens a channel again afterwards.
+        // Leaving drops the presses still waiting and a reconnect: nothing opens a channel again.
         channelZapper.reset();
         checkpointHandler.removeCallbacks(checkChannelTimeout);
+        checkpointHandler.removeCallbacks(reconnectNow);
         if (tvLayout) {
             NativeChannelBus.listenForReplacements(null);
             NativeChannelBus.listenForInfo(null);

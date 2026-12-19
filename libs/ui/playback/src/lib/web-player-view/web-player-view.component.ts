@@ -319,7 +319,7 @@ export class WebPlayerViewComponent implements OnDestroy {
         alternativeSourceCount: () => this.alternativeSources().length,
         managedExternalPlayersAvailable: () =>
             this.runtime.supportsManagedExternalPlayers,
-        tryAutoLiveFormat: (issue) => this.liveAutoFormat.tryFallback(issue),
+        liveAutoFormat: this.liveAutoFormat,
         emitPlaybackFailed: (code) => this.playbackFailed.emit(code),
         emitExternalFallbackRequested: (request) =>
             this.externalFallbackRequested.emit(request),
@@ -355,7 +355,7 @@ export class WebPlayerViewComponent implements OnDestroy {
         binding: this.activeBinding,
         selectedPlayer: this.selectedPlayer,
         isLive: this.resolvedIsLive,
-        renderable: () => !this.liveAutoFormat.pending(),
+        renderable: () => !this.recovery.pending(),
         suspended: this.tvDefault.suspended,
         sessionKey: this.playbackSessionKey,
         handoff: this.applicationHandoff,
@@ -394,7 +394,7 @@ export class WebPlayerViewComponent implements OnDestroy {
             recovery: this.recovery,
             session: this.recoverySession,
             handoff: this.applicationHandoff,
-            pending: this.liveAutoFormat.pending,
+            pending: this.recovery.pending,
             application: this.applicationState,
             player: this.selectedPlayer,
             reloadToken: this.reloadToken,
@@ -420,7 +420,7 @@ export class WebPlayerViewComponent implements OnDestroy {
 
     handlePlaybackStarted(binding: PlaybackBinding): void {
         if (this.androidPlayback.suspended()) return;
-        this.recovery.syncSession();
+        this.recovery.playbackStarted();
         if (this.ownsBinding(binding) && !this.liveAutoFormat.pending())
             this.liveAutoFormat.started();
     }

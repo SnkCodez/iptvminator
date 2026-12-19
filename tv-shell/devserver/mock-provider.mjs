@@ -4,9 +4,13 @@
  *   GET /player_api.php?username&password[&action]   (Xtream Codes API subset;
  *       user/pass: the small catalog the suites use, many/pass: 14 categories per
  *       type with long lists, for tests/tv-zones.mjs; slow/pass: the same with
- *       movie and series details that answer 2.5 s late)
+ *       movie and series details that answer 2.5 s late; hls/pass: the large catalog
+ *       whose live channels really play, see mock-live-hls.mjs)
  *   GET /sample.m3u                                  (M3U playlist)
  *   GET /live|movie|series/...                        (a short WebM clip, if available)
+ *   GET /__open-streams                               (live connections open now, opened so far)
+ *   GET /__cut-live?then=403&times=1                  (drop the live connections; the next
+ *       `times` live requests answer `then`)
  *
  * Usage: node mock-provider.mjs [--port 43331] [--video path/to/clip.webm]
  */
@@ -14,6 +18,7 @@ import { createServer } from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createLiveHls } from './mock-live-hls.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -28,6 +33,10 @@ const BASE = `http://127.0.0.1:${PORT}`;
 const NEVER_STARTS_ID = 129999;
 /** Live responses still open (tests/tv-fullscreen.mjs: Back must close the provider connection). */
 const openLiveStreams = new Set();
+/** Large-catalog live connections opened since the start (tests/tv-live-reconnect.mjs). */
+let openedLiveStreams = 0;
+/** After GET /__cut-live?then=403&times=1: the next live requests answer that status. */
+const cutLive = { statuses: [0], times: 0, answered: [] };
 
 const liveCategories = [
     { category_id: '101', category_name: 'News', parent_id: 0 },
@@ -145,6 +154,9 @@ const catalogs = {
 };
 // `slow`: the large catalog with details that answer late, like a provider seen from a TV box.
 catalogs.slow = { ...catalogs.many, detailDelayMs: 2500 };
+// `hls`: the large catalog whose live channels really play (mock-live-hls.mjs).
+catalogs.hls = catalogs.many;
+const liveHls = createLiveHls(join(__dirname, '../../apps/web-e2e/src/fixtures/dash/clear-video.mp4'));
 
 function seriesInfo(seriesId, catalog = catalogs.user) {
     const show = catalog.series.find((s) => String(s.series_id) === String(seriesId)) ?? catalog.series[0];
@@ -287,14 +299,48 @@ createServer((req, res) => {
     }
     if (url.pathname === '/__open-streams') {
         res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-        return res.end(JSON.stringify({ live: openLiveStreams.size, requests: [...openLiveStreams].map((r) => r.__tvRequest) }));
+        return res.end(JSON.stringify({
+            live: openLiveStreams.size, opened: openedLiveStreams, cutLeft: cutLive.times, cutAnswered: cutLive.answered, requests: [...openLiveStreams].map((r) => r.__tvRequest),
+        }));
+    }
+    // A provider that drops its live connections (they break, as a cut line does), then answers
+    // the next `times` live requests with `then` (403: a single-connection provider still freeing
+    // the old one; 404: the channel is gone). tests/tv-live-reconnect.mjs.
+    if (url.pathname === '/__cut-live') {
+        // `then=503,503,503,403`: those answers in order (`times` is then their number).
+        cutLive.statuses = (url.searchParams.get('then') || '0').split(',').map(Number);
+        cutLive.times = cutLive.statuses.length > 1 ? cutLive.statuses.length : Number(url.searchParams.get('times') || 0);
+        cutLive.answered = [];
+        for (const open of [...openLiveStreams]) open.destroy();
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+        return res.end(JSON.stringify({ cut: true }));
     }
     if (/^\/(live|movie|series|radio|dash)\//.test(url.pathname)) {
         // Never answer: a stream that does not start (held open until the client gives up).
         if (url.pathname.includes(`/${NEVER_STARTS_ID}.`)) return;
         // Large-catalog live channels behave like a provider's: the connection stays open and
         // keeps sending until the client closes it (counted in /__open-streams).
+        if (/^\/live\/(many|slow|hls)\//.test(url.pathname) && cutLive.times > 0) {
+            cutLive.times -= 1;
+            const status = cutLive.statuses.length > 1 ? cutLive.statuses.shift() : cutLive.statuses[0];
+            // What the cut answered: the kind of request only (playlist, segment, init, TS).
+            cutLive.answered.push(url.pathname.replace(/^.*\//, '').replace(/^\d+/, 'n') + ' ' + status);
+            res.writeHead(status, { 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
+            return res.end();
+        }
+        if (url.pathname.startsWith('/live/hls/pass/')) {
+            // Short requests (playlist, segments): each one counts while it is open.
+            openedLiveStreams += 1;
+            res.__tvRequest = { path: '/live/hls/…', since: new Date().toISOString().slice(11, 23) };
+            openLiveStreams.add(res);
+            res.on('close', () => openLiveStreams.delete(res));
+            if (liveHls(url.pathname.slice('/live/hls/pass/'.length), res)) return;
+            openLiveStreams.delete(res);
+            res.writeHead(404);
+            return res.end();
+        }
         if (/^\/live\/(many|slow)\//.test(url.pathname) && existsSync(VIDEO)) {
+            openedLiveStreams += 1;
             const data = readFileSync(VIDEO);
             // CORS like a provider the web players can read: without it the browser rejects the
             // response but may keep the socket, which would look like a connection left open.

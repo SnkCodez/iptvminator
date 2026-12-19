@@ -2312,9 +2312,30 @@
         }
     }
 
+    /**
+     * The web player opens a live channel that stopped again by itself, quietly
+     * (web-player-live-reconnect.ts): the ring while it lasts, never the message, whatever the
+     * old engine showed before it left. Each attempt has the 15 s to start of a new channel.
+     */
+    var LIVE_RECONNECT_EVENT = 'tvshell-live-reconnect';
+    function onLiveReconnect(event) {
+        var detail = event.detail || {};
+        channelLog(detail.reconnecting ? 'live reconnect ' + detail.attempt + '/' + detail.of
+            : 'live reconnect over after ' + detail.attempt);
+        var session = playSession;
+        if (!session) return;
+        session.reconnecting = !!detail.reconnecting;
+        session.createdAt = session.lastProgressAt = performance.now();
+        if (session.reconnecting) setPlayMode(session, 'loading');
+    }
+
     function tickPlay() {
         var session = playSession;
         if (!session) return;
+        if (session.reconnecting) {
+            setPlayMode(session, 'loading');
+            return;
+        }
         var video = sessionVideo(session);
         if (!video) {
             // No <video> for a moment: the app is swapping engines or Media3 has the stream (the
@@ -2770,6 +2791,7 @@
         installFocusMirror();
         document.addEventListener('keydown', onKeyDown, true);
         window.addEventListener(CHANNEL_INFO_EVENT, onChannelInfo);
+        window.addEventListener(LIVE_RECONNECT_EVENT, onLiveReconnect);
         // Media3's Up/Down reach the page the same way.
         window.addEventListener(CHANNEL_STEP_EVENT, function (event) {
             if (!(event.detail && event.detail.probe)) channelMoved = true;

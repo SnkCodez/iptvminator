@@ -1,10 +1,14 @@
 import {
     computed,
+    DestroyRef,
+    inject,
+    Injector,
     signal,
     untracked,
     type Signal,
     type WritableSignal,
 } from '@angular/core';
+import { isTvShellLayout } from '@iptvnator/services';
 import type {
     PlaybackDiagnostic,
     PlaybackDiagnosticCode,
@@ -23,6 +27,11 @@ import type {
 } from './playback-recovery-session';
 import type { WebPlayerApplicationHandoffCoordinator } from './web-player-application-handoff';
 import type { WebPlayerApplicationToken } from './web-player-application-state';
+import type { WebPlayerLiveAutoFormat } from './web-player-live-auto-format';
+import {
+    notifyTvShellLiveReconnect,
+    WebPlayerLiveReconnect,
+} from './web-player-live-reconnect';
 import { createWebPlayerRecommendations } from './web-player-recovery-policy';
 
 export interface WebPlayerRecoveryControllerDeps {
@@ -43,7 +52,10 @@ export interface WebPlayerRecoveryControllerDeps {
     readonly playbackExternallyTransferable: Signal<boolean>;
     readonly alternativeSourceCount: () => number;
     readonly managedExternalPlayersAvailable: () => boolean;
-    readonly tryAutoLiveFormat?: (issue: PlaybackDiagnostic) => boolean;
+    readonly liveAutoFormat: Pick<
+        WebPlayerLiveAutoFormat,
+        'tryFallback' | 'pending'
+    >;
     readonly emitPlaybackFailed: (code: PlaybackDiagnosticCode) => void;
     readonly emitExternalFallbackRequested: (
         request: PlaybackFallbackRequest
@@ -102,7 +114,32 @@ export class WebPlayerRecoveryController {
         });
     });
 
-    constructor(private readonly deps: WebPlayerRecoveryControllerDeps) {}
+    /** TV layout only: a live channel that stops by itself reconnects quietly. */
+    private readonly liveReconnect: WebPlayerLiveReconnect;
+    /** The engine stays unmounted: a source-format change or a reconnect is on its way. */
+    readonly pending = computed(
+        () => this.deps.liveAutoFormat.pending() || this.liveReconnect.pending()
+    );
+
+    /** Built in the view's injection context (field initializer). */
+    constructor(private readonly deps: WebPlayerRecoveryControllerDeps) {
+        this.liveReconnect = new WebPlayerLiveReconnect({
+            enabled: () =>
+                isTvShellLayout(typeof window === 'undefined' ? null : window),
+            isLive: () => untracked(this.deps.resolvedIsLive),
+            sessionKey: this.deps.playbackSessionKey,
+            reload: () => this.deps.reloadToken.update((value) => value + 1),
+            notify: notifyTvShellLiveReconnect,
+            injector: inject(Injector),
+        });
+        inject(DestroyRef).onDestroy(() => this.liveReconnect.destroy());
+    }
+
+    /** The picture started: also ends a quiet reconnect. */
+    playbackStarted(): void {
+        this.syncSession();
+        this.liveReconnect.started();
+    }
 
     recordTimeUpdate(
         token: WebPlayerApplicationToken,
@@ -208,7 +245,10 @@ export class WebPlayerRecoveryController {
             this.clearDiagnostic();
             return;
         }
-        if (this.deps.tryAutoLiveFormat?.(issue)) {
+        if (
+            this.deps.liveAutoFormat.tryFallback(issue) ||
+            this.liveReconnect.tryReconnect(issue)
+        ) {
             applicationHandoff.invalidate();
             recoverySession.clearPlaybackBinding();
             this.clearDiagnostic();

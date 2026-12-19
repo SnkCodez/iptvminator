@@ -298,6 +298,14 @@ desktop remote control and sends it to the same Media3 session
 (`replaceNative`), which stops the old stream before opening the new one and
 shows the channel's number and name. One change at a time. On a live channel the
 controls do not come up by themselves; OK shows them.
+A live channel that stops by itself after it played (a cut) is opened again
+quietly, in Media3 and in the web player with the TV layout: three attempts,
+1, 2 and 4 seconds apart, with the loading ring, and the error only if all
+fail. Network errors, 5xx, and 403/429 after a cut are retried; 401 and 404
+never are, and a channel that never started shows its error at once. Each
+attempt and its Media3 error code go to logcat with the `[live]` tag (fixed
+words only). The synthetic provider's `hls`/`pass` account serves a real live
+HLS stream for `tv-shell/tests/tv-live-reconnect.mjs`.
 Quality lists the source's supported video variants and an automatic option;
 a single-variant file shows Original. Picture offers Fit, Zoom (crop), Stretch,
 16:9 and 4:3, and preserves the selection through rotation and quality changes.

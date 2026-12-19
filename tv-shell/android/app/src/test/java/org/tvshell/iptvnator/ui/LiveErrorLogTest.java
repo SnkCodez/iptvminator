@@ -40,5 +40,9 @@ public class LiveErrorLogTest {
 
         check(LiveErrorLog.stalled(4999) == null, "a short stall is not logged");
         check("media3 stalled 16 s".equals(LiveErrorLog.stalled(16_400)), "a long stall, in whole seconds");
+
+        check("media3 reconnect 1/3 in 1000 ms".equals(LiveErrorLog.reconnect(1, 3, 1000)), "an attempt");
+        check("media3 reconnect ok after 2".equals(LiveErrorLog.reconnected(2)), "the channel came back");
+        check("media3 gave up after 3".equals(LiveErrorLog.gaveUp(3)), "every attempt failed");
     }
 }
