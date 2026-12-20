@@ -239,13 +239,16 @@ test('@web @playback keyboard reaches the dock and the settings radios with a vi
             panelStops.map(() => RING_COLOR)
         );
         const radioStops = panelStops.filter((stop) => stop.role === 'radio');
-        // Subtitle size, subtitle colour and speed: one stop each, checked.
+        // Subtitle size, colour, background and position, and speed: one
+        // stop each, checked.
         expect(radioStops.map((stop) => stop.checked)).toEqual([
             'true',
             'true',
             'true',
+            'true',
+            'true',
         ]);
-        expect(new Set(radioStops.map((stop) => stop.group)).size).toBe(3);
+        expect(new Set(radioStops.map((stop) => stop.group)).size).toBe(5);
 
         // --- Arrows move focus and apply the option they reach. ----------
         const speedGroup = panel.locator(
@@ -293,11 +296,14 @@ test('@web @playback keyboard reaches the dock and the settings radios with a vi
         await page.keyboard.press('ArrowRight');
         await expect(focusedSwatch).toHaveAttribute('aria-checked', 'true');
         await expect(focusedSwatch).toHaveCSS('outline-style', 'solid');
-        // Tab moves on to the speed group: the checked swatch keeps its
-        // selected border but loses the ring.
+        // Tab moves on to the subtitle background group: the checked swatch
+        // keeps its selected border but loses the ring.
         await pressTab(page, browserName);
         expect(
-            await focusIsInside(page, '[data-test-id="player-settings-speed"]')
+            await focusIsInside(
+                page,
+                '[data-test-id="player-controls-subtitle-background"]'
+            )
         ).toBe(true);
         const selectedOnly = panel.locator(
             '.player-settings__swatch[aria-checked="true"]'
