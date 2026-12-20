@@ -249,7 +249,19 @@ test('@web @playback keyboard reaches the dock and the settings radios with a vi
             'true',
             'true',
         ]);
-        expect(new Set(radioStops.map((stop) => stop.group)).size).toBe(5);
+        // In this order: each stop's group is labelled by its heading,
+        // `<panel id>-<name>`.
+        expect(
+            radioStops.map((stop) =>
+                stop.group?.replace(/^.*?-(?=subtitle-|speed$)/, '')
+            )
+        ).toEqual([
+            'subtitle-size',
+            'subtitle-color',
+            'subtitle-background',
+            'subtitle-position',
+            'speed',
+        ]);
 
         // --- Arrows move focus and apply the option they reach. ----------
         const speedGroup = panel.locator(
