@@ -4,6 +4,38 @@ Una sección por versión, la más nueva arriba, con la fecha en que se unió a
 `master`. Se escribe a partir de las notas de `.changes/` y se actualiza cada vez
 que una versión se une con `master`.
 
+## 0.3.0 — 2026-12-20
+
+**Reproductor del TV: Media3 por defecto, cambio de canal y subtítulos.**
+
+- En Android TV, Media3 es el reproductor de fábrica. Si no puede abrir un video,
+  lo abre el reproductor web con un aviso. Se cambia en Ajustes → Reproducción
+  («Reproductor del TV») o en el engranaje («Reproductor»), con una sola conexión
+  al proveedor.
+- Doble Atrás para salir del video en pantalla completa, en el reproductor web y
+  en Media3. El aviso «Pulsa Atrás otra vez» sale en el idioma de la app.
+- Los controles se esconden 4 segundos después de la última tecla, y la primera
+  tecla solo los muestra. El engranaje se abre en su primera opción, y la línea de
+  tiempo de Media3 funciona como la del reproductor web.
+- En vivo, Arriba y Abajo cambian de canal en Media3 y en el reproductor web. Con
+  pulsaciones rápidas solo se abre el canal final, 300 ms después de la última,
+  así el proveedor ve una sola conexión.
+- En Media3, una franja muestra el número y el nombre del canal y su programa
+  actual. Al cambiar de canal nunca aparece el número del canal anterior.
+- En vivo, el primer Atrás cierra los controles y el segundo vuelve a la lista con
+  el foco en el canal.
+- En el TV, un canal en vivo que se corta se reconecta solo. Uno que el proveedor
+  rechaza al abrir muestra el error enseguida.
+- Subtítulos: además del tamaño y el color, ahora se elige el idioma preferido, el
+  fondo y la posición (en el engranaje y en Ajustes → Reproducción). Media3 usa el
+  mismo aspecto e idioma, y avisa si un video no trae subtítulos.
+- Con el control remoto, la caja de búsqueda deja pasar a los resultados. Al pasar
+  de una categoría a la lista, el foco va a la primera opción, o al último elemento
+  si es la misma categoría.
+- Los textos propios de la app de Android TV están en español.
+- El instalador de Windows vuelve a fabricarse: se renovó el archivo de mpv, que
+  ya no existía.
+
 ## 0.2.0 — 2026-12-02
 
 **Pantalla completa en el TV.**
