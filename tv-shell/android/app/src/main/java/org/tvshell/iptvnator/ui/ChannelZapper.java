@@ -15,7 +15,8 @@ package org.tvshell.iptvnator.ui;
  */
 final class ChannelZapper<S> {
     static final long TIMEOUT_MS = 8000;
-    static final long GAP_MS = 250;
+    /** Above the slowest rhythm measured on the TV Box S remote (270 ms between presses). */
+    static final long GAP_MS = 300;
 
     private boolean pending;
     private long pendingSince;

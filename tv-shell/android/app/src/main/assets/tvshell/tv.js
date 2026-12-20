@@ -2495,7 +2495,8 @@
     // once its connection is gone: many providers allow only one.
     var CHANNEL_STEP_EVENT = 'iptvnator:android-channel-step';
     var CHANNEL_INFO_EVENT = 'iptvnator:tv-channel-info';
-    var CHANNEL_GAP_MS = 250;
+    // Above the slowest rhythm measured on the TV Box S remote (270 ms); as Media3's ChannelZapper.
+    var CHANNEL_GAP_MS = 300;
     var CHANNEL_ANSWER_MS = 3000;
     var CHANNEL_STRIP_MS = 5000;
     var channelStep = null;  // { timer, steps }: a web player's channel change on its way
@@ -2534,7 +2535,7 @@
         if (channelStep) {
             channelStep.steps += dir === 'up' ? 1 : -1;
             channelLog(dir + ' added to the change on its way (' + channelStep.steps + ')');
-            // Not asked yet: the page is asked 250 ms after the last press, not the first, so
+            // Not asked yet: the page is asked CHANNEL_GAP_MS after the last press, not the first, so
             // the provider never sees a channel in between.
             if (!channelStep.asked) {
                 clearTimeout(channelStep.timer);

@@ -238,20 +238,23 @@ for (const [width, height] of [[1280, 720], [960, 540]]) {
         await page.evaluate(() => { window.__startDelayMs = 0; });
         await waitFor(10000, async () => !(await state(page)).bar);
 
-        console.log('3c. presses 200 ms apart: only the channel they end on opens');
-        await waitFor(8000, async () => !(await state(page)).bar);
-        const startStrip = (await state(page)).strip;
-        const opened = (await streams()).channels.length;
-        for (let i = 0; i < 4; i++) {
-            await page.keyboard.press('ArrowUp');
-            await page.waitForTimeout(200);
+        // 270 ms is the slowest rhythm SnkCodez measured on the TV Box S remote (build 22).
+        for (const [label, apart] of [['3c', 200], ['3d', 270]]) {
+            console.log(`${label}. presses ${apart} ms apart: only the channel they end on opens`);
+            await waitFor(8000, async () => !(await state(page)).bar);
+            const startStrip = (await state(page)).strip;
+            const opened = (await streams()).channels.length;
+            for (let i = 0; i < 4; i++) {
+                await page.keyboard.press('ArrowUp');
+                await page.waitForTimeout(apart);
+            }
+            await page.waitForTimeout(2000);
+            const ids = (await streams()).channels.slice(opened).filter((id, i, all) => id !== all[i - 1]);
+            s = await state(page);
+            check(ids.length === 1, `the provider saw one new channel, not the ones in between (${ids.join(', ') || 'none'})`);
+            check(!!(await playing(4000)) && s.full, `it plays, in fullscreen ("${startStrip}" → "${s.strip}")`);
+            await waitFor(10000, async () => !(await state(page)).bar);
         }
-        await page.waitForTimeout(2000);
-        const ids = (await streams()).channels.slice(opened).filter((id, i, all) => id !== all[i - 1]);
-        s = await state(page);
-        check(ids.length === 1, `the provider saw one new channel, not the ones in between (${ids.join(', ') || 'none'})`);
-        check(!!(await playing(4000)) && s.full, `it plays, in fullscreen ("${startStrip}" → "${s.strip}")`);
-        await waitFor(10000, async () => !(await state(page)).bar);
 
         console.log('4. OK shows the controls; with them up, the arrows move between them');
         await waitFor(8000, async () => !(await state(page)).bar);

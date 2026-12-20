@@ -443,7 +443,7 @@ picture moves. The ring returns over the picture if playback stalls for a
 second; no start within 15 seconds, or an error, shows a message with Back to
 return. On a live channel ▲ is the next channel of the category and ▼ the
 previous one, with the new channel's number and name on screen for 5 seconds;
-the web player lets go of the old stream, waits 250 ms and only then asks the
+the web player lets go of the old stream, waits 300 ms and only then asks the
 live page for the new one, and quick presses in between are added up. Once OK,
 ◀, ▶ or Back opened the controls, the arrows move between them until they hide.
 Otherwise OK or any arrow on the picture shows the controls on play/pause. On the

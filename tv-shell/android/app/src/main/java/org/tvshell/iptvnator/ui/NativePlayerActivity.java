@@ -761,7 +761,7 @@ public final class NativePlayerActivity extends Activity {
             return;
         }
         checkpointHandler.removeCallbacks(checkChannelTimeout);
-        // It opens 250 ms after the last press (ChannelZapper.GAP_MS); a press before drops it.
+        // It opens 300 ms after the last press (ChannelZapper.GAP_MS); a press before drops it.
         checkpointHandler.removeCallbacks(openSettledChannel);
         checkpointHandler.postDelayed(openSettledChannel,
             Math.max(0, channelZapper.openIn(SystemClock.uptimeMillis())));

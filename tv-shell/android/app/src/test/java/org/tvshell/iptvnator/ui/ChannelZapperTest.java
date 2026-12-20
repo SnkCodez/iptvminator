@@ -14,16 +14,16 @@ public class ChannelZapperTest {
         check(zapper.received("ch2", 400) == 1, "channel 2 arrives while two Ups wait: the next Up goes");
         check(zapper.received("ch3", 500) == 1, "channel 3 arrives: the last Up goes");
         check(zapper.received("ch4", 600) == 0, "channel 4 arrives with nothing waiting: it is the one to open");
-        check("ch4".equals(zapper.open(600)), "channel 4 opens (250 ms after the last press)");
+        check("ch4".equals(zapper.open(600)), "channel 4 opens (the gap after the last press)");
         check(zapper.giveUp() == null, "channels 2 and 3 were only held, never left to open");
         check(!zapper.isPending(600), "no change on its way");
 
-        // The channel a press ends on opens 250 ms after that press, never sooner: a press in
+        // The channel a press ends on opens GAP_MS after that press, never sooner: a press in
         // between drops it, so the provider never sees a connection that is cut at once.
         ChannelZapper<String> gap = new ChannelZapper<>();
         gap.press(1, 0);
         check(gap.received("a", 100) == 0, "channel a arrives 100 ms after the press");
-        check(gap.openIn(100) == ChannelZapper.GAP_MS - 100, "it waits until 250 ms after the press");
+        check(gap.openIn(100) == ChannelZapper.GAP_MS - 100, "it waits until the gap after the press");
         check(gap.open(ChannelZapper.GAP_MS - 1) == null, "not a moment sooner");
         check("a".equals(gap.open(ChannelZapper.GAP_MS)), "then it opens");
         check(gap.open(ChannelZapper.GAP_MS + 10) == null, "only once");
@@ -33,8 +33,18 @@ public class ChannelZapperTest {
         again.received("a", 100);
         check(again.press(1, 200) == 1, "a press while channel a waits: the next step goes at once");
         check(again.open(300) == null, "and channel a never opens");
-        check(again.received("b", 300) == 0 && again.openIn(300) == 150, "channel b waits 250 ms from that press");
-        check("b".equals(again.open(450)), "channel b opens");
+        check(again.received("b", 300) == 0 && again.openIn(300) == ChannelZapper.GAP_MS - 100,
+            "channel b waits the gap from that press");
+        check("b".equals(again.open(200 + ChannelZapper.GAP_MS)), "channel b opens");
+
+        // Presses 270 ms apart (the slowest rhythm measured on the TV Box S remote) are still
+        // one burst: the channels in between never open.
+        ChannelZapper<String> rhythm = new ChannelZapper<>();
+        rhythm.press(1, 0);
+        rhythm.received("a", 40);
+        check(rhythm.open(269) == null, "channel a still waits 269 ms after the press");
+        check(rhythm.press(1, 270) == 1, "the next press 270 ms later goes at once");
+        check(rhythm.open(300) == null, "and channel a never opens");
 
         ChannelZapper<String> slow = new ChannelZapper<>();
         slow.press(-1, 0);
