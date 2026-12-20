@@ -595,6 +595,15 @@ test.describe('Settings', () => {
         await expect(
             page.locator('[data-test-id="settings-section-matches-playback"]')
         ).toHaveText('3');
+        for (const id of [
+            'show-captions',
+            'subtitle-language',
+            'subtitle-look',
+        ]) {
+            await expect(
+                page.locator(`[data-test-id="settings-search-result-${id}"]`)
+            ).toBeVisible();
+        }
         await expect(
             page.locator('[data-test-id="settings-section-matches-general"]')
         ).toHaveText('0');

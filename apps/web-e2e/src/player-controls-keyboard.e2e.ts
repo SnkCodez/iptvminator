@@ -16,7 +16,8 @@ import {
  * stop with arrow-key navigation, the open panel passes axe, its headings
  * stay readable over bright frames, and long German and Russian headings
  * wrap inside the compact sheet. ArtPlayer is used because it offers the
- * fullest panel (subtitle file, size and colour, speed).
+ * fullest panel (subtitle file, size, colour, background and position,
+ * speed).
  */
 
 test.use({ serviceWorkers: 'block' });
@@ -329,9 +330,9 @@ test('@web @playback keyboard reaches the dock and the settings radios with a vi
             path: test.info().outputPath(`${theme}-panel-focus.png`),
         });
 
-        // Focus is on a speed radio, which has no tooltip. Material spends
-        // an Escape on any tooltip still showing (the swatch's fades out),
-        // so wait for it to go before closing.
+        // Focus is on a subtitle background radio, which has no tooltip.
+        // Material spends an Escape on any tooltip still showing (the
+        // swatch's fades out), so wait for it to go before closing.
         await expect(page.locator('.mat-mdc-tooltip')).toHaveCount(0);
         await page.keyboard.press('Escape');
         await expect(panel).toHaveCount(0);
