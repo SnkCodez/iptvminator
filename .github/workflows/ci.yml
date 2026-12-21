@@ -504,6 +504,45 @@ jobs:
             - name: Validate theme references
               run: pnpm run styles:theme-references:validate
 
+            # Every stylesheet the push or PR changes may only write the fixed
+            # colours listed as exceptions (tools/nx/check-fixed-colours.mjs).
+            # Base: a PR's first parent; a push to master, the previous tip, so
+            # all of its commits are checked (a manual run on master, or a
+            # previous tip that cannot be fetched, checks the last commit);
+            # any other branch, where it left master, so the whole branch is
+            # checked on every push and a later push cannot hide an earlier
+            # red one. On master a base equal to HEAD would check nothing, so
+            # it fails instead of passing.
+            - name: Validate fixed colours
+              env:
+                  EVENT_NAME: ${{ github.event_name }}
+                  REF: ${{ github.ref }}
+                  BEFORE: ${{ github.event.before }}
+              run: |
+                  if [ "$EVENT_NAME" = "pull_request" ]; then
+                      base="$(git rev-parse HEAD^1)"
+                  elif [ "$REF" = "refs/heads/master" ]; then
+                      if [ "$EVENT_NAME" = "push" ] && [ -n "$BEFORE" ] &&
+                          [ "$BEFORE" != "0000000000000000000000000000000000000000" ] &&
+                          git fetch --no-tags --depth=1 origin "$BEFORE"; then
+                          base="$BEFORE"
+                      else
+                          base="$(git rev-parse HEAD^1)"
+                          if [ "$EVENT_NAME" = "push" ]; then
+                              echo "::warning::Fixed colours: the commit before the push is not available; only the last commit is checked."
+                          fi
+                      fi
+                      if [ "$base" = "$(git rev-parse HEAD)" ]; then
+                          echo "::error::Fixed colours base equals HEAD on master: nothing would be checked."
+                          exit 1
+                      fi
+                  else
+                      git fetch --no-tags --unshallow origin master
+                      base="$(git merge-base FETCH_HEAD HEAD)"
+                  fi
+                  echo "Fixed colours base: $base"
+                  FIXED_COLOURS_BASE="$base" pnpm run styles:fixed-colours:validate
+
             # A tooltip is not an accessible name: an icon-only <button> needs
             # aria-label, an aria-label binding or aria-labelledby.
             - name: Validate icon-only button names

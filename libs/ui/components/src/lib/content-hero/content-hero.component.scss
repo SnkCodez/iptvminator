@@ -215,7 +215,11 @@
 
     &__image {
         object-fit: cover;
-        background: linear-gradient(135deg, #2a2a2a 0%, #1a1a1a 100%);
+        background: linear-gradient(
+            135deg,
+            var(--app-poster-bg) 0%,
+            var(--app-poster-bg-to) 100%
+        );
     }
 
     &__placeholder {
@@ -223,8 +227,12 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        color: rgba(255, 255, 255, 0.8);
-        background: linear-gradient(135deg, #3a3a3a 0%, #2a2a2a 100%);
+        color: var(--app-poster-placeholder-fg);
+        background: linear-gradient(
+            135deg,
+            var(--app-poster-placeholder-from) 0%,
+            var(--app-poster-bg) 100%
+        );
         overflow: hidden;
 
         &-icon {

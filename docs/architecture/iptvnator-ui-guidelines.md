@@ -269,7 +269,27 @@ declaration somewhere, or it silently falls back;
 reads and colour-scheme queries.
 
 Existing hard-coded layout and selection colors are migration debt, not
-patterns to copy.
+patterns to copy. Interface colours read an `--app-*` role; a colour that is
+the same in every theme today is still a role, declared once in the
+`shared-roles` mixin of `apps/web/src/_theme-palettes.scss`, so a theme can
+override it. `pnpm run styles:fixed-colours:validate` (CI) fails when a
+stylesheet the change touches (or `tv.js`) writes a fixed colour that is not
+a listed exception with its reason. It counts hex colours, rgb(a), hsl(a),
+hwb, lab, lch, oklab, oklch, color() and the CSS named colours; not
+transparent, currentColor or the CSS-wide keywords. It does not count the
+theme files, `var()` fallbacks in stylesheets (theme-references checks those
+names; in `tv.js` the fallbacks count), or the box-shadow, text-shadow,
+filter, mask and mask-* properties (also with `-webkit-` or `-moz-`; other
+prefixed properties are read). It does not see colours set from code,
+an unnamed Sass argument (`@include tint(#f00)`), inline styles in
+templates and TypeScript, the rest of a value after a Sass interpolation
+`#{…}`, or the CSS system colours (`Canvas`, `Highlight`…). A file name in an
+unquoted `url()` is a false alarm (`url(img/white.png)` counts `white`):
+quote the url. Exceptions count per file and colour, not per place, so
+moving an allowed use elsewhere in the same file still passes. Exceptions
+are mostly colours drawn over posters, episode art or video, which keep
+their fixed palette. The exceptions and the theme files are in
+`tools/nx/check-fixed-colours.mjs`.
 
 Do not hardcode unrelated accent colors for selected state when these tokens already exist.
 

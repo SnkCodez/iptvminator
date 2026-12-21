@@ -2,6 +2,63 @@
 
 @use '../../../libs/ui/styles/scales';
 
+// Roles that are the same in every theme today (theme step A). Each one names a
+// colour that used to be written fixed in a component; a theme that wants another
+// colour overrides the role in its own mixin. Included once, on html.
+@mixin shared-roles {
+    // Posters and channel logos.
+    --app-placeholder-bg: rgba(128, 128, 128, 0.1);
+    --app-poster-bg: #2a2a2a;
+    --app-poster-bg-to: #1a1a1a;
+    --app-poster-placeholder-from: #3a3a3a;
+    --app-poster-placeholder-fg: rgba(255, 255, 255, 0.8);
+    --app-glass-highlight: rgba(255, 255, 255, 0.12);
+    --app-glass-highlight-strong: rgba(255, 255, 255, 0.18);
+    --app-glass-fade: rgba(255, 255, 255, 0);
+    --app-logo-shell-bg: rgba(127, 127, 127, 0.12);
+    --app-progress-track-bg: rgba(127, 127, 127, 0.28);
+
+    // Detail actions: favourite, watched / downloaded, paused download.
+    --app-favorite-active-bg: rgba(255, 91, 110, 0.16);
+    --app-favorite-active-border: rgba(255, 91, 110, 0.4);
+    --app-favorite-active-fg: #ff8f8f;
+    --app-favorite-active-hover-bg: rgba(255, 91, 110, 0.24);
+    --app-favorite-icon-fg: #ff5b6e;
+    --app-favorite-icon-hover-fg: #ff7b8b;
+    --app-done-bg: rgba(74, 222, 128, 0.16);
+    --app-done-border: rgba(74, 222, 128, 0.4);
+    --app-done-fg: #4ade80;
+    --app-done-hover-bg: rgba(74, 222, 128, 0.24);
+    --app-done-hover-fg: #6ee7a0;
+    --app-paused-bg: rgba(251, 191, 36, 0.14);
+    --app-paused-border: rgba(251, 191, 36, 0.4);
+    --app-paused-fg: #fbbf24;
+    --app-paused-hover-bg: rgba(251, 191, 36, 0.22);
+
+    // Play button while an external player starts, and its Stop state.
+    --app-play-launching-bg: #ffd36f;
+    --app-play-launching-fg: #241103;
+    --app-play-launching-meta-fg: rgba(36, 17, 3, 0.7);
+    --app-play-launching-hover-bg: #ffdd8a;
+    --app-play-stop-bg: #ff9f8d;
+    --app-play-stop-fg: #321012;
+    --app-play-stop-meta-fg: rgba(50, 16, 18, 0.7);
+    --app-play-stop-hover-bg: #ffb3a5;
+
+    // Rating tag in About. Not --app-rating-color: that one changes per theme
+    // (meta-chip's rating); this one is About's fixed gold of today, so the
+    // step A swap draws exactly what it drew before.
+    --app-rating-fg: #ffd700;
+    --app-rating-border: rgba(255, 215, 0, 0.3);
+
+    // tv.js over the video: channel strip, timeline note, message, loading ring.
+    --app-tv-overlay-bg: rgba(0, 0, 0, 0.78);
+    --app-tv-overlay-fg: #fff;
+    --app-tv-message-bg: rgba(0, 0, 0, 0.82);
+    --app-tv-ring-track: rgba(255, 255, 255, 0.22);
+    --app-tv-ring-bg: rgba(0, 0, 0, 0.55);
+}
+
 @mixin light($preview: false) {
     --app-shell-bg: #eef0f3;
     --app-rail-bg: #eef0f3;

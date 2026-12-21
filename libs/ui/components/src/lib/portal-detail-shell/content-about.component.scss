@@ -82,8 +82,8 @@
     border-radius: 4px;
 
     &--rating {
-        color: #ffd700;
-        border-color: rgba(255, 215, 0, 0.3);
+        color: var(--app-rating-fg);
+        border-color: var(--app-rating-border);
     }
 
     // Rendered as a <button> so the facet is keyboard-operable; the UA's

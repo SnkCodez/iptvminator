@@ -106,22 +106,22 @@
             // The message sits at the top: the player's own error panel below (retry, another player,
             // diagnostics) stays visible and reachable.
             '.tv-shell-playback[data-mode="error"]{align-items:flex-start;padding-top:7vh}' +
-            '.tv-shell-playback[data-mode="error"] .tv-shell-playback__message{background:rgba(0,0,0,.82);' +
+            '.tv-shell-playback[data-mode="error"] .tv-shell-playback__message{background:var(--app-tv-message-bg,rgba(0,0,0,.82));' +
             'padding:18px 28px;border-radius:12px}' +
-            '.tv-shell-playback__ring{width:72px;height:72px;border-radius:50%;border:6px solid rgba(255,255,255,.22);' +
-            'border-top-color:#fff;animation:tv-shell-spin 1s linear infinite}' +
-            '.tv-shell-playback[data-mode="stalled"] .tv-shell-playback__ring{background:rgba(0,0,0,.55);' +
+            '.tv-shell-playback__ring{width:72px;height:72px;border-radius:50%;border:6px solid var(--app-tv-ring-track,rgba(255,255,255,.22));' +
+            'border-top-color:var(--app-tv-overlay-fg,#fff);animation:tv-shell-spin 1s linear infinite}' +
+            '.tv-shell-playback[data-mode="stalled"] .tv-shell-playback__ring{background:var(--app-tv-ring-bg,rgba(0,0,0,.55));' +
             'box-shadow:0 0 0 16px rgba(0,0,0,.55)}' +
             '@keyframes tv-shell-spin{to{transform:rotate(360deg)}}' +
-            '.tv-shell-playback__message{color:#fff;text-align:center;font:500 30px/1.35 system-ui,sans-serif;max-width:70%}' +
+            '.tv-shell-playback__message{color:var(--app-tv-overlay-fg,#fff);text-align:center;font:500 30px/1.35 system-ui,sans-serif;max-width:70%}' +
             '.tv-shell-playback__message small{display:block;margin-top:14px;font-size:22px;opacity:.8}' +
             '.tv-shell-timeline-note{position:absolute;left:50%;bottom:132px;transform:translateX(-50%);z-index:2147483601;' +
-            'padding:10px 18px;border-radius:10px;background:rgba(0,0,0,.78);color:#fff;' +
+            'padding:10px 18px;border-radius:10px;background:var(--app-tv-overlay-bg,rgba(0,0,0,.78));color:var(--app-tv-overlay-fg,#fff);' +
             'font:500 22px/1.3 system-ui,sans-serif;pointer-events:none;white-space:nowrap;text-align:center}' +
             '.tv-shell-timeline-note strong{display:block;font-size:30px}' +
             // Up/Down on a live channel: the new channel's number, name and current programme.
             '.tv-shell-channel-strip{position:absolute;left:48px;top:48px;z-index:2147483601;max-width:60%;' +
-            'padding:12px 22px;border-radius:10px;background:rgba(0,0,0,.78);color:#fff;' +
+            'padding:12px 22px;border-radius:10px;background:var(--app-tv-overlay-bg,rgba(0,0,0,.78));color:var(--app-tv-overlay-fg,#fff);' +
             'font:500 30px/1.3 system-ui,sans-serif;pointer-events:none;overflow:hidden}' +
             '.tv-shell-channel-strip small{display:block;font-size:20px;opacity:.85}' +
             'body.tv-shell ::-webkit-scrollbar{width:0;height:0}' +

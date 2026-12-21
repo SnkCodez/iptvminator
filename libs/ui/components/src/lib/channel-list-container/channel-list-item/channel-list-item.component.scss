@@ -97,10 +97,10 @@
     background:
         linear-gradient(
             180deg,
-            rgba(255, 255, 255, 0.12),
-            rgba(255, 255, 255, 0)
+            var(--app-glass-highlight),
+            var(--app-glass-fade)
         ),
-        rgba(127, 127, 127, 0.12);
+        var(--app-logo-shell-bg);
     box-shadow:
         inset 0 0 0 1px rgba(255, 255, 255, 0.08),
         inset 0 1px 1px rgba(0, 0, 0, 0.15);
@@ -224,11 +224,11 @@
     height: 6px;
     overflow: hidden;
     border-radius: 999px;
-    background-color: rgba(127, 127, 127, 0.28);
+    background-color: var(--app-progress-track-bg);
     background-image: linear-gradient(
         180deg,
-        rgba(255, 255, 255, 0.12),
-        rgba(255, 255, 255, 0)
+        var(--app-glass-highlight),
+        var(--app-glass-fade)
     );
     box-shadow:
         inset 0 0 0 1px rgba(255, 255, 255, 0.12),
@@ -243,8 +243,8 @@
     background-color: var(--app-selection-color);
     background-image: linear-gradient(
         90deg,
-        rgba(255, 255, 255, 0.18),
-        rgba(255, 255, 255, 0)
+        var(--app-glass-highlight-strong),
+        var(--app-glass-fade)
     );
     box-shadow:
         0 0 0 1px

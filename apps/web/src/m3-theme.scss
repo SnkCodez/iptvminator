@@ -139,6 +139,12 @@ html {
     }
 }
 
+// Roles that are the same in every theme today: declared once and inherited.
+// Before the light palette, so a theme that overrides one of them on html wins.
+html {
+    @include palettes.shared-roles;
+}
+
 // Light presets share aliases on the same element as their color overrides.
 html,
 html .light-theme {

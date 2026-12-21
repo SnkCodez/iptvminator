@@ -49,11 +49,11 @@
     // External player feedback: a warm tint while the player starts, a red
     // one while the button stops it. Tints, not glows.
     &--launching {
-        background: #ffd36f;
-        color: #241103;
+        background: var(--app-play-launching-bg);
+        color: var(--app-play-launching-fg);
 
         .play-btn__meta {
-            color: rgba(36, 17, 3, 0.7);
+            color: var(--app-play-launching-meta-fg);
         }
 
         .play-btn__icon {
@@ -62,20 +62,20 @@
         }
 
         &:hover:not(:disabled) {
-            background: #ffdd8a;
+            background: var(--app-play-launching-hover-bg);
         }
     }
 
     &--stop {
-        background: #ff9f8d;
-        color: #321012;
+        background: var(--app-play-stop-bg);
+        color: var(--app-play-stop-fg);
 
         .play-btn__meta {
-            color: rgba(50, 16, 18, 0.7);
+            color: var(--app-play-stop-meta-fg);
         }
 
         &:hover:not(:disabled) {
-            background: #ffb3a5;
+            background: var(--app-play-stop-hover-bg);
         }
     }
 }
