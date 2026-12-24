@@ -118,7 +118,7 @@
         font-size: 64px;
         width: 64px;
         height: 64px;
-        color: var(--app-selection-color, var(--mat-sys-primary));
+        color: var(--app-accent-text, var(--mat-sys-primary));
         opacity: 0.5;
     }
 }
@@ -161,7 +161,7 @@
     // surface (channel rows, EPG now-bar, badges). The station's extracted
     // dominant color is only used as a soft aura on the artwork.
     &.live {
-        color: var(--app-status-live, #ff8f8f);
+        color: var(--app-status-live-text, #ff8f8f);
         border-color: color-mix(in srgb, var(--app-status-live, #ff8f8f) 52%, transparent);
         background: color-mix(in srgb, var(--app-status-live, #ff8f8f) 14%, transparent);
     }
@@ -257,8 +257,8 @@
     @include mat.slider-overrides(
         (
             active-track-color:
-                var(--app-selection-color, var(--mat-sys-primary)),
-            handle-color: var(--app-selection-color, var(--mat-sys-primary)),
+                var(--app-accent-text, var(--mat-sys-primary)),
+            handle-color: var(--app-accent-text, var(--mat-sys-primary)),
             inactive-track-color: var(--mat-sys-outline-variant),
             handle-width: 12px,
             handle-height: 12px,

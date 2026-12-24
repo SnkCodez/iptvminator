@@ -11,6 +11,7 @@ import {
     Theme,
     ThemeAccent,
     ThemePreset,
+    themePresetAllowsAccent,
 } from '@iptvnator/shared/interfaces';
 
 type LegacyMediaQueryList = MediaQueryList & {
@@ -136,7 +137,10 @@ export class SettingsService {
         for (const token of THEME_ACCENT_TOKEN_NAMES) {
             body.style.removeProperty(token);
         }
-        const hex = resolveThemeAccentHex(this.accent);
+        // The step B presets keep their own accents; the saved one waits.
+        const hex = themePresetAllowsAccent(this.appliedThemePresetId())
+            ? resolveThemeAccentHex(this.accent)
+            : null;
         const surfaces = hex
             ? readThemeAccentSurfaces(getComputedStyle(body))
             : null;

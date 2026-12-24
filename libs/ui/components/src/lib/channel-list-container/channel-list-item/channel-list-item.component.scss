@@ -240,7 +240,9 @@
     inset-block: 0;
     inset-inline-start: 0;
     border-radius: inherit;
-    background-color: var(--app-selection-color);
+    // The progress colour, not the accent fill: on the presets of today they
+    // are the same colour; Blaugrana and Purple and Gold use their yellow.
+    background-color: var(--app-progress-color);
     background-image: linear-gradient(
         90deg,
         var(--app-glass-highlight-strong),

@@ -168,7 +168,7 @@
     // Locked reads as state, not only as a different glyph: accent colour
     // plus the selection tint behind it.
     &--locked {
-        color: var(--app-selection-color);
+        color: var(--app-accent-text);
         background: var(--app-selection-surface);
     }
 }

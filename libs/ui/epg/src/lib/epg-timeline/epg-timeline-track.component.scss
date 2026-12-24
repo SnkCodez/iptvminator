@@ -78,7 +78,7 @@
 
     &:hover {
         transform: translate3d(0, -2px, 0);
-        border-color: $accent-blue;
+        border-color: $accent-line;
         z-index: 5;
     }
 
@@ -98,7 +98,7 @@
 
     &.is-now {
         background: var(--app-selection-surface);
-        border-color: $accent-blue;
+        border-color: $accent-line;
         opacity: 1;
 
         .epg-timeline__block-title {
@@ -109,7 +109,7 @@
 
     &.is-playing {
         background: var(--app-selection-surface-strong);
-        border-color: $accent-blue;
+        border-color: $accent-line;
         opacity: 1;
 
         .epg-timeline__block-title {
@@ -119,7 +119,7 @@
     }
 
     &.is-selected {
-        box-shadow: inset 0 0 0 2px $accent-blue;
+        box-shadow: inset 0 0 0 2px $accent-line;
     }
 
     /* short programmes get a faint amber wash so they read as "brief" */
@@ -140,7 +140,7 @@
        itself stops above the blocks, so it never crosses the text) */
     &--live {
         background: var(--app-selection-surface);
-        border-right: 2px solid $accent-live;
+        border-right: 2px solid $live-line;
     }
 }
 
@@ -370,7 +370,7 @@
     }
 
     &:hover {
-        border-color: $accent-blue;
+        border-color: $accent-line;
         color: $accent-text;
     }
 }
@@ -440,7 +440,7 @@
     overflow: hidden;
 
     &:hover {
-        border-color: $accent-blue;
+        border-color: $accent-line;
         z-index: 5;
     }
 }

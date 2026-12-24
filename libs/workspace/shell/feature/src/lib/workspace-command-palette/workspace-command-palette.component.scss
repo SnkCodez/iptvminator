@@ -153,11 +153,11 @@
                 var(--app-selection-color) 22%,
                 transparent
             );
-            color: var(--app-selection-color);
+            color: var(--app-accent-text);
         }
 
         .palette-command__label {
-            color: var(--app-selection-color);
+            color: var(--app-accent-text);
         }
     }
 

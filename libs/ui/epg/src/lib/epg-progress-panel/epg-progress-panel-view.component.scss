@@ -5,7 +5,7 @@
 :host {
     // Status colours: the app's accent, success and danger text; the queue
     // keeps a violet no token covers yet.
-    --epg-accent: var(--app-selection-color);
+    --epg-accent: var(--app-accent-text);
     --epg-success: var(--app-status-success);
     --epg-error: var(--app-danger-text);
     --epg-queued: #a78bfa;

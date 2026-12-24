@@ -203,7 +203,7 @@
     }
 
     a {
-        color: var(--app-selection-color);
+        color: var(--app-accent-text);
     }
 }
 
@@ -307,7 +307,7 @@
 
 .settings-chip--accent {
     background: var(--app-selection-surface);
-    color: var(--app-selection-color);
+    color: var(--app-accent-text);
 }
 
 .settings-chip--warn {
@@ -332,7 +332,7 @@
         height: 16px;
         font-size: 16px;
         margin-top: 1px;
-        color: var(--app-selection-color);
+        color: var(--app-accent-text);
     }
 
     b {
@@ -343,7 +343,7 @@
     }
 
     a {
-        color: var(--app-selection-color);
+        color: var(--app-accent-text);
     }
 }
 
@@ -446,7 +446,7 @@
         width: 16px;
         height: 16px;
         font-size: 16px;
-        color: var(--app-selection-color);
+        color: var(--app-accent-text);
     }
 
     span {

@@ -64,7 +64,7 @@
 
 .portal-rail-link.is-active,
 .portal-rail-link.active {
-    color: var(--rail-link-active-color, var(--app-selection-color));
+    color: var(--rail-link-active-color, var(--app-accent-text));
     background: linear-gradient(
         145deg,
         var(--rail-link-active-bg-strong, var(--app-selection-surface-strong)),
@@ -78,7 +78,7 @@
     transform: translateY(-1px);
 
     mat-icon {
-        color: var(--rail-link-active-icon, var(--app-selection-color));
+        color: var(--rail-link-active-icon, var(--app-accent-text));
     }
 }
 

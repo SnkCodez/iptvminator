@@ -1,6 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { THEME_ACCENTS, THEME_PRESETS } from '@iptvnator/shared/interfaces';
+import {
+    THEME_ACCENTS,
+    THEME_PRESETS,
+    themePresetAllowsAccent,
+} from '@iptvnator/shared/interfaces';
 import {
     contrastRatio,
     deriveThemeAccentTokens,
@@ -49,16 +53,33 @@ const mixHex = (base: string, top: string, amount: number) => {
     );
 };
 
+// The step B presets never take a chosen accent (`themePresetAllowsAccent`).
+const ACCENT_PRESETS = THEME_PRESETS.filter((preset) =>
+    themePresetAllowsAccent(preset.id)
+);
+
 describe('theme accent tokens', () => {
+    it('leaves the step B presets out: they keep their own accents', () => {
+        expect(ACCENT_PRESETS.map((preset) => preset.id)).toEqual([
+            'light',
+            'dark',
+            'cream',
+            'mocha',
+            'night-owl',
+            'black-oled',
+            'high-contrast',
+        ]);
+    });
+
     it('reads every surface token of each preset palette', () => {
-        for (const preset of THEME_PRESETS) {
+        for (const preset of ACCENT_PRESETS) {
             expect(presetSurfaces(preset.id).all).toHaveLength(
                 THEME_ACCENT_SURFACE_TOKENS.length
             );
         }
     });
 
-    describe.each(THEME_PRESETS.map((preset) => [preset.id, preset.mode]))(
+    describe.each(ACCENT_PRESETS.map((preset) => [preset.id, preset.mode]))(
         '%s preset',
         (id, mode) => {
             const surfaces = presetSurfaces(id);

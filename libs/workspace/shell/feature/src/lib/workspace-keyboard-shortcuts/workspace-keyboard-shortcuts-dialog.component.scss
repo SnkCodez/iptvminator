@@ -6,7 +6,7 @@
     --shortcut-text: var(--app-heading-color, #d8dce8);
     --shortcut-muted: var(--app-body-color, #8b93a8);
     --shortcut-border: var(--app-separator, rgba(255, 255, 255, 0.14));
-    --shortcut-accent: var(--app-selection-color, #78adff);
+    --shortcut-accent: var(--app-accent-text, #78adff);
     --shortcut-panel-bg: color-mix(
         in srgb,
         var(--shortcut-surface) 86%,

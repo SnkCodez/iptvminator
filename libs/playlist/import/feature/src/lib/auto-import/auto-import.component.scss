@@ -40,7 +40,7 @@
 }
 
 .auto-import__candidate-icon {
-    color: var(--app-selection-color);
+    color: var(--app-accent-text);
     flex-shrink: 0;
 }
 
@@ -60,7 +60,7 @@
 }
 
 .auto-import__confidence--high {
-    color: var(--app-selection-color);
+    color: var(--app-accent-text);
     border-color: color-mix(
         in srgb,
         var(--app-selection-color) 45%,

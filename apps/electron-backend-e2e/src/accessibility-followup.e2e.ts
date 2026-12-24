@@ -41,6 +41,11 @@ test('@electron @a11y Settings text meets contrast in every preset', async ({
             'night-owl',
             'black-oled',
             'high-contrast',
+            'pocket',
+            'neon',
+            'dungeon',
+            'blaugrana',
+            'purple-gold',
         ] as const) {
             await page
                 .getByTestId('select-theme')
@@ -56,7 +61,7 @@ test('@electron @a11y Settings text meets contrast in every preset', async ({
             const paletteLabels = page
                 .getByTestId('select-theme')
                 .locator('.theme-palette__label');
-            await expect(paletteLabels).toHaveCount(8);
+            await expect(paletteLabels).toHaveCount(13);
             for (const label of await paletteLabels.all()) {
                 await expectTextContrast(label);
             }

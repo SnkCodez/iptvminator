@@ -5,6 +5,7 @@
 @use 'theme-palettes' as palettes;
 @use 'warm-theme' as warm;
 @use 'dark-variant-themes' as dark-variants;
+@use 'more-preset-themes' as more-presets;
 
 // No `mat.elevation-classes()`: nothing in the app uses the `.mat-elevation-z*`
 // utilities, and the 25 rules cost 4.4 KB of the initial stylesheet.
@@ -178,6 +179,31 @@ html {
         @include dark-variants.high-contrast;
         @include palettes.high-contrast;
     }
+
+    [data-app-theme='pocket'] {
+        @include more-presets.pocket;
+        @include palettes.pocket;
+    }
+
+    [data-app-theme='neon'] {
+        @include more-presets.neon;
+        @include palettes.neon;
+    }
+
+    [data-app-theme='dungeon'] {
+        @include more-presets.dungeon;
+        @include palettes.dungeon;
+    }
+
+    [data-app-theme='blaugrana'] {
+        @include more-presets.blaugrana;
+        @include palettes.blaugrana;
+    }
+
+    [data-app-theme='purple-gold'] {
+        @include more-presets.purple-gold;
+        @include palettes.purple-gold;
+    }
 }
 
 // ─── Global refined outlined inputs ──────────────────────────────────────────
@@ -208,13 +234,13 @@ html {
     .mat-mdc-form-field {
         @include mat.form-field-overrides(
             (
-                outlined-focus-outline-color: var(--app-selection-color),
+                outlined-focus-outline-color: var(--app-accent-text),
                 outlined-container-shape: var(--app-radius-lg),
                 outlined-label-text-color: var(--app-muted-color),
                 outlined-hover-label-text-color: var(--app-muted-color),
                 outlined-focus-label-text-color: var(--app-selection-text-color),
                 outlined-input-text-color: var(--app-heading-color),
-                outlined-caret-color: var(--app-selection-color),
+                outlined-caret-color: var(--app-accent-text),
             )
         );
     }

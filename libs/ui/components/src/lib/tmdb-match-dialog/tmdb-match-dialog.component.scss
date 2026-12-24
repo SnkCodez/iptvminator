@@ -158,7 +158,7 @@
     flex-shrink: 0;
     color: var(--app-eyebrow-color);
     .is-selected & {
-        color: var(--app-selection-color);
+        color: var(--app-accent-text);
     }
 }
 .match-status {

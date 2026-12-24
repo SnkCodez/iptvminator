@@ -24,6 +24,21 @@ html {
     [data-theme-preview='high-contrast'] {
         @include palettes.high-contrast($preview: true);
     }
+    [data-theme-preview='pocket'] {
+        @include palettes.pocket($preview: true);
+    }
+    [data-theme-preview='neon'] {
+        @include palettes.neon($preview: true);
+    }
+    [data-theme-preview='dungeon'] {
+        @include palettes.dungeon($preview: true);
+    }
+    [data-theme-preview='blaugrana'] {
+        @include palettes.blaugrana($preview: true);
+    }
+    [data-theme-preview='purple-gold'] {
+        @include palettes.purple-gold($preview: true);
+    }
 }
 
 .theme-picker {
@@ -166,6 +181,14 @@ html {
     margin: 0;
     color: var(--app-muted-color);
     font-size: var(--app-text-xs);
+    line-height: 1.5;
+}
+
+// A line about the theme on screen, under the picker (Blaugrana's).
+.theme-picker__description {
+    margin: 0;
+    color: var(--app-body-color);
+    font-size: var(--app-text-sm);
     line-height: 1.5;
 }
 

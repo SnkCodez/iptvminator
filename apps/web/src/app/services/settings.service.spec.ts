@@ -329,6 +329,48 @@ describe('Service: Settings', () => {
             expect(service.appliedThemePresetId()).toBe('dark');
         });
 
+        it('keeps a saved accent off the step B presets and brings it back after', async () => {
+            const service = TestBed.inject(SettingsService);
+            setSurfaces(DARK);
+            service.changeTheme(Theme.DarkTheme);
+            await service.changeThemeAccent('magenta');
+            expect(document.body.dataset['themeAccent']).toBe('magenta');
+
+            for (const theme of [
+                Theme.PocketTheme,
+                Theme.NeonTheme,
+                Theme.DungeonTheme,
+                Theme.BlaugranaTheme,
+                Theme.PurpleGoldTheme,
+            ]) {
+                service.changeTheme(theme);
+                await Promise.resolve();
+                expect({
+                    theme,
+                    accent: document.body.dataset['themeAccent'],
+                    selection: token('--app-selection-color'),
+                    primary: token('--mat-sys-primary'),
+                }).toEqual({
+                    theme,
+                    accent: undefined,
+                    selection: '',
+                    primary: '',
+                });
+            }
+
+            // Also when System shows one of them (the mocked device is dark).
+            service.changeSystemThemes(Theme.LightTheme, Theme.BlaugranaTheme);
+            service.changeTheme(Theme.SystemTheme);
+            await Promise.resolve();
+            expect(document.body.dataset['appTheme']).toBe('blaugrana');
+            expect(document.body.dataset['themeAccent']).toBeUndefined();
+
+            service.changeTheme(Theme.DarkTheme);
+            await Promise.resolve();
+            expect(document.body.dataset['themeAccent']).toBe('magenta');
+            expect(token('--app-selection-color')).toMatch(/^#[0-9a-f]{6}$/);
+        });
+
         it('leaves the theme untouched while its styles are missing', async () => {
             const service = TestBed.inject(SettingsService);
             await service.changeThemeAccent('blue');

@@ -79,9 +79,10 @@ $settings-select-density: mat.define-theme(
         var(--app-selection-color) 8%,
         var(--app-content-bg)
     );
+    // A preset whose card is darker raises it with --app-settings-muted-strength.
     --settings-muted: color-mix(
         in srgb,
-        var(--mat-sys-on-surface) 64%,
+        var(--mat-sys-on-surface) var(--app-settings-muted-strength, 64%),
         transparent
     );
 }
@@ -114,7 +115,7 @@ $settings-select-density: mat.define-theme(
     );
     --settings-muted: color-mix(
         in srgb,
-        var(--mat-sys-on-surface) 68%,
+        var(--mat-sys-on-surface) var(--app-settings-muted-strength, 68%),
         transparent
     );
 }

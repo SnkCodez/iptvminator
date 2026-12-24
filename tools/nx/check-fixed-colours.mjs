@@ -55,6 +55,8 @@ export const THEME_FILES = {
         'The Angular Material palettes of Night Owl, Black OLED and High Contrast.',
     'apps/web/src/_warm-theme.scss':
         'The Angular Material palettes of Cream and Mocha.',
+    'apps/web/src/_more-preset-themes.scss':
+        'The Angular Material palettes of Pocket, Neon, Dungeon, Blaugrana and Purple and Gold.',
     'libs/ui/styles/_scales.scss':
         'The --app-status-* roles (status-light / status-dark, included by the theme palettes) and the --app-elev-* shadow tokens.',
 };
@@ -72,6 +74,9 @@ const TV_JS = 'tv-shell/android/app/src/main/assets/tvshell/tv.js';
 
 const OVER_ART =
     'Drawn over a poster or episode image: it keeps its fixed palette like the controls over the video.';
+
+const BEFORE_STEP_B =
+    'Already there before theme step B, which touched this file only to read the accent or live as text, or the progress colour on a bar; to move to roles in a later step.';
 
 /** Literals that stay fixed on purpose: file -> reason and allowed counts. */
 export const EXCEPTIONS = {
@@ -146,6 +151,69 @@ export const EXCEPTIONS = {
         reason: 'Outlined inputs mix 7% white into --app-widget-bg in every theme, so the field sits slightly above its surface.',
         colours: { white: 1 },
     },
+    'apps/web/src/app/settings/settings.component.scss': {
+        reason: BEFORE_STEP_B,
+        colours: { '#4ade80': 1 },
+    },
+    'libs/ui/components/src/lib/detail-ui/detail-icon-button.component.scss': {
+        reason: BEFORE_STEP_B,
+        colours: { '#4ade80': 1 },
+    },
+    'libs/ui/epg/src/lib/epg-list-view/epg-list-view.component.scss': {
+        reason: BEFORE_STEP_B,
+        colours: { 'rgba(255,91,110,0.14)': 1, 'rgba(255,91,110,0.32)': 1 },
+    },
+    'libs/ui/epg/src/lib/epg-progress-panel/epg-progress-panel-view.component.scss':
+        {
+            reason: BEFORE_STEP_B,
+            colours: { '#a78bfa': 1 },
+        },
+    'libs/ui/epg/src/lib/epg-source-status/epg-source-status.component.scss': {
+        reason: BEFORE_STEP_B,
+        colours: { '#a78bfa': 1 },
+    },
+    'libs/portal/shared/ui/src/lib/components/grid-list/grid-list.component.scss':
+        {
+            reason: BEFORE_STEP_B,
+            colours: {
+                'rgba(0,0,0,0.85)': 2,
+                'rgba(255,255,255,0.88)': 1,
+                '#4ade80': 1,
+            },
+        },
+    'libs/ui/epg/src/lib/epg-timeline/epg-timeline.component.scss': {
+        reason: BEFORE_STEP_B,
+        colours: { 'rgba(255,91,110,0.14)': 1, 'rgba(255,91,110,0.32)': 1 },
+    },
+    'libs/ui/epg/src/lib/epg-timeline/epg-timeline-track.component.scss': {
+        reason: BEFORE_STEP_B,
+        colours: { 'rgba(255,210,74,0.06)': 1 },
+    },
+    'libs/ui/playback/src/lib/audio-player/audio-player.component.scss': {
+        reason: BEFORE_STEP_B,
+        colours: { '#fff': 3 },
+    },
+    'libs/ui/playback/src/lib/embedded-mpv-player/embedded-mpv-player.component.scss':
+        {
+            reason: BEFORE_STEP_B,
+            colours: {
+                '#000': 1,
+                '#fff': 5,
+                '#ffffff': 1,
+                'rgba(0,0,0,0.82)': 1,
+                'rgba(255,255,255,0.14)': 1,
+                'rgba(255,255,255,0.85)': 1,
+            },
+        },
+    'libs/ui/styles/_detail-view.scss': {
+        reason: BEFORE_STEP_B,
+        colours: { 'rgba(0,0,0,0.3)': 1, 'rgba(0,0,0,0.6)': 1 },
+    },
+    'libs/workspace/shell/feature/src/lib/workspace-keyboard-shortcuts/workspace-keyboard-shortcuts-dialog.component.scss':
+        {
+            reason: BEFORE_STEP_B,
+            colours: { black: 1, white: 1 },
+        },
     [TV_JS]: {
         reason: 'The video area stays black in every theme (#000). The other values are fallbacks: of the --app-tv-* roles (equal to the roles) and of --app-focus-ring (#7cc4ff), because tv.js can run over a page that does not declare them.',
         colours: {

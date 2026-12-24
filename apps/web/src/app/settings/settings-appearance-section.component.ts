@@ -19,12 +19,13 @@ import {
     THEME_PRESETS,
     ThemeAccent,
     ThemeMode,
+    themePresetAllowsAccent,
 } from '@iptvnator/shared/interfaces';
 import {
     RadioGroupDirective,
     RadioOptionDirective,
 } from '@iptvnator/ui/components/radio-group';
-import { map, startWith, switchMap } from 'rxjs';
+import { startWith, switchMap } from 'rxjs';
 import { SettingsService } from '../services/settings.service';
 import {
     deriveThemeAccentTokens,
@@ -81,14 +82,31 @@ export class SettingsAppearanceSectionComponent {
     private readonly settingsService = inject(SettingsService);
     readonly appliedThemePresetId = this.settingsService.appliedThemePresetId;
 
-    private readonly selectedAccent = toSignal(
+    /** The step B presets bring their own accents: no chosen accent row. */
+    readonly showsChosenAccent = computed(() =>
+        themePresetAllowsAccent(this.appliedThemePresetId())
+    );
+
+    private readonly formValue = toSignal(
         toObservable(this.form).pipe(
-            switchMap((form) =>
-                form.valueChanges.pipe(startWith(form.value))
-            ),
-            map((value) => (value?.themeAccent ?? null) as ThemeAccent | null)
+            switchMap((form) => form.valueChanges.pipe(startWith(form.value)))
         ),
         { initialValue: null }
+    );
+
+    private readonly selectedAccent = computed(
+        () => (this.formValue()?.themeAccent ?? null) as ThemeAccent | null
+    );
+
+    /**
+     * A line under the picker for the chosen theme, when it has one. The
+     * chosen value, not the theme on screen: System showing Blaugrana as its
+     * dark pair is still System.
+     */
+    readonly themeDescriptionKey = computed(() =>
+        this.formValue()?.theme === Theme.BlaugranaTheme
+            ? 'THEMES.BLAUGRANA_THEME_DESCRIPTION'
+            : null
     );
 
     /**

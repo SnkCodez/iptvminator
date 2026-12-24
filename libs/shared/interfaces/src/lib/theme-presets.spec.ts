@@ -4,6 +4,7 @@ import {
     normalizeTheme,
     resolveThemePreset,
     THEME_PRESETS,
+    themePresetAllowsAccent,
 } from './theme-presets';
 
 describe('theme presets', () => {
@@ -17,6 +18,11 @@ describe('theme presets', () => {
             NightOwlTheme: 'NIGHT_OWL_THEME',
             BlackOledTheme: 'BLACK_OLED_THEME',
             HighContrastTheme: 'HIGH_CONTRAST_THEME',
+            PocketTheme: 'POCKET_THEME',
+            NeonTheme: 'NEON_THEME',
+            DungeonTheme: 'DUNGEON_THEME',
+            BlaugranaTheme: 'BLAUGRANA_THEME',
+            PurpleGoldTheme: 'PURPLE_GOLD_THEME',
         });
     });
 
@@ -33,7 +39,30 @@ describe('theme presets', () => {
                 id: 'high-contrast',
                 mode: 'dark',
             },
+            { value: 'POCKET_THEME', id: 'pocket', mode: 'light' },
+            { value: 'NEON_THEME', id: 'neon', mode: 'dark' },
+            { value: 'DUNGEON_THEME', id: 'dungeon', mode: 'dark' },
+            { value: 'BLAUGRANA_THEME', id: 'blaugrana', mode: 'dark' },
+            { value: 'PURPLE_GOLD_THEME', id: 'purple-gold', mode: 'dark' },
         ]);
+    });
+
+    it.each([
+        ['light', true],
+        ['dark', true],
+        ['cream', true],
+        ['mocha', true],
+        ['night-owl', true],
+        ['black-oled', true],
+        ['high-contrast', true],
+        // The new presets bring their own accent combinations.
+        ['pocket', false],
+        ['neon', false],
+        ['dungeon', false],
+        ['blaugrana', false],
+        ['purple-gold', false],
+    ] as const)('lets %s take a chosen accent: %p', (id, allowed) => {
+        expect(themePresetAllowsAccent(id)).toBe(allowed);
     });
 
     it.each(Object.values(Theme))('preserves the saved value %s', (theme) => {
@@ -72,6 +101,9 @@ describe('theme presets', () => {
 describe('system theme pair', () => {
     it.each([
         [Theme.CreamTheme, 'light', Theme.CreamTheme],
+        [Theme.PocketTheme, 'light', Theme.PocketTheme],
+        [Theme.BlaugranaTheme, 'dark', Theme.BlaugranaTheme],
+        [Theme.PocketTheme, 'dark', Theme.DarkTheme],
         [Theme.BlackOledTheme, 'dark', Theme.BlackOledTheme],
         // A preset of the other mode, System itself or junk falls back.
         [Theme.MochaTheme, 'light', Theme.LightTheme],
