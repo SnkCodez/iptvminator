@@ -41,7 +41,7 @@ $font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
 .sources-chip.sources-chip--open,
 .sources-chip.sources-chip--open.sources-chip--secondary {
     background: color-mix(in srgb, var(--app-selection-color) 16%, transparent);
-    border-color: var(--app-selection-color);
+    border-color: var(--app-accent-text);
     color: var(--app-selection-text-color);
 
     .sources-chip__icon,

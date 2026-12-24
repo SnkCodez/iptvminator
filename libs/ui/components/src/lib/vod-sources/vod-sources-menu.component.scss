@@ -234,8 +234,8 @@ $font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
             var(--app-selection-color) 16%,
             transparent
         );
-        border-color: var(--app-selection-color);
-        color: var(--app-selection-color);
+        border-color: var(--app-accent-text);
+        color: var(--app-accent-text);
     }
 
     &:focus-visible {

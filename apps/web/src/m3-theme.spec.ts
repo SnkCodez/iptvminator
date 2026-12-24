@@ -288,6 +288,318 @@ describe('theme preset text palettes', () => {
     });
 });
 
+/** The last declaration of `name` in a theme context, as written. */
+function lastToken(context: string, name: string): string | undefined {
+    return [...context.matchAll(new RegExp(`${name}:\\s*([^;]+);`, 'g'))]
+        .at(-1)?.[1]
+        .trim()
+        .toLowerCase();
+}
+
+// Theme step B: five presets with their own colours (SPEC-temas §2).
+const NEW_PRESETS = {
+    pocket: {
+        '--app-shell-bg': '#fbe9d7',
+        '--app-widget-bg': '#f3d9c2',
+        '--app-card-hover-bg': '#e6cdb9',
+        '--app-heading-color': '#1b1633',
+        '--app-muted-color': '#4b3a7a',
+        '--app-selection-color': '#e07aa8',
+        '--app-selection-on-color': '#1b1633',
+        '--app-accent-text': '#6f4064',
+        '--app-selection-text-color': '#6f4064',
+        '--app-focus-ring': '#1b1633',
+        '--app-accent-2': '#4b3a7a',
+        '--app-accent-3': '#5fd3e6',
+    },
+    neon: {
+        '--app-shell-bg': '#05050a',
+        '--app-widget-bg': '#11111c',
+        '--app-heading-color': '#f5f5ff',
+        '--app-muted-color': '#a6a6cc',
+        '--app-selection-color': '#00e5ff',
+        '--app-accent-text': '#00e5ff',
+        '--app-focus-ring': '#00e5ff',
+        '--app-accent-2': '#ff2bd6',
+        '--app-accent-3': '#ffe600',
+        '--app-cta-bg': '#00e5ff',
+        '--app-cta-fg': '#05050a',
+        '--app-cta-hover-bg': '#1fe8ff',
+        '--app-cta-meta-fg': '#044854',
+    },
+    dungeon: {
+        '--app-shell-bg': '#15171c',
+        '--app-widget-bg': '#23262e',
+        '--app-heading-color': '#ede6d6',
+        '--app-muted-color': '#b3aa96',
+        '--app-selection-color': '#f2a33a',
+        '--app-accent-text': '#f2a33a',
+        '--app-selection-text-color': '#f0c588',
+        '--app-list-selected-fg': '#f0c588',
+        '--app-focus-ring': '#f2a33a',
+        '--app-accent-2': '#3fb68b',
+        '--app-accent-3': '#8e7cf0',
+    },
+    blaugrana: {
+        '--app-shell-bg': '#0a1230',
+        '--app-content-bg': '#111b42',
+        '--app-widget-bg': '#16214f',
+        '--app-card-hover-bg': '#1e2b62',
+        '--app-heading-color': '#f2f4f8',
+        '--app-muted-color': '#a9b4d6',
+        '--app-selection-color': '#004d98',
+        '--app-selection-on-color': '#ffffff',
+        '--app-accent-text': '#6aa6ea',
+        '--app-focus-ring': '#edbb00',
+        '--app-progress-color': '#edbb00',
+        '--app-cta-bg': '#a50044',
+        '--app-cta-fg': '#ffffff',
+        '--app-cta-hover-bg': '#b01f5a',
+        '--app-cta-meta-fg': '#f2d9e3',
+        '--app-status-live': '#a50044',
+        '--app-status-live-text': '#ff6fa3',
+        '--app-separator': '#447cb3',
+        '--app-accent-2': '#a50044',
+        '--app-accent-3': '#edbb00',
+    },
+    'purple-gold': {
+        '--app-shell-bg': '#120a1e',
+        '--app-content-bg': '#1a1029',
+        '--app-widget-bg': '#22163a',
+        '--app-card-hover-bg': '#2d1f4b',
+        '--app-heading-color': '#f4f0fa',
+        '--app-muted-color': '#b8adcc',
+        '--app-selection-color': '#552583',
+        '--app-selection-on-color': '#ffffff',
+        '--app-accent-text': '#b58be8',
+        '--app-focus-ring': '#fdb927',
+        '--app-progress-color': '#fdb927',
+        '--app-separator': '#8562a7',
+        '--app-accent-2': '#fdb927',
+        '--app-cta-bg': '#fdb927',
+        '--app-cta-fg': '#120a1e',
+        '--app-cta-hover-bg': '#fdc141',
+        '--app-cta-meta-fg': '#583f21',
+    },
+} as const;
+
+describe('theme step B presets', () => {
+    it.each(Object.entries(NEW_PRESETS))(
+        'declares the approved colours of %s',
+        (name, colors) => {
+            const context = themeContexts()[name] ?? '';
+            for (const [token, value] of Object.entries(colors)) {
+                expect({ token, value: lastToken(context, token) }).toEqual({
+                    token,
+                    value,
+                });
+            }
+        }
+    );
+
+    it('keeps the accent as text and the live text on today’s colours in the eight presets of today', () => {
+        const today = THEME_PRESETS.filter(({ id }) => !(id in NEW_PRESETS));
+        expect(today).toHaveLength(7);
+        for (const { id } of today) {
+            const context = themeContexts()[id];
+            expect({
+                id,
+                text: lastToken(context, '--app-accent-text'),
+                live: lastToken(context, '--app-status-live-text'),
+            }).toEqual({
+                id,
+                text: 'var(--app-selection-color)',
+                live: 'var(--app-status-live)',
+            });
+        }
+    });
+
+    it('gives "LIVE" its own text colour only in Blaugrana among the new presets', () => {
+        for (const name of Object.keys(NEW_PRESETS)) {
+            expect({
+                name,
+                live: lastToken(
+                    themeContexts()[name],
+                    '--app-status-live-text'
+                ),
+            }).toEqual({
+                name,
+                live:
+                    name === 'blaugrana' ? '#ff6fa3' : 'var(--app-status-live)',
+            });
+        }
+    });
+
+    it('draws Blaugrana’s live bars and dots in the light grana at 3:1 on their tracks and surfaces', () => {
+        const context = themeContexts()['blaugrana'];
+        const live = hexToken(context, '--app-status-live-text');
+        const text = hexToken(context, '--app-on-surface');
+        const surfaces = Object.fromEntries(
+            [
+                '--app-shell-bg',
+                '--app-content-bg',
+                '--app-widget-bg',
+                '--app-card-hover-bg',
+            ].map((token) => [token, hexToken(context, token)])
+        );
+        const backgrounds = {
+            ...surfaces,
+            // dashboard-rail: on-surface 12% over a card, at rest and on hover.
+            'rail track on widget': mix(text, 12, surfaces['--app-widget-bg']),
+            'rail track on hover': mix(
+                text,
+                12,
+                surfaces['--app-card-hover-bg']
+            ),
+            // dashboard-hero: on-surface 18% over the hero.
+            'hero track on content': mix(
+                text,
+                18,
+                surfaces['--app-content-bg']
+            ),
+            'hero track on widget': mix(text, 18, surfaces['--app-widget-bg']),
+        };
+        for (const [where, background] of Object.entries(backgrounds)) {
+            expect({
+                where,
+                ok: contrast(live, background) >= 3,
+            }).toEqual({ where, ok: true });
+        }
+    });
+
+    it('draws the mpv slider progress at 3:1 on its track in a new preset', () => {
+        for (const name of Object.keys(NEW_PRESETS)) {
+            const context = themeContexts()[name];
+            const progress =
+                lastToken(context, '--app-progress-color') ===
+                'var(--app-selection-color)'
+                    ? hexToken(context, '--app-selection-color')
+                    : hexToken(context, '--app-progress-color');
+            // --embedded-mpv-track: on-surface 28% over the controls' widget.
+            const track = mix(
+                hexToken(context, '--app-on-surface'),
+                28,
+                hexToken(context, '--app-widget-bg')
+            );
+            expect({ name, ok: contrast(progress, track) >= 3 }).toEqual({
+                name,
+                ok: true,
+            });
+        }
+    });
+
+    it('keeps the progress rail on the separator in the eight presets of today', () => {
+        const today = THEME_PRESETS.filter(({ id }) => !(id in NEW_PRESETS));
+        expect(today).toHaveLength(7);
+        for (const { id } of today) {
+            expect({
+                id,
+                rail: lastToken(themeContexts()[id], '--app-progress-rail'),
+            }).toEqual({ id, rail: 'var(--app-separator)' });
+        }
+    });
+
+    it('draws the EPG progress bar at 3:1 on its soft rail in a new preset', () => {
+        for (const name of Object.keys(NEW_PRESETS)) {
+            const context = themeContexts()[name];
+            const progress =
+                lastToken(context, '--app-progress-color') ===
+                'var(--app-selection-color)'
+                    ? hexToken(context, '--app-selection-color')
+                    : hexToken(context, '--app-progress-color');
+            // The text at 12% over whatever is under, like the dashboard rail.
+            const rail = lastToken(context, '--app-progress-rail') ?? '';
+            const soft = rail.match(
+                /^color-mix\(in srgb, (#[0-9a-f]{6}) 12%, transparent\)$/
+            );
+            expect({ name, rail: soft?.[1] }).toEqual({
+                name,
+                rail: hexToken(context, '--app-on-surface'),
+            });
+            for (const panel of ['--app-widget-bg', '--app-content-bg']) {
+                const track = mix(
+                    soft?.[1] ?? '',
+                    12,
+                    hexToken(context, panel)
+                );
+                expect({
+                    name,
+                    panel,
+                    ok: contrast(progress, track) >= 3,
+                }).toEqual({ name, panel, ok: true });
+            }
+        }
+    });
+
+    it('reads the accent as text at 4.5:1 on every surface of a new preset', () => {
+        for (const name of Object.keys(NEW_PRESETS)) {
+            const context = themeContexts()[name];
+            const text = hexToken(context, '--app-accent-text');
+            for (const surface of [
+                '--app-shell-bg',
+                '--app-content-bg',
+                '--app-widget-bg',
+                '--app-widget-header-bg',
+                '--app-card-hover-bg',
+            ]) {
+                expect({
+                    name,
+                    surface,
+                    readable: contrast(text, hexToken(context, surface)) >= 4.5,
+                }).toEqual({ name, surface, readable: true });
+            }
+        }
+    });
+
+    it('keeps the selection text readable on the strongest tint over every surface of a new preset', () => {
+        for (const name of Object.keys(NEW_PRESETS)) {
+            const context = themeContexts()[name];
+            const selection = hexToken(context, '--app-selection-color');
+            const text = hexToken(context, '--app-selection-text-color');
+            const tint = Number(
+                /--app-selection-surface-strong:\s*color-mix\(\s*in srgb,\s*var\(--app-selection-color\)\s*(\d+)%/.exec(
+                    context
+                )?.[1]
+            );
+            for (const surface of [
+                '--app-content-bg',
+                '--app-widget-bg',
+                '--app-card-hover-bg',
+            ]) {
+                expect({
+                    name,
+                    surface,
+                    readable:
+                        contrast(
+                            text,
+                            mix(selection, tint, hexToken(context, surface))
+                        ) >= 4.5,
+                }).toEqual({ name, surface, readable: true });
+            }
+        }
+    });
+
+    it('reads the detail button letter and its small text at 4.5:1 on the button and on its hover in a new preset', () => {
+        for (const name of Object.keys(NEW_PRESETS)) {
+            const context = themeContexts()[name];
+            for (const text of ['--app-cta-fg', '--app-cta-meta-fg']) {
+                for (const fill of ['--app-cta-bg', '--app-cta-hover-bg']) {
+                    expect({
+                        name,
+                        text,
+                        fill,
+                        readable:
+                            contrast(
+                                hexToken(context, text),
+                                hexToken(context, fill)
+                            ) >= 4.5,
+                    }).toEqual({ name, text, fill, readable: true });
+                }
+            }
+        }
+    });
+});
+
 describe('m3-theme accent boundary', () => {
     it('re-declares Material component colours where a user accent applies', () => {
         // SettingsService sets the accent's primary roles inline on body;

@@ -333,14 +333,24 @@ test.describe('Theme tokens', () => {
             }
             expect(hues['light']).not.toEqual(hues['dark']);
             expect(hues['cream']).toEqual(hues['light']);
+            expect(hues['pocket']).toEqual(hues['light']);
             for (const preset of [
                 'mocha',
                 'night-owl',
                 'black-oled',
                 'high-contrast',
+                'neon',
+                'dungeon',
+                'purple-gold',
             ]) {
                 expect(hues[preset], preset).toEqual(hues['dark']);
             }
+            // Blaugrana's live fills are its grana; every other hue is dark's.
+            const live = statuses.indexOf('live');
+            expect(hues['blaugrana'][live]).toBe('#a50044');
+            expect(
+                hues['blaugrana'].filter((_, index) => index !== live)
+            ).toEqual(hues['dark'].filter((_, index) => index !== live));
 
             // The CDK overlay container shares the overlay layer, and the
             // dialog shape follows the radius scale.

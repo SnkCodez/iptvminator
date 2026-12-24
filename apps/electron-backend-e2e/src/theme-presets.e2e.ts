@@ -19,6 +19,11 @@ const presets = [
     'night-owl',
     'black-oled',
     'high-contrast',
+    'pocket',
+    'neon',
+    'dungeon',
+    'blaugrana',
+    'purple-gold',
 ] as const;
 type Preset = (typeof presets)[number];
 
@@ -30,7 +35,7 @@ function themeOption(page: Page, theme: Preset | 'system') {
 
 async function expectTheme(page: Page, theme: Preset) {
     const body = page.locator('body');
-    const dark = theme !== 'light' && theme !== 'cream';
+    const dark = !['light', 'cream', 'pocket'].includes(theme);
     await expect(body).toHaveAttribute('data-app-theme', theme);
     await expect(body).toHaveClass(dark ? /dark-theme/ : /light-theme/);
     await expect(body).not.toHaveClass(dark ? /light-theme/ : /dark-theme/);
@@ -74,6 +79,8 @@ test.describe('Electron theme presets', () => {
         'night-owl',
         'black-oled',
         'high-contrast',
+        'pocket',
+        'blaugrana',
     ] as const) {
         test(`@theme @settings @persistence @electron saves ${preset} across a process restart`, async ({
             dataDir,
@@ -196,6 +203,13 @@ test.describe('Electron theme presets', () => {
                 ['ArrowRight', 'night-owl'],
                 ['ArrowDown', 'black-oled'],
                 ['ArrowRight', 'high-contrast'],
+                ['ArrowDown', 'pocket'],
+                ['ArrowRight', 'neon'],
+                ['ArrowRight', 'dungeon'],
+                ['ArrowDown', 'blaugrana'],
+                ['ArrowRight', 'purple-gold'],
+                ['ArrowRight', 'system'],
+                ['ArrowLeft', 'purple-gold'],
                 ['End', 'system'],
                 ['ArrowRight', 'light'],
                 ['ArrowLeft', 'system'],

@@ -306,7 +306,7 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    color: var(--app-status-live, #ff8f8f);
+    color: var(--app-status-live-text, #ff8f8f);
 
     &::before {
         content: '';
@@ -406,7 +406,8 @@
     }
 
     &--live i {
-        background: var(--app-status-live, #ff8f8f);
+        // The live text colour: Blaugrana's grana fill is 1.3:1 on the track.
+        background: var(--app-status-live-text, #ff8f8f);
     }
 }
 

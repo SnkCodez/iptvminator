@@ -7,4 +7,9 @@ export enum Theme {
     NightOwlTheme = 'NIGHT_OWL_THEME',
     BlackOledTheme = 'BLACK_OLED_THEME',
     HighContrastTheme = 'HIGH_CONTRAST_THEME',
+    PocketTheme = 'POCKET_THEME',
+    NeonTheme = 'NEON_THEME',
+    DungeonTheme = 'DUNGEON_THEME',
+    BlaugranaTheme = 'BLAUGRANA_THEME',
+    PurpleGoldTheme = 'PURPLE_GOLD_THEME',
 }

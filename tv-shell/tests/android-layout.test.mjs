@@ -16,6 +16,14 @@ test('the phone/tablet settings keep the opt-in for the built-in player', () => 
         /<Switch\b[^>]*android:id="@\+id\/native_playback"/);
 });
 
+test('the stalled ring and its halo read one colour, so they never differ', () => {
+    const rule = /\.tv-shell-playback\[data-mode="stalled"\] \.tv-shell-playback__ring\{([^}]*)\}/
+        .exec(script.replace(/'\s*\+\s*'/g, ''))?.[1] ?? '';
+    const ringBg = 'var(--app-tv-ring-bg,rgba(0,0,0,.55))';
+    assert.ok(rule.includes(`background:${ringBg}`), rule);
+    assert.ok(rule.includes(`box-shadow:0 0 0 16px ${ringBg}`), rule);
+});
+
 test('the TV settings have no switch for Media3: it is the TV default, chosen in the app', () => {
     assert.doesNotMatch(settingsLayout('activity_settings'), /native_playback/);
 });

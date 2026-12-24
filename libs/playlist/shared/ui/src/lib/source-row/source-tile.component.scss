@@ -61,7 +61,8 @@
     }
 
     &[data-state='bad'] {
-        background: var(--app-status-live);
+        // The live text colour: Blaugrana's grana fill is 2.1:1 on its ring.
+        background: var(--app-status-live-text);
     }
 
     &[data-state='expired'] {

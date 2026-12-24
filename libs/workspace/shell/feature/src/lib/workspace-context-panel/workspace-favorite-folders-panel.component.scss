@@ -66,7 +66,7 @@
 
     &.folder-row--drag-over {
         background: var(--app-list-selected-bg);
-        border-color: var(--app-selection-color);
+        border-color: var(--app-accent-text);
         color: var(--app-list-selected-fg);
     }
 
@@ -75,7 +75,7 @@
         position: absolute;
         inset: 0;
         border-radius: inherit;
-        border: 1px solid var(--app-selection-color);
+        border: 1px solid var(--app-accent-text);
         background: var(--app-list-selected-bg);
         pointer-events: none;
         animation: folder-received 420ms ease-out both;

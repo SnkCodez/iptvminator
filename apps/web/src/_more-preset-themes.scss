@@ -1,0 +1,276 @@
+@use 'sass:map';
+@use '@angular/material' as mat;
+
+// Material colours of the theme step B presets (SPEC-temas §2). Each neutral
+// ramp runs from black through the preset's background, surfaces and text to
+// white, so every Material surface (menus, dialogs, fields) stays in the
+// preset's family. Primary is the accent as text, which reads on every
+// surface; the fill accent stays on `--app-selection-color`.
+$pocket-neutral: (
+    0: #000000,
+    4: #0b0914,
+    6: #100d1f,
+    10: #1b1633,
+    12: #201a36,
+    17: #2c263e,
+    20: #342c43,
+    22: #393147,
+    24: #3e354a,
+    25: #40374c,
+    30: #4d4354,
+    35: #594e5c,
+    40: #655964,
+    50: #7e6f74,
+    60: #978685,
+    70: #b09c95,
+    80: #c8b2a5,
+    87: #dac2b1,
+    90: #e1c9b6,
+    92: #e6cdb9,
+    94: #f3d9c2,
+    95: #f5ddc7,
+    96: #f7e1cd,
+    98: #fbe9d7,
+    99: #fdf4eb,
+    100: #ffffff,
+);
+$neon-neutral: (
+    0: #000000,
+    4: #030307,
+    6: #05050a,
+    10: #0d0d16,
+    12: #11111c,
+    17: #1f1f2a,
+    20: #282833,
+    22: #2e2e39,
+    24: #34343e,
+    25: #363641,
+    30: #454550,
+    35: #54545f,
+    40: #62626d,
+    50: #80808a,
+    60: #9d9da7,
+    70: #babac5,
+    80: #d8d8e2,
+    87: #ececf6,
+    90: #f5f5ff,
+    92: #f7f7ff,
+    94: #f9f9ff,
+    95: #fafaff,
+    96: #fbfbff,
+    98: #fdfdff,
+    99: #fefeff,
+    100: #ffffff,
+);
+$dungeon-neutral: (
+    0: #000000,
+    4: #0e0f13,
+    6: #15171c,
+    10: #1e2128,
+    12: #23262e,
+    17: #2f3238,
+    20: #37393e,
+    22: #3c3e43,
+    24: #414347,
+    25: #444649,
+    30: #515254,
+    35: #5e5e5f,
+    40: #6b6b6a,
+    50: #85837f,
+    60: #9f9c95,
+    70: #b9b5ab,
+    80: #d3cdc0,
+    87: #e5dfd0,
+    90: #ede6d6,
+    92: #f1ebde,
+    94: #f4f0e6,
+    95: #f6f3eb,
+    96: #f8f5ef,
+    98: #fbfaf7,
+    99: #fdfdfb,
+    100: #ffffff,
+);
+$blaugrana-neutral: (
+    0: #000000,
+    4: #070c20,
+    6: #0a1230,
+    10: #111b42,
+    12: #16214f,
+    17: #1e2b62,
+    20: #273368,
+    22: #2d396c,
+    24: #323e70,
+    25: #354172,
+    30: #444f7d,
+    35: #525d87,
+    40: #616a91,
+    50: #7e86a6,
+    60: #9ba1ba,
+    70: #b8bdcf,
+    80: #d5d8e3,
+    87: #e9ecf2,
+    90: #f2f4f8,
+    92: #f5f6f9,
+    94: #f7f8fb,
+    95: #f9fafc,
+    96: #fafbfc,
+    98: #fcfdfe,
+    99: #fefefe,
+    100: #ffffff,
+);
+$purple-gold-neutral: (
+    0: #000000,
+    4: #0c0714,
+    6: #120a1e,
+    10: #1a1029,
+    12: #22163a,
+    17: #2d1f4b,
+    20: #352852,
+    22: #3b2d57,
+    24: #40335c,
+    25: #43365e,
+    30: #50446a,
+    35: #5e5376,
+    40: #6c6182,
+    50: #877d9a,
+    60: #a29ab2,
+    70: #bdb7ca,
+    80: #d9d3e2,
+    87: #ece7f3,
+    90: #f4f0fa,
+    92: #f6f3fb,
+    94: #f8f6fc,
+    95: #faf8fd,
+    96: #fbf9fd,
+    98: #fdfcfe,
+    99: #fefeff,
+    100: #ffffff,
+);
+
+@function palette($primary, $neutral, $secondary) {
+    $variant: map.get($primary, neutral-variant);
+    @each $tone, $color in $variant {
+        $variant: map.set($variant, $tone, map.get($neutral, $tone));
+    }
+    @return map.merge(
+        $primary,
+        (
+            neutral: $neutral,
+            neutral-variant: $variant,
+            secondary: map.get($secondary, secondary),
+        )
+    );
+}
+
+@function theme($type, $primary, $tertiary) {
+    @return mat.define-theme(
+        (
+            color: (
+                theme-type: $type,
+                use-system-variables: true,
+                primary: $primary,
+                tertiary: $tertiary,
+            ),
+        )
+    );
+}
+
+$pocket: theme(
+    light,
+    palette(mat.$rose-palette, $pocket-neutral, mat.$violet-palette),
+    mat.$cyan-palette
+);
+$neon: theme(
+    dark,
+    palette(mat.$cyan-palette, $neon-neutral, mat.$magenta-palette),
+    mat.$yellow-palette
+);
+$dungeon: theme(
+    dark,
+    palette(mat.$orange-palette, $dungeon-neutral, mat.$spring-green-palette),
+    mat.$violet-palette
+);
+$blaugrana: theme(
+    dark,
+    palette(mat.$blue-palette, $blaugrana-neutral, mat.$rose-palette),
+    mat.$yellow-palette
+);
+$purple-gold: theme(
+    dark,
+    palette(mat.$violet-palette, $purple-gold-neutral, mat.$yellow-palette),
+    mat.$yellow-palette
+);
+
+@mixin colors($theme, $roles) {
+    @include mat.system-level-colors($theme, $roles);
+}
+
+@mixin pocket {
+    @include colors(
+        $pocket,
+        (
+            primary: #6f4064,
+            on-primary: #fbe9d7,
+            secondary: #4b3a7a,
+            on-secondary: #fbe9d7,
+            outline: #4b3a7a,
+            outline-variant: #1b1633,
+        )
+    );
+}
+
+@mixin neon {
+    @include colors(
+        $neon,
+        (
+            primary: #00e5ff,
+            on-primary: #05050a,
+            secondary: #ff2bd6,
+            on-secondary: #05050a,
+            outline: #a6a6cc,
+            outline-variant: #2b2b45,
+        )
+    );
+}
+
+@mixin dungeon {
+    @include colors(
+        $dungeon,
+        (
+            primary: #f2a33a,
+            on-primary: #15171c,
+            secondary: #3fb68b,
+            on-secondary: #15171c,
+            outline: #b3aa96,
+            outline-variant: #0a0b0e,
+        )
+    );
+}
+
+@mixin blaugrana {
+    @include colors(
+        $blaugrana,
+        (
+            primary: #6aa6ea,
+            on-primary: #0a1230,
+            secondary: #a50044,
+            on-secondary: #ffffff,
+            outline: #a9b4d6,
+            outline-variant: #447cb3,
+        )
+    );
+}
+
+@mixin purple-gold {
+    @include colors(
+        $purple-gold,
+        (
+            primary: #b58be8,
+            on-primary: #120a1e,
+            secondary: #fdb927,
+            on-secondary: #120a1e,
+            outline: #b8adcc,
+            outline-variant: #8562a7,
+        )
+    );
+}

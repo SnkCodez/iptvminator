@@ -78,7 +78,7 @@
     z-index: 1;
     inset: 0;
     box-sizing: border-box;
-    border: 2px solid var(--app-selection-color);
+    border: 2px solid var(--app-accent-text);
     pointer-events: none;
     content: '';
 }
@@ -135,7 +135,7 @@
 }
 
 .embedded-mpv-player__stalled > mat-icon {
-    color: var(--app-status-live);
+    color: var(--app-status-live-text);
     font-size: 36px;
     width: 36px;
     height: 36px;
@@ -292,7 +292,7 @@
     width: 16px;
     height: 16px;
     font-size: 16px;
-    color: var(--embedded-mpv-accent);
+    color: var(--app-accent-text);
 }
 
 .embedded-mpv-player__recording-status span {
@@ -303,12 +303,12 @@
 }
 
 .embedded-mpv-player__recording-status--active {
-    color: var(--app-status-live);
+    color: var(--app-status-live-text);
     font-weight: 700;
 }
 
 .embedded-mpv-player__recording-status--active mat-icon {
-    color: var(--app-status-live);
+    color: var(--app-status-live-text);
 }
 
 .embedded-mpv-player__live-badge {
@@ -317,7 +317,7 @@
     gap: 6px;
     padding: 2px 8px;
     border-radius: 4px;
-    color: var(--app-widget-bg);
+    color: var(--app-on-status-live, var(--app-widget-bg));
     background: var(--app-status-live);
     font-size: var(--app-text-2xs);
     font-weight: 700;
@@ -366,7 +366,7 @@
 }
 
 .embedded-mpv-player__record-button--active {
-    color: var(--app-status-live);
+    color: var(--app-status-live-text);
 }
 
 .embedded-mpv-player__slider {
@@ -384,13 +384,15 @@
     border-radius: 4px;
 }
 
-/* WebKit / Chromium — track shows played portion via linear-gradient. */
+/* WebKit / Chromium — track shows played portion via linear-gradient.
+   The played part and the thumb take the progress colour, not the accent
+   fill: on the presets of today they are the same colour. */
 .embedded-mpv-player__slider::-webkit-slider-runnable-track {
     height: 4px;
     border-radius: 999px;
     background: linear-gradient(
         to right,
-        var(--embedded-mpv-accent) var(--slider-progress),
+        var(--app-progress-color) var(--slider-progress),
         var(--embedded-mpv-track) var(--slider-progress)
     );
 }
@@ -403,7 +405,7 @@
     margin-top: -5px;
     border: 2px solid var(--embedded-mpv-thumb-ring);
     border-radius: 50%;
-    background: var(--embedded-mpv-accent);
+    background: var(--app-progress-color);
     box-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
     transition: transform 120ms ease-out;
 }
@@ -433,7 +435,7 @@
 .embedded-mpv-player__slider::-moz-range-progress {
     height: 4px;
     border-radius: 999px;
-    background: var(--embedded-mpv-accent);
+    background: var(--app-progress-color);
 }
 
 .embedded-mpv-player__slider::-moz-range-thumb {
@@ -441,7 +443,7 @@
     height: 14px;
     border: 2px solid var(--embedded-mpv-thumb-ring);
     border-radius: 50%;
-    background: var(--embedded-mpv-accent);
+    background: var(--app-progress-color);
     box-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
     transition: transform 120ms ease-out;
 }

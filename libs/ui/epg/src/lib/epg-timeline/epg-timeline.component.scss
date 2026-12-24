@@ -296,14 +296,14 @@
     width: 84px;
     height: 3px;
     border-radius: 2px;
-    background: var(--app-separator);
+    background: var(--app-progress-rail);
     overflow: hidden;
     flex: 0 0 auto;
 
     i {
         display: block;
         height: 100%;
-        background: $accent-cyan;
+        background: var(--app-progress-color);
     }
 }
 

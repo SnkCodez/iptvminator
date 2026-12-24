@@ -23,10 +23,10 @@
         --text-primary: var(--app-heading-color, #1a1d23);
         --text-secondary: var(--app-body-color, #4a5060);
         --text-muted: var(--app-muted-color, #8891a4);
-        // Single primary CTA color — matches --app-selection-color so the
-        // Play button reads as the same blue used everywhere else for
-        // "active / call to action".
-        --accent-color: var(--app-selection-color, #2f7bff);
+        // The accent as a line (the download ring): the accent as text, which
+        // equals --app-selection-color on the presets of today and reads on
+        // every surface of the step B presets.
+        --accent-color: var(--app-accent-text, #2f7bff);
         --tag-bg: color-mix(in srgb, var(--app-on-surface, #1d1b1e) 10%, transparent);
         --tag-border: color-mix(in srgb, var(--app-on-surface, #1d1b1e) 14%, transparent);
 

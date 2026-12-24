@@ -11,12 +11,17 @@ export const themePresets = [
     'night-owl',
     'black-oled',
     'high-contrast',
+    'pocket',
+    'neon',
+    'dungeon',
+    'blaugrana',
+    'purple-gold',
 ] as const;
 export type ThemePreset = (typeof themePresets)[number];
 
 export async function applyTheme(page: Page, theme: ThemePreset) {
     await page.evaluate((theme) => {
-        const dark = theme !== 'light' && theme !== 'cream';
+        const dark = !['light', 'cream', 'pocket'].includes(theme);
         document.body.dataset['appTheme'] = theme;
         document.body.classList.toggle('dark-theme', dark);
         document.body.classList.toggle('light-theme', !dark);
