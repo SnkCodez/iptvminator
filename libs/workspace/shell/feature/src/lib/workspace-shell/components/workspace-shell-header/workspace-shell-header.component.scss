@@ -175,7 +175,7 @@
     }
 
     .search-chip--status {
-        color: var(--app-selection-color, var(--mat-sys-primary));
+        color: var(--app-accent-text, var(--mat-sys-primary));
         background: color-mix(
             in srgb,
             var(--app-selection-surface, var(--mat-sys-primary-container)) 70%,
@@ -294,7 +294,7 @@
         }
 
         &.is-active {
-            color: var(--app-selection-color);
+            color: var(--app-accent-text);
             background: linear-gradient(
                 145deg,
                 var(--app-selection-surface-strong),
@@ -332,7 +332,7 @@
 // The overflow menu renders in the overlay, but its rows come from this
 // template and keep the component's styles.
 .header-overflow-item--active {
-    color: var(--app-selection-color);
+    color: var(--app-accent-text);
 
     mat-icon {
         color: inherit;
@@ -391,7 +391,8 @@
     width: 50%;
     height: 100%;
     border-radius: inherit;
-    background: var(--app-selection-color, #78adff);
+    // The progress colour: the selection colour on the presets of today.
+    background: var(--app-progress-color);
     animation: download-bar-slide 1.4s ease-in-out infinite;
 }
 
@@ -566,5 +567,5 @@
 
 .header-shortcut.is-active {
     background: var(--app-selection-surface);
-    color: var(--app-selection-color);
+    color: var(--app-accent-text);
 }

@@ -9,8 +9,14 @@ const presets = [
     'night-owl',
     'black-oled',
     'high-contrast',
+    'pocket',
+    'neon',
+    'dungeon',
+    'blaugrana',
+    'purple-gold',
 ] as const;
 type Preset = (typeof presets)[number];
+const lightPresets: readonly Preset[] = ['light', 'cream', 'pocket'];
 
 function themeOption(page: Page, theme: Preset | 'system') {
     return page.locator(
@@ -20,7 +26,7 @@ function themeOption(page: Page, theme: Preset | 'system') {
 
 async function expectTheme(page: Page, theme: Preset) {
     const body = page.locator('body');
-    const dark = theme !== 'light' && theme !== 'cream';
+    const dark = !lightPresets.includes(theme);
     await expect(body).toHaveAttribute('data-app-theme', theme);
     await expect(body).toHaveClass(dark ? /dark-theme/ : /light-theme/);
     await expect(body).not.toHaveClass(dark ? /light-theme/ : /dark-theme/);
@@ -205,6 +211,11 @@ test.describe('PWA theme presets', () => {
         'night-owl',
         'black-oled',
         'high-contrast',
+        'pocket',
+        'neon',
+        'dungeon',
+        'blaugrana',
+        'purple-gold',
     ] as const) {
         test(`@theme @settings @persistence @pwa @web saves ${preset} across reload`, async ({
             page,
@@ -265,6 +276,42 @@ test.describe('PWA theme presets', () => {
         }
     });
 
+    test('@theme @settings @persistence @pwa @web keeps a saved accent off the step B presets and describes Blaugrana', async ({
+        page,
+    }) => {
+        const body = page.locator('body');
+        const accentRow = page.locator('[data-setting-id="theme-accent"]');
+        const description = page.locator('[data-test-id="theme-description"]');
+        await themeOption(page, 'dark').click();
+        await page.locator('[data-test-id="theme-accent-magenta"]').click();
+        await saveSettings(page);
+        await expect(body).toHaveAttribute('data-theme-accent', 'magenta');
+        await expect(description).toHaveCount(0);
+
+        await themeOption(page, 'blaugrana').click();
+        await expectTheme(page, 'blaugrana');
+        await expect(body).not.toHaveAttribute('data-theme-accent', /.+/);
+        await expect(accentRow).toHaveCount(0);
+        await expect(description).toHaveText(
+            'Honoring the best club in the world.'
+        );
+        await saveSettings(page);
+        await page.reload();
+        await expectTheme(page, 'blaugrana');
+        await expect(body).not.toHaveAttribute('data-theme-accent', /.+/);
+        expect(
+            await body.evaluate((element) =>
+                element.style.getPropertyValue('--app-selection-color')
+            )
+        ).toBe('');
+
+        await openSettings(page);
+        await themeOption(page, 'dark').click();
+        await expect(accentRow).toBeVisible();
+        await expect(description).toHaveCount(0);
+        await expect(body).toHaveAttribute('data-theme-accent', 'magenta');
+    });
+
     test('@theme @settings @accessibility @pwa @web supports radio arrows and Home/End with a decorative preview per preset', async ({
         page,
     }) => {
@@ -293,6 +340,13 @@ test.describe('PWA theme presets', () => {
             ['ArrowRight', 'night-owl'],
             ['ArrowDown', 'black-oled'],
             ['ArrowRight', 'high-contrast'],
+            ['ArrowDown', 'pocket'],
+            ['ArrowRight', 'neon'],
+            ['ArrowRight', 'dungeon'],
+            ['ArrowDown', 'blaugrana'],
+            ['ArrowRight', 'purple-gold'],
+            ['ArrowRight', 'system'],
+            ['ArrowLeft', 'purple-gold'],
             ['End', 'system'],
             ['ArrowRight', 'light'],
             ['ArrowLeft', 'system'],

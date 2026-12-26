@@ -75,7 +75,7 @@
 .g-now-bar {
     height: 3px;
     border-radius: 2px;
-    background: var(--app-separator);
+    background: var(--app-progress-rail);
     margin-top: 8px;
     max-width: 320px;
     overflow: hidden;
@@ -83,7 +83,7 @@
 .g-now-bar > i {
     display: block;
     height: 100%;
-    background: $accent-cyan;
+    background: var(--app-progress-color);
 }
 .playtag {
     display: inline-flex;
@@ -164,7 +164,7 @@
     font-size: 14px;
 }
 .watch:hover {
-    border-color: $accent-blue;
+    border-color: $accent-line;
     color: $accent-text;
 }
 
@@ -206,7 +206,7 @@
     font-weight: 600;
 }
 :host(.playing) .watch {
-    border-color: $accent-blue;
+    border-color: $accent-line;
     background: var(--app-selection-surface);
     color: $accent-text;
 }

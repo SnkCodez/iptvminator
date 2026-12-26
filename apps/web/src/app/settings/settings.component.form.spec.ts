@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 import { EpgRuntimeBridgeService } from '@iptvnator/epg/data-access';
 import {
     Language,
+    resolveThemePreset,
     StartupBehavior,
     Theme,
     VideoPlayer,
@@ -21,6 +22,7 @@ import {
     DEFAULT_DASHBOARD_RAILS,
     DEFAULT_SETTINGS,
     LazySnackBarStub,
+    MockSettingsService,
     MockSettingsStore,
     setSettingsSection,
     stubSettingsSideEffects,
@@ -74,6 +76,11 @@ describe('SettingsComponent form', () => {
         'NIGHT_OWL_THEME',
         'BLACK_OLED_THEME',
         'HIGH_CONTRAST_THEME',
+        'POCKET_THEME',
+        'NEON_THEME',
+        'DUNGEON_THEME',
+        'BLAUGRANA_THEME',
+        'PURPLE_GOLD_THEME',
     ])(
         'previews %s from the palette picker and restores the saved theme on Discard',
         (value) => {
@@ -133,6 +140,89 @@ describe('SettingsComponent form', () => {
         expect(themeSwatch.getAttribute('aria-checked')).toBe('true');
     });
 
+    it('describes Blaugrana under the picker and hides the accent row on the step B presets', () => {
+        // The real service puts the chosen preset on screen; the mock follows.
+        const service = TestBed.inject(
+            SettingsService
+        ) as unknown as MockSettingsService;
+        service.changeTheme.mockImplementation((theme: unknown) =>
+            service.appliedThemePresetId.set(resolveThemePreset(theme).id)
+        );
+        setSettingsSection('appearance');
+        fixture.detectChanges();
+        const root = fixture.nativeElement as HTMLElement;
+        const pick = (value: string) => {
+            (
+                root.querySelector(
+                    `[data-test-id="select-theme"] [data-test-id="${value}"]`
+                ) as HTMLButtonElement
+            ).click();
+            fixture.detectChanges();
+        };
+        const description = () =>
+            root.querySelector('[data-test-id="theme-description"]');
+        const accentRow = () =>
+            root.querySelector('[data-setting-id="theme-accent"]');
+
+        expect(description()).toBeNull();
+        expect(accentRow()).not.toBeNull();
+
+        pick('BLAUGRANA_THEME');
+        expect(description()?.textContent).toContain(
+            translate.instant('THEMES.BLAUGRANA_THEME_DESCRIPTION')
+        );
+        // Below the picker, outside the radio group, not inside a card.
+        const picker = root.querySelector('[data-test-id="select-theme"]');
+        expect(picker?.contains(description())).toBe(false);
+        expect(picker?.compareDocumentPosition(description() as Node)).toBe(
+            Node.DOCUMENT_POSITION_FOLLOWING
+        );
+        expect(accentRow()).toBeNull();
+
+        for (const value of [
+            'POCKET_THEME',
+            'NEON_THEME',
+            'DUNGEON_THEME',
+            'PURPLE_GOLD_THEME',
+        ]) {
+            pick(value);
+            expect({ value, description: description() }).toEqual({
+                value,
+                description: null,
+            });
+            expect({ value, accent: accentRow() }).toEqual({
+                value,
+                accent: null,
+            });
+        }
+
+        pick('NIGHT_OWL_THEME');
+        expect(description()).toBeNull();
+        expect(accentRow()).not.toBeNull();
+    });
+
+    it('keeps the Blaugrana description to Blaugrana chosen, not System showing it', () => {
+        const service = TestBed.inject(
+            SettingsService
+        ) as unknown as MockSettingsService;
+        setSettingsSection('appearance');
+        fixture.detectChanges();
+        const root = fixture.nativeElement as HTMLElement;
+        (
+            root.querySelector(
+                '[data-test-id="select-theme"] [data-test-id="SYSTEM_THEME"]'
+            ) as HTMLButtonElement
+        ).click();
+        // System with Blaugrana as its dark pair, on a dark computer.
+        service.appliedThemePresetId.set('blaugrana');
+        fixture.detectChanges();
+
+        expect(component.settingsForm.value.theme).toBe('SYSTEM_THEME');
+        expect(
+            root.querySelector('[data-test-id="theme-description"]')
+        ).toBeNull();
+    });
+
     it('keeps the staged appearance and its preview through a backup import', () => {
         const service = TestBed.inject(SettingsService);
         const changeThemeAccent = jest.spyOn(service, 'changeThemeAccent');
@@ -183,6 +273,22 @@ describe('SettingsComponent form', () => {
             'system-dark-night-owl',
             'system-dark-black-oled',
             'system-dark-high-contrast',
+            'system-dark-neon',
+            'system-dark-dungeon',
+            'system-dark-blaugrana',
+            'system-dark-purple-gold',
+        ]);
+        // Pocket is the light pair's new choice (SPEC-temas §4).
+        expect(
+            [
+                ...(root
+                    .querySelector('[data-test-id="system-light-theme"]')
+                    ?.querySelectorAll('button') ?? []),
+            ].map((button) => button.getAttribute('data-test-id'))
+        ).toEqual([
+            'system-light-light',
+            'system-light-cream',
+            'system-light-pocket',
         ]);
 
         (
@@ -224,7 +330,7 @@ describe('SettingsComponent form', () => {
             );
 
         // The last dark preset wraps to the first one, inside the pair only.
-        press('system-dark-high-contrast');
+        press('system-dark-purple-gold');
         fixture.detectChanges();
         expect(component.settingsForm.value.systemDarkTheme).toBe(
             Theme.DarkTheme

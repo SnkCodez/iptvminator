@@ -117,7 +117,7 @@
 }
 
 .epg-guide-row__playing {
-    color: $accent-blue;
+    color: $accent-line;
     font-size: 18px;
     width: 18px;
     height: 18px;
@@ -176,7 +176,7 @@
         transform 120ms;
 
     &:hover {
-        border-color: $accent-blue;
+        border-color: $accent-line;
         transform: translateY(-1px);
         z-index: 3;
     }
@@ -196,7 +196,7 @@
     }
     &.is-now {
         background: var(--app-selection-surface);
-        border-color: $accent-blue;
+        border-color: $accent-line;
 
         .epg-guide-row__title {
             font-weight: 600;

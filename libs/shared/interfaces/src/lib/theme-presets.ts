@@ -8,7 +8,28 @@ export const THEME_PRESETS = [
     { value: Theme.NightOwlTheme, id: 'night-owl', mode: 'dark' },
     { value: Theme.BlackOledTheme, id: 'black-oled', mode: 'dark' },
     { value: Theme.HighContrastTheme, id: 'high-contrast', mode: 'dark' },
+    { value: Theme.PocketTheme, id: 'pocket', mode: 'light' },
+    { value: Theme.NeonTheme, id: 'neon', mode: 'dark' },
+    { value: Theme.DungeonTheme, id: 'dungeon', mode: 'dark' },
+    { value: Theme.BlaugranaTheme, id: 'blaugrana', mode: 'dark' },
+    { value: Theme.PurpleGoldTheme, id: 'purple-gold', mode: 'dark' },
 ] as const;
+
+/**
+ * Presets that bring their own accent combinations: a chosen accent would
+ * break them, so it is neither offered nor applied while one is on screen.
+ */
+const PRESETS_WITHOUT_CHOSEN_ACCENT: ReadonlySet<string> = new Set([
+    'pocket',
+    'neon',
+    'dungeon',
+    'blaugrana',
+    'purple-gold',
+]);
+
+export function themePresetAllowsAccent(id: string): boolean {
+    return !PRESETS_WITHOUT_CHOSEN_ACCENT.has(id);
+}
 
 export interface ThemePreset {
     readonly value: (typeof THEME_PRESETS)[number]['value'];

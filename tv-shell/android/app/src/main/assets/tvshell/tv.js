@@ -111,7 +111,7 @@
             '.tv-shell-playback__ring{width:72px;height:72px;border-radius:50%;border:6px solid var(--app-tv-ring-track,rgba(255,255,255,.22));' +
             'border-top-color:var(--app-tv-overlay-fg,#fff);animation:tv-shell-spin 1s linear infinite}' +
             '.tv-shell-playback[data-mode="stalled"] .tv-shell-playback__ring{background:var(--app-tv-ring-bg,rgba(0,0,0,.55));' +
-            'box-shadow:0 0 0 16px rgba(0,0,0,.55)}' +
+            'box-shadow:0 0 0 16px var(--app-tv-ring-bg,rgba(0,0,0,.55))}' +
             '@keyframes tv-shell-spin{to{transform:rotate(360deg)}}' +
             '.tv-shell-playback__message{color:var(--app-tv-overlay-fg,#fff);text-align:center;font:500 30px/1.35 system-ui,sans-serif;max-width:70%}' +
             '.tv-shell-playback__message small{display:block;margin-top:14px;font-size:22px;opacity:.8}' +

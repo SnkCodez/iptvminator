@@ -41,7 +41,7 @@
     }
 
     &--dragging {
-        border-color: var(--app-selection-color);
+        border-color: var(--app-accent-text);
         background: color-mix(
             in srgb,
             var(--app-selection-color) 10%,
@@ -129,7 +129,7 @@
             var(--app-selection-color) 16%,
             transparent
         );
-        color: var(--app-selection-color);
+        color: var(--app-accent-text);
 
         mat-icon {
             font-size: 22px;

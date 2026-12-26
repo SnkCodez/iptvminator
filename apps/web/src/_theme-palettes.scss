@@ -59,6 +59,25 @@
     --app-tv-ring-bg: rgba(0, 0, 0, 0.55);
 }
 
+// The accent as text and the two extra accents (theme step B). On the presets
+// of today the accent as text is the selection colour itself, so a chosen
+// accent (set inline on body) reaches it; the extras follow Material's
+// secondary and tertiary roles. Declared per mode context, since a property
+// that reads another one resolves where it is declared.
+@mixin accent-roles {
+    --app-accent-text: var(--app-selection-color);
+    --app-accent-2: var(--mat-sys-secondary);
+    --app-on-accent-2: var(--mat-sys-on-secondary);
+    --app-accent-3: var(--mat-sys-tertiary);
+    --app-on-accent-3: var(--mat-sys-on-tertiary);
+}
+
+// "LIVE" written as text. Today it is the live fill colour itself; a preset
+// whose live fill is too dark for text (Blaugrana) gives its own.
+@mixin live-text {
+    --app-status-live-text: var(--app-status-live);
+}
+
 @mixin light($preview: false) {
     --app-shell-bg: #eef0f3;
     --app-rail-bg: #eef0f3;
@@ -101,14 +120,19 @@
         // Watch progress in app chrome (rail cards, catalog capsules, the hero).
         // Over video the player's fixed `--pc-progress` applies instead.
         --app-progress-color: var(--app-selection-color);
+        // The rail under a thin progress bar (the EPG "now" bars). The step B
+        // presets, whose separator is a strong border, take a soft rail.
+        --app-progress-rail: var(--app-separator);
         // Keyboard focus ring (`libs/ui/styles/_focus-ring.scss`), drawn 2px
         // outside the focused element. A deeper blue than the selection colour:
         // at least 3.6:1 on every light surface and selection tint, where
         // #2f7bff falls to 2.6:1 on the stronger tint.
         --app-focus-ring: #1d63e0;
+        @include accent-roles;
 
         // Status hues (`--app-status-*`, libs/ui/styles/_scales.scss).
         @include scales.status-light;
+        @include live-text;
 
         // Content area
         --app-content-shadow: -2px 4px 12px rgba(0, 0, 0, 0.06);
@@ -226,12 +250,15 @@
         // Re-declared so it resolves against this context's selection colour
         // rather than inheriting the light value computed on `html`.
         --app-progress-color: var(--app-selection-color);
+        --app-progress-rail: var(--app-separator);
         // Keyboard focus ring: at least 4.1:1 on every dark surface and
         // selection tint.
         --app-focus-ring: #8cbaff;
+        @include accent-roles;
 
         // Status hues (`--app-status-*`, libs/ui/styles/_scales.scss).
         @include scales.status-dark;
+        @include live-text;
 
         // Content area
         --app-content-shadow: -4px 8px 20px rgba(0, 0, 0, 0.18);
@@ -491,5 +518,272 @@
         --app-cta-meta-fg: #333333;
         --app-rating-color: #ffd60a;
         --app-popover-backdrop: rgba(0, 0, 0, 0.7);
+    }
+}
+
+// ─── Theme step B presets (SPEC-temas §2) ──────────────────────────────────
+// Each brings its own accents, so a chosen accent is neither offered nor
+// applied over them (`themePresetAllowsAccent`). Roles not listed here keep
+// the values of their mode (status hues, providers, expiry, shadows).
+
+// The structural roles every step B preset sets from its named colours.
+@mixin step-b-roles(
+    $low,
+    $surface,
+    $high,
+    $text,
+    $muted,
+    $border,
+    $hover: 8%,
+    $search-bg: color-mix(in srgb, $text 6%, transparent),
+    $search-border: 12%
+) {
+    --app-header-bg: #{$low};
+    --app-widget-header-bg: #{$surface};
+    --app-card-hover-bg: #{$high};
+    --app-on-surface: #{$text};
+    --app-body-color: #{$muted};
+    --app-eyebrow-color: #{$muted};
+    --app-rail-border: #{$border};
+    --app-widget-border: #{$border};
+    --app-widget-header-border: #{$border};
+    --app-separator: #{$border};
+    --app-line-strong: #{$border};
+    --app-hover-overlay: color-mix(in srgb, #{$text} #{$hover}, transparent);
+    // The text at 12% like the dashboard rail: the strong separator would
+    // leave a progress bar under 3:1 against it.
+    --app-progress-rail: color-mix(in srgb, #{$text} 12%, transparent);
+    --app-search-bg: #{$search-bg};
+    --app-search-border: color-mix(
+        in srgb,
+        #{$text} #{$search-border},
+        transparent
+    );
+}
+
+// Light. Ink borders and focus on cream: the pink accent is 2.4:1 on it.
+@mixin pocket($preview: false) {
+    --app-shell-bg: #fbe9d7;
+    --app-rail-bg: #fbe9d7;
+    --app-content-bg: #fbe9d7;
+    --app-widget-bg: #f3d9c2;
+    --app-heading-color: #1b1633;
+    --app-muted-color: #4b3a7a;
+    --app-selection-color: #e07aa8;
+
+    @if not $preview {
+        @include step-b-roles(
+            #fbe9d7,
+            #f3d9c2,
+            #e6cdb9,
+            #1b1633,
+            #4b3a7a,
+            #1b1633,
+            $hover: 6%,
+            $search-bg: rgba(255, 255, 255, 0.6),
+            $search-border: 16%
+        );
+        --app-selection-on-color: #1b1633;
+        --app-accent-text: #6f4064;
+        --app-selection-text-color: #6f4064;
+        --app-focus-ring: #1b1633;
+        --app-progress-color: #6f4064;
+        --app-accent-2: #4b3a7a;
+        --app-on-accent-2: #fbe9d7;
+        --app-accent-3: #5fd3e6;
+        --app-on-accent-3: #1b1633;
+        --app-accent-gradient: linear-gradient(
+            135deg,
+            rgba(224, 122, 168, 0.08),
+            rgba(75, 58, 122, 0.05)
+        );
+        --app-hero-surface: rgba(224, 122, 168, 0.04);
+        --app-cta-bg: #1b1633;
+        --app-cta-fg: #fbe9d7;
+        --app-cta-hover-bg: #18132d;
+        --app-cta-meta-fg: #b8aaa6;
+        --app-rating-color: #7a4a00;
+        --app-popover-backdrop: rgba(27, 22, 51, 0.28);
+    }
+}
+
+// The focus is the accent, drawn outside the element. The border is only a
+// separator: every field and button also has its own fill.
+@mixin neon($preview: false) {
+    --app-shell-bg: #05050a;
+    --app-rail-bg: #05050a;
+    --app-content-bg: #05050a;
+    --app-widget-bg: #11111c;
+    --app-heading-color: #f5f5ff;
+    --app-muted-color: #a6a6cc;
+    --app-selection-color: #00e5ff;
+
+    @if not $preview {
+        @include step-b-roles(
+            #05050a,
+            #11111c,
+            #1f1f2a,
+            #f5f5ff,
+            #a6a6cc,
+            #2b2b45
+        );
+        --app-selection-on-color: #05050a;
+        --app-accent-text: #00e5ff;
+        --app-selection-text-color: #00e5ff;
+        --app-list-selected-fg: #00e5ff;
+        --app-focus-ring: #00e5ff;
+        --app-accent-2: #ff2bd6;
+        --app-on-accent-2: #05050a;
+        --app-accent-3: #ffe600;
+        --app-on-accent-3: #2b2b45;
+        --app-accent-gradient: linear-gradient(
+            135deg,
+            rgba(0, 229, 255, 0.12),
+            rgba(255, 43, 214, 0.07)
+        );
+        --app-hero-surface: rgba(17, 17, 28, 0.9);
+        --app-cta-bg: #00e5ff;
+        --app-cta-fg: #05050a;
+        --app-cta-hover-bg: #1fe8ff;
+        --app-cta-meta-fg: #044854;
+        --app-popover-backdrop: rgba(5, 5, 10, 0.5);
+    }
+}
+
+@mixin dungeon($preview: false) {
+    --app-shell-bg: #15171c;
+    --app-rail-bg: #15171c;
+    --app-content-bg: #15171c;
+    --app-widget-bg: #23262e;
+    --app-heading-color: #ede6d6;
+    --app-muted-color: #b3aa96;
+    --app-selection-color: #f2a33a;
+
+    @if not $preview {
+        @include step-b-roles(
+            #15171c,
+            #23262e,
+            #2f3238,
+            #ede6d6,
+            #b3aa96,
+            #0a0b0e
+        );
+        --app-selection-on-color: #15171c;
+        --app-accent-text: #f2a33a;
+        --app-selection-text-color: #f0c588;
+        --app-list-selected-fg: #f0c588;
+        --app-focus-ring: #f2a33a;
+        --app-accent-2: #3fb68b;
+        --app-on-accent-2: #15171c;
+        --app-accent-3: #8e7cf0;
+        --app-on-accent-3: #0a0b0e;
+        --app-accent-gradient: linear-gradient(
+            135deg,
+            rgba(242, 163, 58, 0.12),
+            rgba(63, 182, 139, 0.07)
+        );
+        --app-hero-surface: rgba(35, 38, 46, 0.9);
+        --app-cta-bg: #ede6d6;
+        --app-cta-fg: #15171c;
+        --app-cta-hover-bg: #f6f3eb;
+        --app-cta-meta-fg: #565554;
+        --app-popover-backdrop: rgba(21, 23, 28, 0.5);
+    }
+}
+
+// The blue and the grana are fills only (2.2:1 on the background): text and
+// lines use the light blue, focus and progress the yellow. No bold for the
+// chosen category: it uses the app's normal selection look.
+@mixin blaugrana($preview: false) {
+    --app-shell-bg: #0a1230;
+    --app-rail-bg: #111b42;
+    --app-content-bg: #111b42;
+    --app-widget-bg: #16214f;
+    --app-heading-color: #f2f4f8;
+    --app-muted-color: #a9b4d6;
+    --app-selection-color: #004d98;
+
+    @if not $preview {
+        @include step-b-roles(
+            #111b42,
+            #16214f,
+            #1e2b62,
+            #f2f4f8,
+            #a9b4d6,
+            #447cb3
+        );
+        --app-selection-on-color: #ffffff;
+        --app-accent-text: #6aa6ea;
+        --app-selection-text-color: #6aa6ea;
+        --app-list-selected-fg: #6aa6ea;
+        --app-focus-ring: #edbb00;
+        --app-progress-color: #edbb00;
+        --app-accent-2: #a50044;
+        --app-on-accent-2: #ffffff;
+        --app-accent-3: #edbb00;
+        --app-on-accent-3: #0a1230;
+        // "LIVE": grana fills with white text; as text, a light grana. Only
+        // this preset declares the text on the fill: elsewhere each fill keeps
+        // its own surface colour through the var() fallback.
+        --app-status-live: #a50044;
+        --app-status-live-text: #ff6fa3;
+        --app-on-status-live: #ffffff;
+        --app-accent-gradient: linear-gradient(
+            135deg,
+            rgba(0, 77, 152, 0.12),
+            rgba(165, 0, 68, 0.07)
+        );
+        --app-hero-surface: rgba(22, 33, 79, 0.9);
+        --app-cta-bg: #a50044;
+        --app-cta-fg: #ffffff;
+        --app-cta-hover-bg: #b01f5a;
+        --app-cta-meta-fg: #f2d9e3;
+        --app-rating-color: #edbb00;
+        --app-popover-backdrop: rgba(10, 18, 48, 0.5);
+    }
+}
+
+// The purple is a fill only (1.8:1 on the background); the gold is focus,
+// progress and the third accent.
+@mixin purple-gold($preview: false) {
+    --app-shell-bg: #120a1e;
+    --app-rail-bg: #1a1029;
+    --app-content-bg: #1a1029;
+    --app-widget-bg: #22163a;
+    --app-heading-color: #f4f0fa;
+    --app-muted-color: #b8adcc;
+    --app-selection-color: #552583;
+
+    @if not $preview {
+        @include step-b-roles(
+            #1a1029,
+            #22163a,
+            #2d1f4b,
+            #f4f0fa,
+            #b8adcc,
+            #8562a7
+        );
+        --app-selection-on-color: #ffffff;
+        --app-accent-text: #b58be8;
+        --app-selection-text-color: #b58be8;
+        --app-list-selected-fg: #b58be8;
+        --app-focus-ring: #fdb927;
+        --app-progress-color: #fdb927;
+        --app-accent-2: #fdb927;
+        --app-on-accent-2: #120a1e;
+        --app-accent-3: #fdb927;
+        --app-on-accent-3: #120a1e;
+        --app-accent-gradient: linear-gradient(
+            135deg,
+            rgba(85, 37, 131, 0.12),
+            rgba(253, 185, 39, 0.07)
+        );
+        --app-hero-surface: rgba(34, 22, 58, 0.9);
+        --app-cta-bg: #fdb927;
+        --app-cta-fg: #120a1e;
+        --app-cta-hover-bg: #fdc141;
+        --app-cta-meta-fg: #583f21;
+        --app-rating-color: #fdb927;
+        --app-popover-backdrop: rgba(18, 10, 30, 0.5);
     }
 }

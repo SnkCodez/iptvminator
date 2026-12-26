@@ -562,6 +562,8 @@ WWW=/path/to/dist/apps/web tv-shell/devserver/run-dev.sh        # http://127.0.0
 # in a browser: F9 = Back, F10 = Menu, F8 = Play/Pause, F7 = external player
 # remote-control tests (Playwright, also run by the workflow) against the dev server
 node tv-shell/tests/tv-remote.mjs ; node tv-shell/tests/tv-longlist.mjs ; node tv-shell/tests/tv-zones.mjs ; node tv-shell/tests/tv-fullscreen.mjs
+# theme picker with the remote (the step B presets), at 1280×720 and 960×540
+node tv-shell/tests/tv-theme-picker.mjs
 
 # native document-picker regression: a debug APK must already be installed
 # on an English-language Android emulator (physical devices are excluded)

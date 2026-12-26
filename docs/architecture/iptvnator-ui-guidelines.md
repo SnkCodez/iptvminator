@@ -2121,6 +2121,27 @@ localized naming, and computed contrast/persistence coverage. Do not introduce
 per-component preset conditions or duplicate sample-only palettes. Typography,
 spacing, media artwork and the fixed over-video control palette stay unchanged.
 
+Five presets bring their own accents: Pocket (light), Neon, Dungeon, Blaugrana
+and Purple and Gold. Their app roles are the last mixins of
+`_theme-palettes.scss`; `_more-preset-themes.scss` supplies their Material
+ramps, with primary set to the accent as text. `themePresetAllowsAccent`
+(`theme-presets.ts`) lists them: while one is on screen, including through
+System, the accent row is hidden and a saved accent is kept but not applied.
+Blaugrana's description shows under the picker.
+
+`--app-selection-color` is the accent as a fill (buttons, chips, tints).
+Text, icons, lines, outlines and rings drawn in the accent read
+`--app-accent-text` instead: on the presets of today it is
+`var(--app-selection-color)`, so a chosen accent reaches it, and on the five
+presets it is a tone with 4.5:1 on every surface (Blaugrana's blue and Purple
+and Gold's purple are about 2:1 on their background). `accent-text-usage.spec.ts`
+fails when a stylesheet draws text or a line in the fill accent. Likewise
+"LIVE" written as text reads `--app-status-live-text` (equal to
+`--app-status-live` except on Blaugrana), and text on a live fill reads
+`var(--app-on-status-live, <its surface>)`, declared only by Blaugrana.
+`--app-accent-2/3` and their `--app-on-accent-*` follow Material secondary and
+tertiary on the presets of today.
+
 An optional accent (`themeAccent`, ids in
 `libs/shared/interfaces/src/lib/theme-accent.ts`) lays a user colour over any
 preset. A missing or `null` value keeps the preset's own selection colour.
