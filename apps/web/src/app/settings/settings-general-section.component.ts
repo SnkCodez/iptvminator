@@ -36,10 +36,7 @@ import { provideFormFieldDefaults } from '@iptvnator/ui/components/form-field-de
     ],
     templateUrl: './settings-general-section.component.html',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    styles: [
-        ':host { display: contents; }',
-        '.android-shell-settings { margin-block-start: 12px; }',
-    ],
+    styles: [':host { display: contents; }'],
 })
 export class SettingsGeneralSectionComponent {
     private readonly shell = (

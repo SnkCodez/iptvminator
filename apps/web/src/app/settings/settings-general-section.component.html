@@ -2,18 +2,34 @@
     <header class="settings-group__header">
         <h2>{{ 'SETTINGS.GENERAL' | translate }}</h2>
         <p>{{ 'SETTINGS.GENERAL_SUBTITLE' | translate }}</p>
-        @if (canOpenAndroidSettings) {
-            <button
-                mat-flat-button
-                type="button"
-                class="android-shell-settings"
-                data-test-id="open-android-shell-settings"
-                (click)="openAndroidSettings()"
-            >
-                {{ 'SETTINGS.OPEN_ANDROID_APP_SETTINGS' | translate }}
-            </button>
-        }
     </header>
+
+    <!-- A row of its own, button in the controls column: in the header it sat
+         alone in the left column, so the remote's Down found nothing in its
+         column and fell back to the section list. Untitled like the legacy
+         card below: the button names the action. -->
+    @if (canOpenAndroidSettings) {
+        <div class="settings-card">
+            <div class="setting-item">
+                <div class="setting-item__meta">
+                    <p id="android-shell-settings-description">
+                        {{ 'SETTINGS.DEVICE_SETTINGS_DESCRIPTION' | translate }}
+                    </p>
+                </div>
+                <div class="setting-item__control">
+                    <button
+                        mat-flat-button
+                        type="button"
+                        data-test-id="open-android-shell-settings"
+                        aria-describedby="android-shell-settings-description"
+                        (click)="openAndroidSettings()"
+                    >
+                        {{ 'SETTINGS.OPEN_ANDROID_APP_SETTINGS' | translate }}
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
 
     @if (legacyAndroidShellControls; as controls) {
         <div class="settings-card">

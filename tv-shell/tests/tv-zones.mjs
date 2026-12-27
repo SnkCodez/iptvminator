@@ -12,6 +12,8 @@
  *   long lists                 (mock user `many`) Up and Left leave the content only from its
  *                              first row / item, after scrolling back through every category,
  *                              section and item, even when the rows above are not drawn yet
+ *   Settings → General         (Android shell) Right from the section list reaches the shell
+ *                              settings button, Down from it reaches Language, never the list
  *
  *   node tests/tv-zones.mjs [--url http://127.0.0.1:43330] [--provider http://127.0.0.1:43331] [--shots dir]
  */
@@ -31,7 +33,7 @@ const opt = (name, def) => {
 const URL_ = opt('--url', 'http://127.0.0.1:43330');
 const PROVIDER = opt('--provider', 'http://127.0.0.1:43331');
 const SHOTS = opt('--shots', join(dirname(fileURLToPath(import.meta.url)), 'shots', 'zones'));
-// `--only open` or `--only long`: just that block, while working on it (CI runs everything).
+// `--only open`, `--only long` or `--only settings`: just that block, while working on it (CI runs everything).
 const ONLY = opt('--only', null);
 mkdirSync(SHOTS, { recursive: true });
 
@@ -120,6 +122,10 @@ for (const [width, height] of [[1280, 720], [960, 540]]) {
     }
     if (ONLY === 'long') {
         await longLists(width, height);
+        continue;
+    }
+    if (ONLY === 'settings') {
+        await settingsGeneral(width, height);
         continue;
     }
     const context = await browser.newContext({ viewport: { width, height }, hasTouch: false });
@@ -250,6 +256,47 @@ for (const [width, height] of [[1280, 720], [960, 540]]) {
     await context.close();
     await longLists(width, height);
     await openAndReturn(width, height);
+    await settingsGeneral(width, height);
+}
+
+// ------------------------------------------------------- Settings → General
+// In the Android shell, General shows a button that opens the shell's native settings. It used to
+// sit in the page header, in the content's left column, with every control below it in the right
+// column: Down found nothing in its column, scrolled the button off screen and then fell back to
+// the section list. The button now has its own row, in the controls column.
+
+async function settingsGeneral(width, height) {
+    console.log('S. Settings → General (Android shell): Right reaches the shell settings button, Down reaches Language');
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch: false, serviceWorkers: 'block' });
+    await context.addInitScript(() => {
+        window.TvShell = { postMessage() {} };
+    });
+    const page = await context.newPage();
+    await open(page, '/workspace/settings/general');
+    const button = page.locator('[data-test-id="open-android-shell-settings"]');
+    check(await button.count() === 1, 'General shows the Android shell settings button');
+    const onScreen = () => button.evaluate((b) => {
+        const r = b.getBoundingClientRect();
+        return r.width > 0 && r.top >= 0 && r.bottom <= innerHeight;
+    });
+    const focusedIs = (selector) => page.evaluate((s) => !!document.activeElement?.matches(s), selector);
+    await page.locator('[data-test-id="settings-section-general"]').focus();
+    await page.waitForTimeout(150);
+    const right = await press(page, 'ArrowRight');
+    check(await focusedIs('[data-test-id="open-android-shell-settings"]'),
+        `Right from "General" reaches the shell settings button (${say(right)})`);
+    check(right.visible && await onScreen(), `the shell settings button is on screen with the focus ring (${say(right)})`);
+    const down = await press(page, 'ArrowDown');
+    // The language control is a mat-select labelled by the Language heading.
+    check(await focusedIs('mat-select[aria-labelledby~="language-label"]'),
+        `Down from the shell settings button reaches Language (${say(down)})`);
+    check(!(await focusedIs('.settings-section-item')), `Down never returns to the section list (${say(down)})`);
+    check(down.visible, `the focus ring is on screen (${say(down)})`);
+    const up = await press(page, 'ArrowUp');
+    check(await focusedIs('[data-test-id="open-android-shell-settings"]') && await onScreen(),
+        `Up from Language returns to the shell settings button, on screen (${say(up)})`);
+    await page.screenshot({ path: join(SHOTS, `${width}x${height}-settings-general.png`) });
+    await context.close();
 }
 
 // ----------------------------------------------------------- open and return

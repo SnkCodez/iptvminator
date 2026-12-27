@@ -177,7 +177,12 @@ describe('SettingsComponent', () => {
                 fixture = TestBed.createComponent(SettingsComponent);
                 stubSettingsSideEffects(fixture.componentInstance);
                 fixture.detectChanges();
-                fixture.nativeElement.querySelector(selector).click();
+                const button = fixture.nativeElement.querySelector(selector);
+                // In the controls column, where the remote's Down finds the
+                // rows below it; in the page header it was out of their reach.
+                expect(button.closest('.setting-item__control')).not.toBeNull();
+                expect(button.closest('.settings-group__header')).toBeNull();
+                button.click();
                 expect(postMessage).toHaveBeenCalledWith('["openSettings"]');
             } finally {
                 Reflect.deleteProperty(shellWindow, 'TvShell');
