@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FormControl, FormGroup } from '@angular/forms';
+import { FormArray, FormControl, FormGroup } from '@angular/forms';
 import { SwUpdate } from '@angular/service-worker';
 import { TranslateModule } from '@ngx-translate/core';
 import { NEVER } from 'rxjs';
@@ -547,5 +547,21 @@ describe('SettingsAboutSectionComponent update channel', () => {
         expect(
             (query('app-update-save-and-check') as HTMLButtonElement).disabled
         ).toBe(true);
+    });
+
+    it('keeps Save and check enabled with an unfinished guide source row', () => {
+        // That row is never saved and holds nothing else back.
+        const form = new FormGroup({
+            updateChannel: new FormControl('nightly'),
+            epgUrl: new FormArray([
+                new FormControl('guide.example', () => ({ invalid: true })),
+            ]),
+        });
+        configure({ channel: 'stable' }, form);
+
+        expect(form.invalid).toBe(true);
+        expect(
+            (query('app-update-save-and-check') as HTMLButtonElement).disabled
+        ).toBe(false);
     });
 });

@@ -23,12 +23,10 @@ export async function configureLiveFormat(
         .click();
     await page.locator('[data-test-id="select-stream-format"]').click();
     await page.getByRole('option', { name: format, exact: true }).click();
-    if (player !== 'videojs' || format !== 'auto') {
-        const save = page.getByRole('button', { name: 'Save changes' });
-        await expect(save).toBeVisible();
-        await save.click();
-        await expect(save).toBeHidden();
-    }
+    // Settings save themselves: wait until the choices are written.
+    await expect(
+        page.locator('form[data-settings-saved]').first()
+    ).toHaveAttribute('data-settings-saved', 'true');
     await page.getByRole('button', { name: 'Back', exact: true }).click();
 }
 

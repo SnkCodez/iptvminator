@@ -26,6 +26,7 @@ import {
     clickDialogOption,
     goHome,
     openAddPlaylistDialog,
+    settlePendingSettings,
     settleUi,
 } from './capture-navigation-helpers';
 
@@ -163,12 +164,12 @@ async function openSettingsEpg(page: Page): Promise<void> {
     await openEpgSettingsSection(page);
     const section = page.locator('#epg');
 
-    // Show a filled source row instead of the empty state. The value
-    // is staged in the form only; nothing is saved or fetched. The
-    // dirty form is discarded by `discardUnsavedSettings` before the
-    // next action or the app teardown — the settings close guard
-    // would otherwise hold `app.close()` open forever. A row a previous
-    // step already saved (`load-demo-epg`) fills the frame on its own.
+    // Show a filled source row instead of the empty state. Settings save
+    // themselves: the typed value is written once its field is left (by
+    // `settlePendingSettings` before the next action), so it stays as a
+    // source — see «Otras tareas» in the release plan for putting it back.
+    // A row a previous step already saved (`load-demo-epg`) fills the
+    // frame on its own.
     if ((await section.locator('.epg-source-row').count()) === 0) {
         await section
             .getByRole('button', { name: /add epg source/i })
@@ -239,9 +240,8 @@ async function openParentalLockSetup(page: Page): Promise<void> {
 
 /**
  * Opens Settings › Remote control with the feature switched on and the
- * capture port in the field. The form is left dirty unless a later
- * `enable-remote-control` step saves it; `discardUnsavedSettings` clears it
- * before the next action.
+ * capture port in the field. Settings save themselves, so both stay on
+ * (see «Otras tareas» in the release plan for putting them back).
  */
 async function openRemoteControlSettings(page: Page): Promise<void> {
     await openSettings(page);
@@ -295,12 +295,9 @@ async function openSettingsRemoteControl(page: Page): Promise<void> {
 
 async function enableRemoteControl(page: Page): Promise<void> {
     await openRemoteControlSettings(page);
-    const save = page.locator('[data-test-id="save-settings"]').first();
-
-    if (await save.isEnabled().catch(() => false)) {
-        await save.click();
-        await settleUi(page);
-    }
+    // The switch and the port save themselves.
+    await settlePendingSettings(page);
+    await settleUi(page);
 
     await waitForRemoteControlServer();
 }
@@ -331,9 +328,10 @@ async function waitForRemoteControlServer(): Promise<void> {
 
 /**
  * Settings › Metadata (TMDB) with the switch staged ON, which is what reveals
- * the API-key field, the cache panel and the required TMDB attribution. The
- * value is never saved: enrichment must stay off for the whole capture (G5),
- * and `discardUnsavedSettings` drops the form before the next action.
+ * the API-key field, the cache panel and the required TMDB attribution.
+ * Enrichment must stay off for the whole capture (G5), but settings now save
+ * themselves, so this switch is saved ON: until the shot puts it back (see
+ * «Otras tareas» in the release plan), run this shot last or check G5.
  */
 async function openSettingsTmdb(page: Page): Promise<void> {
     await openSettings(page);

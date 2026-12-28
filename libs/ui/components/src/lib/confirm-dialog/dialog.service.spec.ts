@@ -106,6 +106,26 @@ describe('DialogService', () => {
         expect(onConfirm).not.toHaveBeenCalled();
     });
 
+    it('tells a dismissal apart from a confirmation', async () => {
+        const onConfirm = jest.fn();
+        const onDismiss = jest.fn();
+        dialog.open.mockReturnValue({ afterClosed: () => of(undefined) });
+
+        await expect(
+            service.openConfirmDialog({
+                title: 'Remove',
+                subtitle: 'Synthetic subtitle',
+                message: 'Confirm removal?',
+                confirmLabel: 'Remove playlist',
+                onConfirm,
+                onDismiss,
+            })
+        ).resolves.toBe(true);
+
+        expect(onDismiss).toHaveBeenCalledTimes(1);
+        expect(onConfirm).not.toHaveBeenCalled();
+    });
+
     it('logs a failed chunk load and performs no action', async () => {
         const error = jest
             .spyOn(console, 'error')
@@ -114,13 +134,15 @@ describe('DialogService', () => {
         service.loadConfirmDialog = () =>
             Promise.reject(new Error('chunk failed'));
 
-        await service.openConfirmDialog({
-            title: 'Remove',
-            subtitle: 'Synthetic subtitle',
-            message: 'Confirm removal?',
-            confirmLabel: 'Remove playlist',
-            onConfirm,
-        });
+        await expect(
+            service.openConfirmDialog({
+                title: 'Remove',
+                subtitle: 'Synthetic subtitle',
+                message: 'Confirm removal?',
+                confirmLabel: 'Remove playlist',
+                onConfirm,
+            })
+        ).resolves.toBe(false);
 
         expect(dialog.open).not.toHaveBeenCalled();
         expect(onConfirm).not.toHaveBeenCalled();

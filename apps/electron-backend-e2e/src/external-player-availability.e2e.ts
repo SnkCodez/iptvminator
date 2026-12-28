@@ -79,7 +79,7 @@ test('@settings @electron missing players remain selectable with nearby path gui
             'custom-mpv-path'
         );
         await saveSettings(page);
-        await expect(page.getByTestId('unsaved-dialog-save')).toBeHidden();
+        await expect(page.getByRole('dialog')).toHaveCount(0);
     } finally {
         await closeElectronApp(app);
     }

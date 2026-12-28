@@ -347,19 +347,13 @@ body.dark-theme {
     );
 }
 
-// Reserve room for active bottom controls, including wrapped save buttons on
-// narrow settings panes and settings toasts that already clear the save bar.
-body:has(.unsaved-bar, .mat-mdc-snack-bar-container)
-    app-pwa-update-notification {
+// Reserve room for a toast at the bottom, wider where it wraps.
+body:has(.mat-mdc-snack-bar-container) app-pwa-update-notification {
     --pwa-update-bottom-clearance: 96px;
 
     @include bp.width-below(laptop) {
         --pwa-update-bottom-clearance: 160px;
     }
-}
-
-body:has(.app-notification--above-save-bar) app-pwa-update-notification {
-    --pwa-update-bottom-clearance: 160px;
 }
 
 // Errors must not read as the usual neutral confirmation: a danger-tinted
@@ -385,11 +379,6 @@ body:has(.app-notification--above-save-bar) app-pwa-update-notification {
             var(--app-line-strong)
         );
     }
-}
-
-// Settings pages keep a save bar at the bottom; the toast clears it.
-.mat-mdc-snack-bar-container.app-notification--above-save-bar {
-    margin-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
 }
 
 // WCAG-friendly visually-hidden helper — content stays in the

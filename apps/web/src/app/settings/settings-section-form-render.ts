@@ -8,8 +8,8 @@ import { EMPTY, switchMap } from 'rxjs';
  *
  * The sections read form values and states in their templates (selected
  * theme, `epgField.value`, `form().value.player`), which are not signals.
- * The parent changes the form outside the section's template events: Discard
- * and backup import patch it, the store hydrates it, and the EPG file picker
+ * The parent changes the form outside the section's template events: a
+ * backup import patches it, the store hydrates it, and the EPG file picker
  * sets a control after an `await`. Without this the section keeps showing
  * the previous value until some unrelated event marks it. `events` covers
  * value, status, touched and pristine changes, including those of child

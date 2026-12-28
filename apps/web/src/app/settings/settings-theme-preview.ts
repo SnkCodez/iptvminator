@@ -27,8 +27,8 @@ export function previewSystemThemes(
 }
 
 /**
- * Re-applies the saved appearance after Save or Discard. Appearance choices
- * preview immediately, so one changed again while Save ran keeps its newer
+ * Re-applies the saved appearance after a save. Appearance choices preview
+ * immediately, so one changed again while the save ran keeps its newer
  * preview. The pair goes first: System resolves through it.
  */
 export function restoreSavedAppearance(

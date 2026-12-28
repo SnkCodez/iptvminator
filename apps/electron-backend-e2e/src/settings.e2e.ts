@@ -231,11 +231,6 @@ test.describe('Electron Settings', () => {
 
         try {
             await openSettings(firstLaunch.mainWindow);
-            await selectSettingsOption(
-                firstLaunch.mainWindow,
-                'select-language',
-                'de'
-            );
             await openSettingsSection(firstLaunch.mainWindow, 'appearance');
             await firstLaunch.mainWindow
                 .locator('[data-test-id="DARK_THEME"]')
@@ -273,6 +268,15 @@ test.describe('Electron Settings', () => {
                 .locator('.epg-source-row input')
                 .first()
                 .fill(epgServer.resourceUrl);
+            await saveSettings(firstLaunch.mainWindow);
+            // Last: a choice applies at once, and the labels found above by
+            // their English text would turn German.
+            await openSettingsSection(firstLaunch.mainWindow, 'general');
+            await selectSettingsOption(
+                firstLaunch.mainWindow,
+                'select-language',
+                'de'
+            );
             await saveSettings(firstLaunch.mainWindow);
         } finally {
             await closeElectronApp(firstLaunch);
@@ -492,7 +496,7 @@ test.describe('Electron Settings', () => {
         }
     });
 
-    test('@settings @electron @window intercepts window close while settings edits are unsaved', async ({
+    test('@settings @electron @window closes the window without asking and keeps the saved choice', async ({
         dataDir,
     }) => {
         const app = await launchElectronApp(dataDir);
@@ -500,105 +504,12 @@ test.describe('Electron Settings', () => {
         try {
             await openSettings(app.mainWindow);
             await selectSettingsOption(app.mainWindow, 'select-language', 'de');
-            await expect(
-                app.mainWindow.getByTestId('settings-unsaved-bar')
-            ).toBeVisible();
-            // Round-trip on the same renderer->main IPC pipe: once this
-            // resolves, the earlier close-guard arming has been processed.
-            await app.mainWindow.evaluate(() =>
-                window.electron.getWindowState()
-            );
+            await saveSettings(app.mainWindow);
 
-            const requestWindowClose = () =>
-                app.electronApp.evaluate(({ BrowserWindow }) => {
-                    BrowserWindow.getAllWindows()[0]?.close();
-                });
-
-            await requestWindowClose();
-
-            // The close is intercepted: the window stays open and the same
-            // save/discard/stay dialog the router guard shows takes over.
-            await expect(
-                app.mainWindow.getByTestId('unsaved-dialog-stay')
-            ).toBeVisible();
-            expect(app.electronApp.windows()).toHaveLength(1);
-
-            await app.mainWindow.getByTestId('unsaved-dialog-stay').click();
-            await expect(
-                app.mainWindow.getByTestId('unsaved-dialog-stay')
-            ).toHaveCount(0);
-            expect(app.electronApp.windows()).toHaveLength(1);
-
-            // Second attempt, this time saving: the close then completes.
-            await requestWindowClose();
-            await expect(
-                app.mainWindow.getByTestId('unsaved-dialog-save')
-            ).toBeVisible();
-            await app.mainWindow
-                .getByTestId('unsaved-dialog-save')
-                .click({ noWaitAfter: true });
-            await expect.poll(() => app.electronApp.windows().length).toBe(0);
-        } finally {
-            await closeElectronApp(app);
-        }
-
-        // The save the dialog promised actually landed before the close.
-        const relaunch = await launchElectronApp(dataDir);
-
-        try {
-            await openSettings(relaunch.mainWindow);
-            await expect(
-                relaunch.mainWindow.getByTestId('select-language')
-            ).toContainText('Deutsch');
-        } finally {
-            await closeElectronApp(relaunch);
-        }
-    });
-
-    test('@settings @electron @window shares one unsaved-settings decision between navigation and window close', async ({
-        dataDir,
-    }) => {
-        const app = await launchElectronApp(dataDir);
-        const page = app.mainWindow;
-
-        try {
-            await openSettings(page);
-            await selectSettingsOption(page, 'select-language', 'de');
-            await expect(
-                page.getByTestId('settings-unsaved-bar')
-            ).toBeVisible();
-            await page.evaluate(() => window.electron.getWindowState());
-
-            const stay = page.getByTestId('unsaved-dialog-stay');
-            for (const choice of ['stay', 'save']) {
-                await page.locator('a[href$="/workspace/dashboard"]').click();
-                await expect(stay).toHaveCount(1);
-                await page.evaluate(() => {
-                    delete document.documentElement.dataset['closeRequested'];
-                    const stop = window.electron.onWindowCloseRequested?.(
-                        () => {
-                            document.documentElement.dataset['closeRequested'] =
-                                '';
-                            stop?.();
-                        }
-                    );
-                });
-                await app.electronApp.evaluate(({ BrowserWindow }) => {
-                    BrowserWindow.getAllWindows()[0].close();
-                });
-                await expect(
-                    page.locator('html[data-close-requested]')
-                ).toHaveCount(1);
-                await expect(stay).toHaveCount(1);
-                await page.getByTestId(`unsaved-dialog-${choice}`).click();
-
-                if (choice === 'stay') {
-                    await expect(stay).toHaveCount(0);
-                    await expect(
-                        page.getByTestId('settings-unsaved-bar')
-                    ).toBeVisible();
-                }
-            }
+            await app.electronApp.evaluate(({ BrowserWindow }) => {
+                BrowserWindow.getAllWindows()[0]?.close();
+            });
+            // Settings save themselves: nothing holds the close back.
             await expect.poll(() => app.electronApp.windows().length).toBe(0);
         } finally {
             await closeElectronApp(app);

@@ -63,13 +63,13 @@ export class SettingsAboutSectionComponent {
     );
     /**
      * The shared settings form; the channel select lives in it so a change
-     * goes through the same Save and unsaved-changes flow as every other
-     * setting. Absent in hosts that only render the version block.
+     * saves itself like every other setting. Absent in hosts that only
+     * render the version block.
      */
     readonly form = input<FormGroup | null>(null);
 
     constructor() {
-        // Parent patches (Discard, backup import) change the form outside
+        // Parent patches (a backup import, a rebase) change the form outside
         // this OnPush section's events.
         markSectionForCheckOnFormEvents(this.form);
     }
@@ -126,6 +126,19 @@ export class SettingsAboutSectionComponent {
         return APP_UPDATE_CHANNELS.includes(value as AppUpdateChannel)
             ? (value as AppUpdateChannel)
             : null;
+    }
+
+    /**
+     * Whether something in the form keeps Save and check from saving. An
+     * unfinished guide source row does not: it is never saved and holds
+     * nothing else back.
+     */
+    formBlocksSave(): boolean {
+        const form = this.form();
+        if (!form) return true;
+        return Object.entries(form.controls).some(
+            ([name, control]) => name !== 'epgUrl' && control.invalid
+        );
     }
 
     /**

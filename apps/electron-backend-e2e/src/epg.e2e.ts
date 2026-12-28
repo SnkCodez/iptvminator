@@ -175,17 +175,9 @@ test.describe('Electron EPG', () => {
                 .getByTestId('portal-connectivity-toggle')
                 .getByRole('switch');
             await setSwitch(guard, false);
-            await expect(
-                app.mainWindow.getByTestId('settings-unsaved-bar')
-            ).toBeVisible();
             await saveSettings(app.mainWindow);
-            await expect(
-                app.mainWindow.getByTestId('settings-unsaved-bar')
-            ).not.toBeVisible();
             await goToDashboard(app.mainWindow);
-            await expect(
-                app.mainWindow.getByTestId('unsaved-dialog-save')
-            ).not.toBeVisible();
+            await expect(app.mainWindow.getByRole('dialog')).toHaveCount(0);
         } finally {
             await closeElectronApp(app);
         }
@@ -388,20 +380,18 @@ test.describe('Electron EPG', () => {
             }, browsedGuide);
             await app.mainWindow.getByTestId('epg-source-browse').click();
             await expect(field).toHaveValue(browsedGuide);
+            // The picked file replaces the typed one in that row and saves
+            // itself, so the typed file's import line leaves the panel: only
+            // the picked file's import is left, and it completes.
             await app.mainWindow.getByTestId('epg-source-refresh').click();
             await expect(
                 app.mainWindow.locator(
                     '.epg-progress-panel .import-item.status-complete'
                 )
-            ).toHaveCount(2);
-
-            // Leave with a pristine form: a dirty settings form arms the
-            // main-process close guard, and the app would then wait for a
-            // confirmation dialog instead of closing.
-            await app.mainWindow.getByTestId('discard-settings').click();
+            ).toContainText('browsed guide');
             await expect(
-                app.mainWindow.getByTestId('settings-unsaved-bar')
-            ).toHaveCount(0);
+                app.mainWindow.locator('.epg-progress-panel .import-item')
+            ).toHaveCount(1);
         } finally {
             await closeElectronApp(app);
         }
@@ -1217,9 +1207,7 @@ test.describe('Electron EPG', () => {
                 })
                 .toBeGreaterThan(0);
 
-            // The added source is still only staged in the form — leaving
-            // settings without saving would surface the unsaved-changes
-            // dialog and block the navigation below.
+            // The typed source is written once its field is left.
             await saveSettings(app.mainWindow);
 
             await openWorkspaceSection(app.mainWindow, 'All channels');

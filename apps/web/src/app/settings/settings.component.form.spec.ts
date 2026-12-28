@@ -10,7 +10,6 @@ import {
     VideoPlayer,
 } from '@iptvnator/shared/interfaces';
 import { TranslateService } from '@ngx-translate/core';
-import { SettingsContextService } from '@iptvnator/workspace/shell/util/settings-context';
 import { SettingsStore } from '../services/settings-store.service';
 import { SettingsService } from '../services/settings.service';
 import { AppDateLocaleService } from '../app-date-locales';
@@ -82,13 +81,12 @@ describe('SettingsComponent form', () => {
         'BLAUGRANA_THEME',
         'PURPLE_GOLD_THEME',
     ])(
-        'previews %s from the palette picker and restores the saved theme on Discard',
+        'previews %s from the palette picker',
         (value) => {
             setSettingsSection('appearance');
             fixture.detectChanges();
             const service = TestBed.inject(SettingsService);
             const changeTheme = jest.spyOn(service, 'changeTheme');
-            const saved = component.settingsForm.value.theme;
             const option = (fixture.nativeElement as HTMLElement).querySelector(
                 `[data-test-id="${value}"]`
             ) as HTMLButtonElement;
@@ -99,15 +97,10 @@ describe('SettingsComponent form', () => {
             expect(component.settingsForm.value.theme).toBe(value);
             expect(changeTheme).toHaveBeenLastCalledWith(value);
             expect(option.getAttribute('aria-checked')).toBe('true');
-            expect(settingsStore.updateSettings).not.toHaveBeenCalled();
-            component.discardChanges();
-            fixture.detectChanges();
-            expect(component.settingsForm.value.theme).toBe(saved);
-            expect(changeTheme).toHaveBeenLastCalledWith(saved);
         }
     );
 
-    it('previews an accent from the swatches and restores the saved one on Discard', () => {
+    it('previews an accent from the swatches', () => {
         setSettingsSection('appearance');
         fixture.detectChanges();
         const service = TestBed.inject(SettingsService);
@@ -130,14 +123,8 @@ describe('SettingsComponent form', () => {
         expect(component.settingsForm.value.themeAccent).toBe('magenta');
         expect(changeThemeAccent).toHaveBeenLastCalledWith('magenta');
         expect(magenta.getAttribute('aria-checked')).toBe('true');
+        expect(themeSwatch.getAttribute('aria-checked')).toBe('false');
         expect(component.settingsForm.dirty).toBe(true);
-        expect(settingsStore.updateSettings).not.toHaveBeenCalled();
-
-        component.discardChanges();
-        fixture.detectChanges();
-        expect(component.settingsForm.value.themeAccent).toBeNull();
-        expect(changeThemeAccent).toHaveBeenLastCalledWith(null);
-        expect(themeSwatch.getAttribute('aria-checked')).toBe('true');
     });
 
     it('describes Blaugrana under the picker and hides the accent row on the step B presets', () => {
@@ -254,7 +241,7 @@ describe('SettingsComponent form', () => {
         expect(changeTheme).toHaveBeenLastCalledWith(Theme.DarkTheme);
     });
 
-    it('stages the System pair, previews it and restores it on Discard', () => {
+    it('stages the System pair and previews it', () => {
         setSettingsSection('appearance');
         fixture.detectChanges();
         const service = TestBed.inject(SettingsService);
@@ -302,17 +289,6 @@ describe('SettingsComponent form', () => {
         );
         expect(changeSystemThemes).toHaveBeenLastCalledWith(
             Theme.CreamTheme,
-            Theme.DarkTheme
-        );
-        expect(settingsStore.updateSettings).not.toHaveBeenCalled();
-
-        component.discardChanges();
-        fixture.detectChanges();
-        expect(component.settingsForm.value.systemLightTheme).toBe(
-            Theme.LightTheme
-        );
-        expect(changeSystemThemes).toHaveBeenLastCalledWith(
-            Theme.LightTheme,
             Theme.DarkTheme
         );
     });
@@ -486,7 +462,7 @@ describe('SettingsComponent form', () => {
             });
         });
 
-        // The sections are OnPush and a Discard or backup import patches the
+        // The sections are OnPush and an outside change or backup import patches the
         // form outside their template events, so the section must mark
         // itself on the form's events. The fixture renders on its own here:
         // a forced detectChanges() would hide a section that is not marked.
@@ -535,7 +511,7 @@ describe('SettingsComponent form', () => {
             expect(component.settingsForm.dirty).toBeTruthy();
         });
 
-        it('stages cover size without writing to the store until Save', () => {
+        it('stages cover size in the form; the write is auto-save’s', () => {
             setSettingsSection('appearance');
             fixture.detectChanges();
             const largeCoverButton = (
@@ -549,7 +525,7 @@ describe('SettingsComponent form', () => {
 
             expect(component.settingsForm.value.coverSize).toBe('large');
             expect(component.settingsForm.dirty).toBe(true);
-            // An eager write here would make Discard unable to revert it
+            // With auto-save off (this suite), the section itself never writes.
             expect(settingsStore.updateSettings).not.toHaveBeenCalled();
         });
 
@@ -662,33 +638,22 @@ describe('SettingsComponent form', () => {
         });
     });
 
-    describe('Unsaved-changes bar', () => {
-        const unsavedBar = () =>
-            (fixture.nativeElement as HTMLElement).querySelector(
-                '[data-test-id="settings-unsaved-bar"]'
-            );
-
-        it('stays hidden while the form is pristine', () => {
-            expect(unsavedBar()).toBeNull();
-        });
-
-        it('appears once an edit lands and survives a section switch', () => {
+    describe('Pending writes', () => {
+        it('keeps an edit through a section switch', () => {
             component.settingsForm.get('theme')?.setValue(Theme.DarkTheme);
             component.settingsForm.markAsDirty();
             fixture.detectChanges();
-
-            expect(unsavedBar()).not.toBeNull();
 
             // The form lives on the page component, not the section pages —
             // moving to another section must not swallow the pending edit.
             setSettingsSection('about');
             fixture.detectChanges();
 
-            expect(unsavedBar()).not.toBeNull();
             expect(component.settingsForm.dirty).toBe(true);
+            expect(component.form.changedPaths()).toEqual(['theme']);
         });
 
-        it('hides again after a successful save', async () => {
+        it('turns pristine after a successful save', async () => {
             const save = jest.spyOn(component.form, 'save');
             component.settingsForm.get('theme')?.setValue(Theme.DarkTheme);
             component.settingsForm.markAsDirty();
@@ -697,10 +662,8 @@ describe('SettingsComponent form', () => {
             component.onSubmit();
             await save.mock.results[0].value;
             await fixture.whenStable();
-            fixture.detectChanges();
 
             expect(component.settingsForm.pristine).toBe(true);
-            expect(unsavedBar()).toBeNull();
         });
 
         it.each(['storage', 'backend'])(
@@ -859,129 +822,6 @@ describe('SettingsComponent form', () => {
             ]);
         });
 
-        // The page owns the bar and is OnPush, and Save marks the form
-        // pristine after an async store write, also on a page without a form
-        // section. `pristine` and `valid` read the form's state signals, so
-        // the page re-renders without a form subscription; no forced render
-        // here, so a regression shows.
-        it('hides after a save on a page without a form section', async () => {
-            const save = jest.spyOn(component.form, 'save');
-            setSettingsSection('backup');
-            fixture.autoDetectChanges();
-            component.settingsForm.get('theme')?.setValue(Theme.DarkTheme);
-            component.settingsForm.markAsDirty();
-            await fixture.whenStable();
-            expect(unsavedBar()).not.toBeNull();
-
-            component.onSubmit();
-            await save.mock.results[0].value;
-            await fixture.whenStable();
-            // The render the form event scheduled runs in the next macrotask.
-            await new Promise((resolve) => setTimeout(resolve));
-
-            expect(component.settingsForm.pristine).toBe(true);
-            expect(unsavedBar()).toBeNull();
-        });
-
-        it('counts the staged changes and marks their pages in the navigation', () => {
-            const settingsCtx = TestBed.inject(SettingsContextService);
-            const message = () =>
-                (fixture.nativeElement as HTMLElement).querySelector(
-                    '[data-test-id="settings-unsaved-message"]'
-                )?.textContent;
-
-            component.settingsForm.get('theme')?.setValue(Theme.DarkTheme);
-            component.settingsForm.markAsDirty();
-            fixture.detectChanges();
-
-            expect(component.changeCount()).toBe(1);
-            expect(component.unsavedMessageKey()).toBe(
-                'SETTINGS.UNSAVED_CHANGES_ONE'
-            );
-            expect(settingsCtx.dirtySections()).toEqual(
-                new Set(['appearance'])
-            );
-
-            component.settingsForm
-                .get('dashboardRails.hero')
-                ?.setValue(!DEFAULT_DASHBOARD_RAILS.hero);
-            component.settingsForm.get('showCaptions')?.setValue(true);
-            fixture.detectChanges();
-
-            expect(component.changeCount()).toBe(3);
-            expect(component.unsavedMessageKey()).toBe(
-                'SETTINGS.UNSAVED_CHANGES_COUNT'
-            );
-            expect(message()).toContain('SETTINGS.UNSAVED_CHANGES_COUNT');
-            expect(settingsCtx.dirtySections()).toEqual(
-                new Set(['appearance', 'dashboard', 'playback'])
-            );
-
-            // Reverting by hand leaves the form dirty but counts nothing.
-            component.settingsForm.get('theme')?.setValue(Theme.SystemTheme);
-            component.settingsForm
-                .get('dashboardRails.hero')
-                ?.setValue(DEFAULT_DASHBOARD_RAILS.hero);
-            component.settingsForm.get('showCaptions')?.setValue(false);
-            fixture.detectChanges();
-
-            expect(component.changeCount()).toBe(0);
-            expect(component.unsavedMessageKey()).toBe(
-                'SETTINGS.UNSAVED_CHANGES'
-            );
-            expect(settingsCtx.dirtySections().size).toBe(0);
-            expect(unsavedBar()).not.toBeNull();
-        });
-
-        it('saves on Ctrl/Cmd+S while valid and dirty, and swallows the browser save otherwise', async () => {
-            const press = (init: KeyboardEventInit) => {
-                const event = new KeyboardEvent('keydown', {
-                    key: 's',
-                    bubbles: true,
-                    cancelable: true,
-                    ...init,
-                });
-                document.dispatchEvent(event);
-                return event;
-            };
-
-            // Nothing staged: the page still keeps the browser dialog away.
-            expect(press({ ctrlKey: true }).defaultPrevented).toBe(true);
-            expect(settingsStore.updateSettings).not.toHaveBeenCalled();
-
-            component.settingsForm.get('theme')?.setValue(Theme.DarkTheme);
-            component.settingsForm.markAsDirty();
-            fixture.detectChanges();
-
-            // A plain "s" or a chord with Shift is not the shortcut.
-            expect(press({}).defaultPrevented).toBe(false);
-            expect(
-                press({ metaKey: true, shiftKey: true }).defaultPrevented
-            ).toBe(false);
-            expect(settingsStore.updateSettings).not.toHaveBeenCalled();
-
-            // The phone drawer makes the page inert: the chord is not ours.
-            const host = fixture.nativeElement as HTMLElement;
-            host.setAttribute('inert', '');
-            expect(press({ metaKey: true }).defaultPrevented).toBe(false);
-            expect(settingsStore.updateSettings).not.toHaveBeenCalled();
-            host.removeAttribute('inert');
-
-            // Nor while a dialog (the leave dialog) or a select panel is open.
-            const backdrop = document.createElement('div');
-            backdrop.className = 'cdk-overlay-backdrop';
-            document.body.appendChild(backdrop);
-            expect(press({ metaKey: true }).defaultPrevented).toBe(false);
-            expect(settingsStore.updateSettings).not.toHaveBeenCalled();
-            backdrop.remove();
-
-            expect(press({ metaKey: true }).defaultPrevented).toBe(true);
-            await fixture.whenStable();
-
-            expect(settingsStore.updateSettings).toHaveBeenCalledTimes(1);
-            expect(component.settingsForm.pristine).toBe(true);
-        });
-
         it('notices a saved change that waits for a restart until dismissed', async () => {
             const notice = () =>
                 (fixture.nativeElement as HTMLElement).querySelector(
@@ -1113,39 +953,6 @@ describe('SettingsComponent form', () => {
             // notice goes without another save.
             component.form.setRunningValue('embeddedMpvFrameCopy', true);
             expect(component.form.restartPendingControls()).toEqual([]);
-        });
-
-        it('discard reverts a staged cover size (regression: eager persist made it stick)', () => {
-            setSettingsSection('appearance');
-            fixture.detectChanges();
-            const largeCoverButton = (
-                fixture.nativeElement as HTMLElement
-            ).querySelector(
-                '[data-test-id="cover-size-large"]'
-            ) as HTMLButtonElement;
-            largeCoverButton.click();
-            fixture.detectChanges();
-            expect(component.settingsForm.value.coverSize).toBe('large');
-
-            component.discardChanges();
-
-            expect(component.settingsForm.value.coverSize).toBe('medium');
-            expect(component.settingsForm.pristine).toBe(true);
-            expect(settingsStore.updateSettings).not.toHaveBeenCalled();
-        });
-
-        it('discard reverts to the stored values and hides the bar', () => {
-            const storedTheme = component.settingsForm.value.theme;
-            component.settingsForm.get('theme')?.setValue(Theme.DarkTheme);
-            component.settingsForm.markAsDirty();
-            fixture.detectChanges();
-
-            component.discardChanges();
-            fixture.detectChanges();
-
-            expect(component.settingsForm.value.theme).toBe(storedTheme);
-            expect(component.settingsForm.pristine).toBe(true);
-            expect(unsavedBar()).toBeNull();
         });
     });
 

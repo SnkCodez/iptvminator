@@ -56,8 +56,8 @@ import * as driver from './capture-app-driver';
 import { CAPTURE_DOWNLOAD_FOLDER_NAME } from './capture-fixtures';
 import {
     applyTheme,
-    discardUnsavedSettings,
     runAction,
+    settlePendingSettings,
     settleUi,
 } from './capture-navigation';
 import { assertCaptureMetadata } from './capture-tmdb-check';
@@ -327,10 +327,9 @@ async function main(): Promise<void> {
         // isolation override is most likely, so G1 must still be evaluated.
         primaryError = error;
     } finally {
-        // A shot may leave the settings form dirty, which arms the app's
-        // close guard and would block the close below indefinitely.
+        // Let a settings write a shot started finish before the close below.
         if (page) {
-            await discardUnsavedSettings(page).catch(() => undefined);
+            await settlePendingSettings(page).catch(() => undefined);
         }
         // Close before the G1 comparison: SQLite runs in WAL mode, so writes
         // may sit in -wal until the worker shuts down and checkpoints.

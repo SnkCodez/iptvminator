@@ -1,5 +1,6 @@
 import { EpgPreferencesService } from '@iptvnator/services';
 import { inject, Injectable, signal } from '@angular/core';
+import { AbstractControl } from '@angular/forms';
 import {
     EpgRuntimeBridgeService,
     EpgService,
@@ -9,6 +10,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { SettingsStore } from '../services/settings-store.service';
 import { SettingsAutoSave } from './settings-auto-save';
 import { SettingsFormFacade } from './settings-form.facade';
+import { savableEpgUrls } from './settings-form.utils';
 import { SettingsSnackbarService } from './settings-snackbar.service';
 
 /**
@@ -95,6 +97,114 @@ export class SettingsEpgFacade {
                 this.autoSave.commitTyped();
             },
         });
+    }
+
+    /**
+     * Leaving settings: a row still empty just goes; a row with something
+     * typed that is not a valid source was never saved, so the user is told
+     * it is removed. OK removes it and leaves; Cancel stays on that row.
+     * Resolves whether leaving may go on. `showSources` brings the guide
+     * page back when the user left from another section, so Cancel lands on
+     * the row. A second exit while the dialog is open gets the same answer
+     * instead of a second dialog.
+     */
+    settleUnfinishedSources(showSources: () => void): Promise<boolean> {
+        this.settling ??= this.settle(showSources).finally(() => {
+            this.settling = null;
+        });
+        return this.settling;
+    }
+
+    private settling: Promise<boolean> | null = null;
+
+    private async settle(showSources: () => void): Promise<boolean> {
+        const rows = this.formFacade.epgUrl;
+        if (!rows) return true;
+        const unfinished = rows.controls.filter(
+            (row) => String(row.value ?? '').trim() !== '' && row.invalid
+        );
+        if (!unfinished.length) {
+            this.removeRows((row) => String(row.value ?? '').trim() === '');
+            return true;
+        }
+        const leave = await new Promise<boolean>((resolve) => {
+            void this.dialogService
+                .openConfirmDialog({
+                    title: this.translate.instant(
+                        'SETTINGS.UNFINISHED_EPG_SOURCE_TITLE'
+                    ),
+                    // Every one OK removes, not just the first.
+                    subtitle: unfinished
+                        .map((row) => String(row.value).trim())
+                        .join(', '),
+                    message: this.translate.instant(
+                        'SETTINGS.UNFINISHED_EPG_SOURCE_MESSAGE'
+                    ),
+                    confirmLabel: this.translate.instant(
+                        'SETTINGS.UNFINISHED_EPG_SOURCE_CONFIRM'
+                    ),
+                    tone: 'destructive',
+                    initialFocus: 'confirm',
+                    arrowKeys: true,
+                    onConfirm: () => resolve(true),
+                    onDismiss: () => resolve(false),
+                })
+                // Without the dialog, staying is the safe answer.
+                .then((opened) => opened || resolve(false));
+        });
+        if (!leave) {
+            // Its error shows, so the user sees what to finish.
+            unfinished[0].markAsTouched();
+            // After this exit is turned down, not during it.
+            setTimeout(showSources);
+            this.focusRow(unfinished[0]);
+            return false;
+        }
+        this.removeRows(
+            (row) => String(row.value ?? '').trim() === '' || row.invalid
+        );
+        await this.dropStoredInvalidSources();
+        return true;
+    }
+
+    /**
+     * A source saved by an older version (or restored from a backup) may not
+     * be valid now. Its row was just removed, but saving skips invalid rows
+     * on both sides, so nothing would write the removal: write it here.
+     */
+    private async dropStoredInvalidSources(): Promise<void> {
+        const stored = this.settingsStore.getSettings().epgUrl ?? [];
+        const kept = savableEpgUrls(stored);
+        if (kept.length === stored.length) return;
+        try {
+            await this.settingsStore.updateSettings({ epgUrl: kept });
+        } catch (error) {
+            // Leaving goes on: the row is back next time, and asks again.
+            this.settingsSnackbar.saveFailure(error);
+        }
+    }
+
+    private removeRows(match: (row: AbstractControl) => boolean): void {
+        const rows = this.formFacade.epgUrl;
+        for (let index = rows.length - 1; index >= 0; index--) {
+            if (match(rows.at(index))) this.formFacade.removeEpgSource(index);
+        }
+    }
+
+    /**
+     * After the dialog closes (it gives the focus back first) and the guide
+     * page is drawn again: the row is found by its control, as the list may
+     * have changed meanwhile. Gives up after about a second.
+     */
+    private focusRow(row: AbstractControl, tries = 20): void {
+        setTimeout(() => {
+            const index = this.formFacade.epgUrl.controls.indexOf(row);
+            const input = document.querySelectorAll<HTMLInputElement>(
+                '[data-test-id="epg-source-input"]'
+            )[index];
+            if (input) input.focus();
+            else if (index !== -1 && tries > 1) this.focusRow(row, tries - 1);
+        }, 50);
     }
 
     /**
@@ -192,8 +302,9 @@ export class SettingsEpgFacade {
             return;
         }
 
-        const validEpgUrls = (Array.isArray(epgUrl) ? epgUrl : [epgUrl]).filter(
-            (url): url is string => typeof url === 'string' && url !== ''
+        // An unfinished row is not saved, so it is not fetched either.
+        const validEpgUrls = savableEpgUrls(
+            Array.isArray(epgUrl) ? epgUrl : [epgUrl]
         );
 
         if (validEpgUrls.length > 0) {

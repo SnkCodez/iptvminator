@@ -1,59 +1,4 @@
 /**
- * Which settings page each top-level form control is edited on. The save
- * bar counts staged changes and the navigation marks their pages with it.
- */
-export const SETTINGS_CONTROL_SECTIONS: Readonly<Record<string, string>> = {
-    language: 'general',
-    theme: 'appearance',
-    themeAccent: 'appearance',
-    systemLightTheme: 'appearance',
-    systemDarkTheme: 'appearance',
-    coverSize: 'appearance',
-    showCoverTitles: 'appearance',
-    startupBehavior: 'general',
-    startupWindowMode: 'general',
-    stripCountryPrefix: 'general',
-    portalConnectivityGuard: 'general',
-    player: 'playback',
-    tvPlayer: 'playback',
-    streamFormat: 'playback',
-    showCaptions: 'playback',
-    webPlayerSharedControls: 'playback',
-    playerAmbientMode: 'playback',
-    playerUpNextRail: 'playback',
-    seriesAutoplay: 'playback',
-    playerUpNextCard: 'playback',
-    detailTrailerBackdrop: 'playback',
-    fullscreenChannelPanel: 'playback',
-    vodAutoFailover: 'playback',
-    openStreamOnDoubleClick: 'playback',
-    showExternalPlaybackBar: 'playback',
-    embeddedMpvFrameCopy: 'playback',
-    embeddedMpvExtraOptions: 'playback',
-    embeddedMpvAutoReconnect: 'playback',
-    recordingFolder: 'playback',
-    mpvPlayerPath: 'playback',
-    mpvPlayerArguments: 'playback',
-    mpvReuseInstance: 'playback',
-    vlcPlayerPath: 'playback',
-    vlcPlayerArguments: 'playback',
-    vlcReuseInstance: 'playback',
-    epgEnabled: 'epg',
-    epgUrl: 'epg',
-    epgViewMode: 'epg',
-    epgOffsetMinutes: 'epg',
-    preferUploadedEpgOverXtream: 'epg',
-    showDashboard: 'dashboard',
-    dashboardRails: 'dashboard',
-    remoteControl: 'remote-control',
-    remoteControlPort: 'remote-control',
-    tmdb: 'tmdb',
-    ageRatingCountry: 'tmdb',
-    m3uVodDetails: 'tmdb',
-    updateChannel: 'about',
-};
-
-/**
  * Controls whose saved value only takes effect after the app restarts,
  * with the label of the row that carries the restart chip.
  */
@@ -63,9 +8,9 @@ export const SETTINGS_RESTART_CONTROLS: Readonly<Record<string, string>> = {
 };
 
 /**
- * Dotted paths of the leaf values that differ between the staged form value
- * and the saved one. Nested groups (dashboard rails, TMDB) count per leaf,
- * so "3 unsaved changes" means three switches, not one group.
+ * Dotted paths of the leaf values that differ between the form value and
+ * the saved one. Nested groups (dashboard rails, TMDB) count per leaf, so a
+ * write carries the one switch changed, not the whole group.
  */
 export function diffSettingsValues(
     current: unknown,
@@ -89,11 +34,6 @@ export function diffSettingsValues(
     return JSON.stringify(current ?? null) === JSON.stringify(saved ?? null)
         ? []
         : [path];
-}
-
-/** Section page of a changed path, `null` for an unmapped control. */
-export function sectionOfSettingsPath(path: string): string | null {
-    return SETTINGS_CONTROL_SECTIONS[path.split('.')[0]] ?? null;
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {

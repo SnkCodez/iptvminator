@@ -70,21 +70,26 @@ export async function clickDialogOption(
 }
 
 /**
- * Settings edits staged by a shot (the EPG source row) must never persist:
- * saving would start a fetch, and a dirty form arms the app's close guard,
- * which blocks `app.close()` until someone answers the save/discard prompt.
+ * Settings save themselves: a choice at once, a typed value when its field
+ * is left. Leaves the focused field and waits until the settings page (if
+ * one is open) reports every edit written. There is nothing to discard any
+ * more: a setting a shot changes stays changed (see «Otras tareas» in the
+ * release plan for putting each one back).
  */
-export async function discardUnsavedSettings(page: Page): Promise<void> {
-    const discard = page.locator('[data-test-id="discard-settings"]').first();
+export async function settlePendingSettings(page: Page): Promise<void> {
+    await page
+        .evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+        .catch(() => undefined);
+    const form = page.locator('form[data-settings-saved]').first();
 
-    if ((await discard.count()) === 0 || !(await discard.isVisible())) {
+    if ((await form.count()) === 0) {
         return;
     }
 
-    await discard.click({ timeout: 10_000 });
-    await discard
-        .waitFor({ state: 'hidden', timeout: 10_000 })
-        .catch(() => undefined);
+    await page
+        .locator('form[data-settings-saved="true"]')
+        .first()
+        .waitFor({ state: 'attached', timeout: 10_000 });
 }
 
 export async function dismissDialogs(page: Page): Promise<void> {

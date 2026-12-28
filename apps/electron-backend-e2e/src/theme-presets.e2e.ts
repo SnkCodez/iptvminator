@@ -42,7 +42,7 @@ async function expectTheme(page: Page, theme: Preset) {
 }
 
 test.describe('Electron theme presets', () => {
-    test('@theme @settings @electron previews every preset and discards to the saved choice', async ({
+    test('@theme @settings @electron applies every preset at once', async ({
         dataDir,
     }) => {
         const app = await launchElectronApp(dataDir);
@@ -50,8 +50,6 @@ test.describe('Electron theme presets', () => {
         try {
             await openSettings(page);
             await openSettingsSection(page, 'appearance');
-            await themeOption(page, 'mocha').click();
-            await saveSettings(page);
             for (const preset of presets) {
                 await themeOption(page, preset).click();
                 await expectTheme(page, preset);
@@ -59,15 +57,8 @@ test.describe('Electron theme presets', () => {
                     'aria-checked',
                     'true'
                 );
-                if (preset !== 'mocha') {
-                    await page.getByTestId('discard-settings').click();
-                    await expectTheme(page, 'mocha');
-                    await expect(themeOption(page, 'mocha')).toHaveAttribute(
-                        'aria-checked',
-                        'true'
-                    );
-                }
             }
+            await saveSettings(page);
         } finally {
             await closeElectronApp(app);
         }
@@ -104,7 +95,7 @@ test.describe('Electron theme presets', () => {
         });
     }
 
-    test('@theme @settings @electron follows OS changes only in System and restores Mocha on discard', async ({
+    test('@theme @settings @electron follows OS changes only in System, not in Mocha', async ({
         dataDir,
     }) => {
         const app = await launchElectronApp(dataDir);
@@ -123,7 +114,7 @@ test.describe('Electron theme presets', () => {
             await expectTheme(page, 'dark');
             await page.emulateMedia({ colorScheme: 'light' });
             await expectTheme(page, 'light');
-            await page.getByTestId('discard-settings').click();
+            await themeOption(page, 'mocha').click();
             await expectTheme(page, 'mocha');
             await page.emulateMedia({ colorScheme: 'dark' });
             await expectTheme(page, 'mocha');
@@ -132,7 +123,7 @@ test.describe('Electron theme presets', () => {
         }
     });
 
-    test('@theme @settings @electron restores saved System and keeps explicit presets independent of the OS', async ({
+    test('@theme @settings @electron keeps explicit presets independent of the OS and System following it', async ({
         dataDir,
     }) => {
         const app = await launchElectronApp(dataDir);
@@ -152,7 +143,7 @@ test.describe('Electron theme presets', () => {
                     await page.emulateMedia({ colorScheme });
                     await expectTheme(page, preset);
                 }
-                await page.getByTestId('discard-settings').click();
+                await themeOption(page, 'system').click();
                 await expectTheme(page, 'dark');
                 await expect(themeOption(page, 'system')).toHaveAttribute(
                     'aria-checked',

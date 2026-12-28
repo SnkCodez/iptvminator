@@ -1,7 +1,5 @@
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 import { LazySnackBar } from '@iptvnator/services/lazy-snack-bar';
-import { MatDialog } from '@angular/material/dialog';
-import { of } from 'rxjs';
 import { EpgSourceReconciliationError } from '@iptvnator/services';
 import { EpgRuntimeBridgeService } from '@iptvnator/epg/data-access';
 import { SettingsStore } from '../services/settings-store.service';
@@ -23,11 +21,7 @@ const ERROR_TOAST = expect.objectContaining({
 /** Matches the snackbar config used by `SettingsSnackbarService.error`. */
 const ERROR_SNACKBAR_CONFIG = expect.objectContaining({
     politeness: 'assertive',
-    panelClass: [
-        'app-notification',
-        'app-notification--error',
-        'app-notification--above-save-bar',
-    ],
+    panelClass: ['app-notification', 'app-notification--error'],
 });
 
 /**
@@ -93,9 +87,8 @@ describe('SettingsComponent storage failures', () => {
             'CLOSE',
             ERROR_SNACKBAR_CONFIG
         );
-        // The unsaved-changes bar keys off the dirty state, so the failed
-        // write must not mark the form pristine — that is what keeps the
-        // retry path on screen.
+        // The failed write must not mark the form pristine: the edit stays
+        // staged and goes again with the next write.
         expect(component.settingsForm.dirty).toBe(true);
         expect(window.electron.updateSettings).not.toHaveBeenCalled();
         expect(window.electron.setMpvPlayerPath).not.toHaveBeenCalled();
@@ -133,33 +126,10 @@ describe('SettingsComponent storage failures', () => {
             expect.anything(),
             expect.anything()
         );
-        expect(snackBar.open).not.toHaveBeenCalledWith(
-            'SETTINGS.SETTINGS_SAVED',
-            undefined,
-            expect.any(Object)
-        );
+        // Only the failure shows: a success says nothing.
+        expect(snackBar.open).toHaveBeenCalledTimes(1);
         expect(component.settingsForm.dirty).toBe(true);
         expect(settingsStore.updateSettings).toHaveBeenCalledTimes(1);
-    });
-
-    it('keeps the user in settings when saved preferences cannot be applied to the desktop runtime', async () => {
-        jest.spyOn(window.electron, 'updateSettings').mockRejectedValue(
-            new Error('Port 8765 is already in use')
-        );
-        component.settingsForm.markAsDirty();
-        (TestBed.inject(MatDialog).open as jest.Mock).mockReturnValue({
-            afterClosed: () => of('save'),
-        });
-
-        await expect(component.confirmLeaveWithUnsavedChanges()).resolves.toBe(
-            false
-        );
-        expect(snackBar.open).toHaveBeenCalledWith(
-            'SETTINGS.SETTINGS_RUNTIME_UPDATE_FAILED',
-            'CLOSE',
-            ERROR_TOAST
-        );
-        expect(component.settingsForm.dirty).toBe(true);
     });
 
     it('confirms success only after the desktop runtime accepts settings', async () => {
@@ -178,34 +148,6 @@ describe('SettingsComponent storage failures', () => {
 
         expect(confirmedWhilePending).toBe(0);
         expect(onSaved).toHaveBeenCalledTimes(1);
-    });
-
-    it('keeps the user in settings when more edits are made during save-and-leave', async () => {
-        await fixture.whenStable();
-        let finishUpdate!: () => void;
-        const pending = new Promise<void>((resolve) => {
-            finishUpdate = resolve;
-        });
-        const updateSettings = jest
-            .spyOn(window.electron, 'updateSettings')
-            .mockReturnValueOnce(pending);
-        component.settingsForm.patchValue({ remoteControlPort: 9988 });
-        component.settingsForm.markAsDirty();
-        (TestBed.inject(MatDialog).open as jest.Mock).mockReturnValue({
-            afterClosed: () => of('save'),
-        });
-
-        const leaving = component.confirmLeaveWithUnsavedChanges();
-        await Promise.resolve();
-        await Promise.resolve();
-        expect(updateSettings).toHaveBeenCalled();
-        component.settingsForm.patchValue({ remoteControlPort: 9999 });
-        component.settingsForm.markAsDirty();
-        finishUpdate();
-
-        await expect(leaving).resolves.toBe(false);
-        expect(component.settingsForm.dirty).toBe(true);
-        expect(component.form.changedPaths()).toEqual(['remoteControlPort']);
     });
 
     it('retries failed source cleanup on an explicit EPG save and clears dirty state only on success', async () => {
@@ -255,27 +197,5 @@ describe('SettingsComponent storage failures', () => {
         await fixture.whenStable();
         expect(settingsStore.updateSettings).toHaveBeenCalledTimes(2);
         expect(component.form.epgUrl.pristine).toBe(true);
-    });
-
-    it('keeps the user in settings when save-and-leave cannot persist', async () => {
-        settingsStore.updateSettings.mockRejectedValue(
-            new Error('storage unavailable')
-        );
-        component.settingsForm.markAsDirty();
-        (TestBed.inject(MatDialog).open as jest.Mock).mockReturnValue({
-            afterClosed: () => of('save'),
-        });
-
-        // Allowing the navigation here would silently drop the edits the
-        // dialog just promised to save.
-        await expect(component.confirmLeaveWithUnsavedChanges()).resolves.toBe(
-            false
-        );
-        expect(snackBar.open).toHaveBeenCalledWith(
-            'SETTINGS.SETTINGS_SAVE_FAILED',
-            'CLOSE',
-            ERROR_SNACKBAR_CONFIG
-        );
-        expect(component.settingsForm.dirty).toBe(true);
     });
 });

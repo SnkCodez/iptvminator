@@ -4,7 +4,6 @@
     <form
         [formGroup]="settingsForm"
         [attr.data-settings-saved]="autoSave.allSaved()"
-        (ngSubmit)="onSubmit()"
         (focusout)="autoSave.commitTyped()"
         (keydown.enter)="autoSave.commitTypedOnEnter($event)"
         class="settings-layout"
@@ -241,46 +240,5 @@
                 }
             }
         </div>
-
-        <!-- Save bar: appears the moment any edit makes the form dirty — on
-             whichever section page — and vanishes once saved or discarded.
-             It floats over the content column and counts the staged
-             changes; the navigation marks the pages they are on. -->
-        @if (!settingsForm.pristine) {
-            <footer class="unsaved-bar" data-test-id="settings-unsaved-bar">
-                <span class="unsaved-bar__dot" aria-hidden="true"></span>
-                <span
-                    class="unsaved-bar__message"
-                    data-test-id="settings-unsaved-message"
-                >
-                    {{
-                        unsavedMessageKey()
-                            | translate: { count: changeCount() }
-                    }}
-                </span>
-                <div class="unsaved-bar__actions">
-                    <button
-                        mat-button
-                        type="button"
-                        (click)="discardChanges()"
-                        data-test-id="discard-settings"
-                    >
-                        {{ 'SETTINGS.DISCARD_CHANGES' | translate }}
-                    </button>
-                    <button
-                        mat-flat-button
-                        type="submit"
-                        class="settings-save-button"
-                        [disabled]="!settingsForm.valid"
-                        data-test-id="save-settings"
-                    >
-                        {{ 'SETTINGS.SAVE_CHANGES' | translate }}
-                        <kbd class="settings-kbd" aria-hidden="true">{{
-                            saveShortcutLabel
-                        }}</kbd>
-                    </button>
-                </div>
-            </footer>
-        }
     </form>
 </div>

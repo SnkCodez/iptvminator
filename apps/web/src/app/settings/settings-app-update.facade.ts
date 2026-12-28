@@ -64,8 +64,8 @@ export class SettingsAppUpdateFacade {
         }
 
         // Installing quits the app; AppUpdateInstallService owns the whole
-        // choreography of standing the unsaved-settings unload guard down
-        // for that quit and restoring it when the quit provably fails.
+        // choreography of standing any unload guard down for that quit and
+        // restoring it when the quit provably fails.
         const status = await this.installService.installAppUpdate();
 
         if (status) {

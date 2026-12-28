@@ -558,14 +558,31 @@ async function withFloatingSurfaces(
                 )
             ).toBe('0px');
 
+            // The page's last button: the update card floats over the
+            // window's bottom, and the page leaves room under its end, so
+            // scrolled there the button sits above the card and takes a
+            // click.
+            const clearEpg = page.getByRole('button', {
+                name: 'Clear EPG data',
+                exact: true,
+            });
+            await page
+                .locator('main.workspace-content')
+                .evaluate((main) => main.scrollTo({ top: main.scrollHeight }));
+            await expect
+                .poll(async () => {
+                    const button = await clearEpg.boundingBox();
+                    const notice = await card.boundingBox();
+                    return (
+                        !!button &&
+                        !!notice &&
+                        button.y + button.height <= notice.y
+                    );
+                })
+                .toBe(true);
+            await clearEpg.click();
             // The dialog the panels are measured against, and the toast
             // its confirmation leaves behind.
-            await page
-                .getByRole('button', {
-                    name: 'Clear EPG data',
-                    exact: true,
-                })
-                .click();
             const dialogSurface = page.locator(
                 'mat-dialog-container .mat-mdc-dialog-surface'
             );

@@ -33,7 +33,7 @@ import {
 } from './settings-profile-dialog.component';
 
 /**
- * Every action of Settings → Profiles. Each one acts at once (no save bar),
+ * Every action of Settings → Profiles. Each one acts at once,
  * asks the server through the runtime's client, then refreshes the runtime so
  * the list shows what the server holds. PINs go from a dialog to the client
  * and nowhere else: never to a signal, a log or an error text.

@@ -1,15 +1,15 @@
 import { ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/router';
 import {
     SettingsLeaveConfirmation,
-    settingsUnsavedChangesGuard,
-} from './settings-unsaved-changes.guard';
+    settingsLeaveGuard,
+} from './settings-leave.guard';
 
-describe('settingsUnsavedChangesGuard', () => {
+describe('settingsLeaveGuard', () => {
     const runGuard = (
         nextUrl: string,
         component: SettingsLeaveConfirmation
     ): Promise<boolean> | boolean =>
-        settingsUnsavedChangesGuard(
+        settingsLeaveGuard(
             component,
             {} as ActivatedRouteSnapshot,
             { url: '/workspace/settings/general' } as RouterStateSnapshot,
@@ -17,7 +17,7 @@ describe('settingsUnsavedChangesGuard', () => {
         ) as Promise<boolean> | boolean;
 
     const componentSpy = (answer: boolean): SettingsLeaveConfirmation => ({
-        confirmLeaveWithUnsavedChanges: jest.fn().mockResolvedValue(answer),
+        confirmLeave: jest.fn().mockResolvedValue(answer),
     });
 
     it.each([
@@ -28,7 +28,7 @@ describe('settingsUnsavedChangesGuard', () => {
         const component = componentSpy(false);
 
         expect(runGuard(url, component)).toBe(true);
-        expect(component.confirmLeaveWithUnsavedChanges).not.toHaveBeenCalled();
+        expect(component.confirmLeave).not.toHaveBeenCalled();
     });
 
     it('asks the component when actually leaving the settings area', async () => {
@@ -37,9 +37,7 @@ describe('settingsUnsavedChangesGuard', () => {
         await expect(runGuard('/workspace/dashboard', component)).resolves.toBe(
             false
         );
-        expect(component.confirmLeaveWithUnsavedChanges).toHaveBeenCalledTimes(
-            1
-        );
+        expect(component.confirmLeave).toHaveBeenCalledTimes(1);
     });
 
     it('propagates an allowed leave', async () => {
@@ -53,6 +51,6 @@ describe('settingsUnsavedChangesGuard', () => {
 
         await runGuard('/workspace/settingsish', component);
 
-        expect(component.confirmLeaveWithUnsavedChanges).toHaveBeenCalled();
+        expect(component.confirmLeave).toHaveBeenCalled();
     });
 });

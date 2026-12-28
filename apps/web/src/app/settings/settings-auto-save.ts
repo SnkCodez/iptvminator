@@ -81,8 +81,14 @@ export class SettingsAutoSave {
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe(() => this.schedule(false));
         // Leaving settings (Esc, Back) may not move the focus out of a field
-        // first: its valid typed value is written on the way out.
-        this.destroyRef.onDestroy(() => this.flush(true));
+        // first: its valid typed value is written on the way out. Closing
+        // the window or reloading asks nothing; the write is started anyway.
+        const flushOnUnload = () => this.flush(true);
+        window.addEventListener('pagehide', flushOnUnload);
+        this.destroyRef.onDestroy(() => {
+            window.removeEventListener('pagehide', flushOnUnload);
+            this.flush(true);
+        });
     }
 
     /** A typed field was left or confirmed: its valid value is written. */
@@ -150,6 +156,9 @@ export class SettingsAutoSave {
     }
 
     private isValid(path: string): boolean {
+        // An unfinished EPG row makes the list invalid, but it is left out
+        // of the write (`savableEpgUrls`): the other sources still save.
+        if (path === 'epgUrl') return true;
         const control = this.form.form.get(path);
         return !control || control.valid || control.disabled;
     }

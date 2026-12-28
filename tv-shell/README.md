@@ -567,6 +567,10 @@ node tv-shell/tests/tv-theme-picker.mjs
 # channel cards with no border and a soft Home tile outline in Dark and the step B presets,
 # at 1280×720 and 960×540
 node tv-shell/tests/tv-card-borders.mjs
+# leaving Settings with Back never asks, and a typed value is kept, at 1280×720 and 960×540
+node tv-shell/tests/tv-settings-leave.mjs
+# room under the last Settings card for a floating update notice, at 1280×720 and 960×540
+node tv-shell/tests/tv-settings-notice-space.mjs
 
 # native document-picker regression: a debug APK must already be installed
 # on an English-language Android emulator (physical devices are excluded)

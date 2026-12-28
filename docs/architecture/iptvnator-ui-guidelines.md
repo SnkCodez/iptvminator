@@ -1368,10 +1368,9 @@ per-theme tokens in `apps/web/src/_settings-theme.scss`.
   `SETTINGS_SECTION_DEFINITIONS` (`libs/workspace/shell/util`).
 - Appearance follows General in App and owns theme palettes, cover size and
   cover titles. General owns language, startup, channel names and portal
-  connectivity. Sections share one parent form: navigating between them keeps
-  staged edits and the live theme preview without persisting either. Save and
-  Discard apply across sections; dirty markers and search results use the
-  section that owns the control.
+  connectivity. Sections share one parent form, so navigating between them
+  keeps a typed value that is not written yet. Search results use the section
+  that owns the control.
 - Each page is a title (26px) and one-line subtitle, then sections: a 14px
   heading, an optional description and action buttons, and a card.
 - Rows (`.setting-item`) are a label column (13.5px title, description
@@ -1396,12 +1395,20 @@ per-theme tokens in `apps/web/src/_settings-theme.scss`.
 - Ordinary settings actions use `mat-flat-button` with the shared secondary
   role from the lazy settings stylesheet; `.settings-primary-button` marks the accent
   action (install/download, browser import, or the empty EPG prompt). Text and
-  icon actions use the kit ghost roles. Save keeps its dedicated CTA pair.
-- The save bar floats over the content column while the form is dirty with
-  the change count, Discard and Save (Cmd/Ctrl+S); the sidebar marks pages
-  with staged edits. A saved change that waits for a restart shows a sticky
-  notice at the top of the page.
-- Save writes only the paths that differ from the form's saved baseline
+  icon actions use the kit ghost roles.
+- Settings save themselves (`SettingsAutoSave`): a switch, select or theme
+  is written the moment it is chosen; a typed value once its field is left
+  or Enter is pressed, and only when valid. There is no save bar, Discard,
+  Cmd/Ctrl+S or sidebar mark; a notice shows only when a write fails. The
+  form carries `data-settings-saved` for tests. Leaving settings asks
+  nothing, closing the window or reloading neither; the one exception is an
+  EPG source row with something typed that is not a source yet: it was
+  never saved, so leaving opens a confirm dialog (OK focused, arrows between
+  the two actions) that removes it, and Cancel stays on that row. An empty
+  row is removed without asking. An unfinished row never holds the other
+  sources or settings back (`savableEpgUrls`). A saved change that waits for
+  a restart shows a sticky notice at the top of the page.
+- Each write carries only the paths that differ from the form's saved baseline
   (`pickChangedSettings` in `settings-form-rebase.ts`); a changed dashboard
   rail goes out over the rails as stored now. Settings another surface wrote
   while the page was open (the command palette's player switch, or any
@@ -1425,7 +1432,6 @@ per-theme tokens in `apps/web/src/_settings-theme.scss`.
   list that reached storage. A playlist-only restore during a pending removal
   keeps the removal staged for retry if storage fails.
   The form becomes pristine when it has no edits or pending Save failures.
-  Discard reloads stored values.
 
 ### Light Theme
 
@@ -1537,16 +1543,14 @@ per-theme tokens in `apps/web/src/_settings-theme.scss`.
   dismiss. The × is the last
   element in the DOM, so `first-tabbable` autofocus lands in the body and
   Tab reaches it after the footer. Escape and the backdrop still close.
-- **One row.** Action labels are short verbs ("Cancel", "Discard", "Save"),
+- **One row.** Action labels are short verbs ("Cancel", "Remove", "Save"),
   not phrases, so the row fits one line in every locale at the dialog width.
   Secondary actions tied to one part of the content stay with that content
   (the programme dialog's archive tools sit under their notice), so the
   footer is only the dismiss and the primary.
 - **Phone.** At the phone breakpoint an action row may stack: one full-width
   button per row, in DOM order (dismiss on top, primary at the bottom). The
-  settings unsaved-changes dialog is the reference;
-  `settings-unsaved-dialog-layout.e2e.ts` in `web-e2e` measures it in six
-  locales. The programme dialog stacks its archive tools the same way under
+  programme dialog stacks its archive tools the same way under
   640px, letting a long label wrap inside its button; the Electron
   `epg-timeline-interaction.e2e.ts` measures it in French at 360px.
 - **Width.** An opener spreads a size preset first, `...dialogSize('sm' |
@@ -1568,7 +1572,7 @@ per-theme tokens in `apps/web/src/_settings-theme.scss`.
 - **Destructive actions.** Material only emits `warn` button colors for M2
   themes, so the `color` input is a no-op here. A button that removes or
   discards user data uses the global `.app-destructive-button` class from
-  `m3-theme.scss`, as the unsaved-changes dialog's Discard does. It is the
+  `m3-theme.scss`, as the confirm dialog's destructive action does. It is the
   kit's red tint on the `--app-danger-*` tokens per theme (tinted fill and
   red text for filled and outlined buttons, red text for text and icon
   buttons), never a solid error fill; hover changes the fill only, and a
@@ -1578,7 +1582,10 @@ per-theme tokens in `apps/web/src/_settings-theme.scss`.
   "Clear") and `tone: 'destructive'` when the action loses data; the dismiss
   defaults to "Cancel". Never confirm with "Yes"/"No". When the verb itself
   is "Cancel …", pass `cancelLabel` "Close" so the two buttons do not read
-  alike. `theme-tokens.e2e.ts` checks the label and the danger tint in both
+  alike. Cancel starts focused; `initialFocus: 'confirm'` starts on the
+  action instead when it is the usual answer, and `arrowKeys` lets the
+  arrows move between the two (the unfinished EPG row on leaving Settings).
+  `theme-tokens.e2e.ts` checks the label and the danger tint in both
   themes.
 - **One control per action.** A page offers one control for a destructive
   action. Clearing a favorites or recently viewed tab goes through
@@ -1597,6 +1604,13 @@ per-theme tokens in `apps/web/src/_settings-theme.scss`.
   hairline, a 12px radius between the dialog's 16 and the menu's 10. The
   panel keeps its own anchor, width, z-index and entrance; the notice that
   replaces a panel whose deferred chunk failed to load shares the frame.
+- **Room under the page.** While an update notice shows, its panel
+  (`FloatingNoticeSpace`) publishes on the root element how much of the
+  window's bottom it takes, plus a 16px gap, as
+  `--app-floating-notice-space`. Settings pad their end by at least that
+  much, so scrolled to the end their last card and button sit above the
+  notice. No notice, no room. `tv-settings-notice-space.mjs` checks it at
+  1280×720 and 960×540.
 - **Header.** `floating-panel-header` is the row (hairline under it) and
   `floating-panel-title` the title: the kit's 12.5px uppercase label with an
   18px accent icon. Header actions are `ghost-icon-button(28px, 18px)`, row
@@ -1613,7 +1627,7 @@ per-theme tokens in `apps/web/src/_settings-theme.scss`.
   stays until dismissed, and a lazily loaded component toast puts a Close
   button beside the action, since a text snack-bar has room for one). A caller may pick another preset (`short`,
   `default`, `sticky`) but never a position: every toast sits at the bottom
-  centre, and Settings lifts it above the save bar (`aboveSaveBar`). Errors
+  centre. Errors
   are assertive (`role="alert"`), the rest polite (`role="status"`).
   Material skips the enter and exit animations under reduced motion
   (`material-motion.e2e.ts`). The look comes from one global rule in
@@ -1692,7 +1706,7 @@ Custom button-based radio choices use `appRadioGroup` and
 `@iptvnator/ui/components/radio-group` entry point. The behaviour
 keeps one tab stop on the current enabled choice, selects with wrapping arrow
 keys (horizontal order follows RTL), and supports Home/End. External changes,
-including settings Discard, update that tab stop. Keep labels on the group
+such as a settings backup import, update that tab stop. Keep labels on the group
 and let the directives own radio roles, checked state and tab indices.
 
 The Add playlist method picker uses compact icon-and-label radio buttons:
@@ -2093,8 +2107,8 @@ it chooses the preset for a light device (Light or Cream) and for a dark one
 (Dark, Mocha, Night Owl, Black OLED or High Contrast). These choices are stored
 as `systemLightTheme` and `systemDarkTheme`. `normalizeSystemTheme()` falls
 back to Light or Dark for a missing value or one of the other mode. Selection
-previews immediately, Save persists it, and Discard restores the saved choice
-and its System listener when needed. The pair is applied before the theme,
+previews immediately and saves itself; a saved choice is re-applied with its
+System listener when needed. The pair is applied before the theme,
 since System resolves through it.
 
 App palette declarations live in `apps/web/src/_theme-palettes.scss`.
@@ -2162,8 +2176,8 @@ ink; the accent darkens or lightens further until one does. The
 roles are re-derived on every theme change, including System's OS switches.
 The swatches preview each accent in the current theme. The "theme colour"
 swatch reads the preset's own colour from a `data-theme-preview` context.
-Discard and completing a playlist
-backup import restore the saved appearance. The accent's specs read the shipped
+Completing a playlist
+backup import restores the saved appearance. The accent's specs read the shipped
 palettes, so a new preset or palette change re-runs every accent's contrast check.
 
 

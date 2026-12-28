@@ -112,6 +112,54 @@ describe('ConfirmDialogComponent labels and tone', () => {
         expect(confirm.classList).not.toContain('app-destructive-button');
     });
 
+    it('starts focused on Cancel unless the action is asked for', async () => {
+        const safe = await render({});
+        expect(safe.cancel.hasAttribute('cdkFocusInitial')).toBe(true);
+        expect(safe.confirm.hasAttribute('cdkFocusInitial')).toBe(false);
+
+        TestBed.resetTestingModule();
+        const action = await render({ initialFocus: 'confirm' });
+        expect(action.cancel.hasAttribute('cdkFocusInitial')).toBe(false);
+        expect(action.confirm.hasAttribute('cdkFocusInitial')).toBe(true);
+    });
+
+    function press(button: HTMLButtonElement, key: string): KeyboardEvent {
+        const event = new KeyboardEvent('keydown', {
+            key,
+            bubbles: true,
+            cancelable: true,
+        });
+        button.dispatchEvent(event);
+        return event;
+    }
+
+    it('moves between the two actions with the arrows when asked', async () => {
+        const { cancel, confirm, root } = await render({ arrowKeys: true });
+        document.body.appendChild(root);
+        confirm.focus();
+
+        for (const key of ['ArrowLeft', 'ArrowUp']) {
+            expect(press(confirm, key).defaultPrevented).toBe(true);
+            expect(document.activeElement).toBe(cancel);
+            confirm.focus();
+        }
+        expect(press(cancel, 'ArrowRight').defaultPrevented).toBe(true);
+        expect(document.activeElement).toBe(confirm);
+        press(confirm, 'ArrowDown');
+        expect(document.activeElement).toBe(cancel);
+        root.remove();
+    });
+
+    it('leaves the arrows alone by default', async () => {
+        const { confirm, root } = await render({});
+        document.body.appendChild(root);
+        confirm.focus();
+
+        expect(press(confirm, 'ArrowLeft').defaultPrevented).toBe(false);
+        expect(document.activeElement).toBe(confirm);
+        root.remove();
+    });
+
     it('styles destructive confirmations as destructive', async () => {
         const { confirm, root } = await render({ tone: 'destructive' });
 

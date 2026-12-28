@@ -17,10 +17,11 @@ import type { Page } from '@playwright/test';
 
 import {
     type CaptureAction,
-    discardUnsavedSettings,
     dismissDialogs,
+    settlePendingSettings,
     settleUi,
 } from './capture-navigation-helpers';
+export { settlePendingSettings } from './capture-navigation-helpers';
 import { DOWNLOAD_ACTIONS } from './capture-navigation-download-actions';
 import { EPG_ACTIONS } from './capture-navigation-epg-actions';
 import { PORTAL_ACTIONS } from './capture-navigation-portal-actions';
@@ -30,7 +31,6 @@ import { CINEMATIC_ACTIONS } from './capture-navigation-cinematic-actions';
 
 export {
     clickDialogOption,
-    discardUnsavedSettings,
     openAddPlaylistDialog,
     registerPlaylistId,
     requirePlaylistId,
@@ -62,12 +62,9 @@ export async function applyTheme(
     await themeButton.scrollIntoViewIfNeeded();
     await themeButton.click();
 
-    const saveButton = page.locator('[data-test-id="save-settings"]').first();
-
-    if (await saveButton.isEnabled()) {
-        await saveButton.click();
-        await settleUi(page);
-    }
+    // A choice saves itself.
+    await settlePendingSettings(page);
+    await settleUi(page);
 
     await page.waitForFunction(
         (expectedTheme) =>
@@ -94,9 +91,9 @@ export async function runAction(
     }
 
     // Manifest steps are order-independent, and some of them end with a modal
-    // dialog open or a dirty settings form. Clear whatever the previous step
-    // left behind before this one starts navigating: a dialog backdrop
-    // swallows every click, and unsaved settings raise a leave prompt.
+    // dialog open or a settings write still pending. Clear whatever the
+    // previous step left behind before this one starts navigating: a dialog
+    // backdrop swallows every click.
     await page.evaluate(async () => {
         if (document.fullscreenElement) await document.exitFullscreen();
     });
@@ -104,6 +101,6 @@ export async function runAction(
         await page.keyboard.press('Escape');
     }
     await dismissDialogs(page);
-    await discardUnsavedSettings(page);
+    await settlePendingSettings(page);
     await run(page, param);
 }

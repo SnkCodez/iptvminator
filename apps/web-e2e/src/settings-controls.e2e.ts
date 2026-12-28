@@ -16,7 +16,7 @@ async function expectRovingGroup(group: Locator, selected: Locator) {
     await expect(group.locator('[role="radio"][tabindex="0"]')).toHaveCount(1);
 }
 
-test('@settings @web radio choices follow arrows, Home/End and Discard', async ({
+test('@settings @web radio choices follow arrows and Home/End', async ({
     page,
 }) => {
     await openSection(page);
@@ -34,7 +34,7 @@ test('@settings @web radio choices follow arrows, Home/End and Discard', async (
     await expectRovingGroup(group, system);
     await system.press('ArrowRight');
     await expectRovingGroup(group, light);
-    await page.locator('[data-test-id="discard-settings"]').click();
+    await light.press('ArrowLeft');
     await expectRovingGroup(group, system);
 
     const covers = page.locator('[data-test-id="select-cover-size"]');
@@ -44,7 +44,6 @@ test('@settings @web radio choices follow arrows, Home/End and Discard', async (
         covers,
         covers.getByRole('radio', { name: 'Large', exact: true })
     );
-    await page.locator('[data-test-id="discard-settings"]').click();
     await page.locator('[data-test-id="settings-section-epg"]').click();
     const guide = page.locator('[data-test-id="select-epg-view-mode"]');
     await guide

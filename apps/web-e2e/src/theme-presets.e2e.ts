@@ -80,21 +80,22 @@ test.describe('PWA theme presets', () => {
                 element.style.getPropertyValue('--app-selection-color')
             )
         ).not.toBe(lightColor);
-        await page.locator('[data-test-id="discard-settings"]').click();
+        // Back to Light: the accent was kept through the switch.
+        await themeOption(page, 'light').click();
         await expectTheme(page, 'light');
         await expect(accent).toBeChecked();
+        expect(
+            await body.evaluate((element) =>
+                element.style.getPropertyValue('--app-selection-color')
+            )
+        ).toBe(lightColor);
     });
 
-    test('@theme @settings @persistence @web shares staged Appearance and General edits through Save and Discard', async ({
+    test('@theme @settings @persistence @web saves Appearance and General edits by themselves', async ({
         page,
     }) => {
         const section = (id: string) =>
             page.locator(`[data-test-id="settings-section-${id}"]`);
-        const dirty = (id: string) =>
-            page.locator(`[data-test-id="settings-section-dirty-${id}"]`);
-        const message = page.locator(
-            '[data-test-id="settings-unsaved-message"]'
-        );
         const prefix = page
             .locator('[data-test-id="strip-country-prefix-toggle"]')
             .getByRole('switch');
@@ -112,30 +113,10 @@ test.describe('PWA theme presets', () => {
         await themeOption(page, 'night-owl').click();
         await page.locator('[data-test-id="cover-size-large"]').click();
         await titles.click();
-        await expect(message).toHaveText('4 unsaved changes');
-        await expect(dirty('general')).toBeVisible();
-        await expect(dirty('appearance')).toBeVisible();
         await section('general').click();
         await expect(prefix).toBeChecked({ checked: !savedPrefix });
         await expectTheme(page, 'night-owl');
-        await section('appearance').click();
-        await expect(titles).not.toBeChecked();
-        await page.locator('[data-test-id="discard-settings"]').click();
-        await expectTheme(page, 'light');
-        await expect(titles).toBeChecked();
-        await expect(dirty('appearance')).toHaveCount(0);
-        await expect(dirty('general')).toHaveCount(0);
-        await section('general').click();
-        await expect(prefix).toBeChecked({ checked: savedPrefix });
-
-        await prefix.click();
-        await section('appearance').click();
-        await themeOption(page, 'night-owl').click();
-        await page.locator('[data-test-id="cover-size-large"]').click();
-        await titles.click();
-        await section('general').click();
-        await page.keyboard.press('Control+s');
-        await expect(message).toBeHidden();
+        await saveSettings(page);
         await page.reload();
         await expectTheme(page, 'night-owl');
         await openSettings(page);
@@ -181,11 +162,9 @@ test.describe('PWA theme presets', () => {
         await expect(page.locator('[data-setting-id="theme"]')).toBeFocused();
     });
 
-    test('@theme @settings @pwa @web previews every preset and discards to saved Mocha', async ({
+    test('@theme @settings @pwa @web applies every preset at once and keeps the last one', async ({
         page,
     }) => {
-        await themeOption(page, 'mocha').click();
-        await saveSettings(page);
         for (const preset of presets) {
             await themeOption(page, preset).click();
             await expectTheme(page, preset);
@@ -193,15 +172,10 @@ test.describe('PWA theme presets', () => {
                 'aria-checked',
                 'true'
             );
-            if (preset !== 'mocha') {
-                await page.locator('[data-test-id="discard-settings"]').click();
-                await expectTheme(page, 'mocha');
-                await expect(themeOption(page, 'mocha')).toHaveAttribute(
-                    'aria-checked',
-                    'true'
-                );
-            }
         }
+        await saveSettings(page);
+        await page.reload();
+        await expectTheme(page, presets[presets.length - 1]);
     });
 
     for (const preset of [
@@ -231,7 +205,7 @@ test.describe('PWA theme presets', () => {
         });
     }
 
-    test('@theme @settings @pwa @web follows the OS in System and restores explicit Mocha on discard', async ({
+    test('@theme @settings @pwa @web follows the OS in System and not in explicit Mocha', async ({
         page,
     }) => {
         await page.emulateMedia({ colorScheme: 'light' });
@@ -245,13 +219,13 @@ test.describe('PWA theme presets', () => {
         await expectTheme(page, 'dark');
         await page.emulateMedia({ colorScheme: 'light' });
         await expectTheme(page, 'light');
-        await page.locator('[data-test-id="discard-settings"]').click();
+        await themeOption(page, 'mocha').click();
         await expectTheme(page, 'mocha');
         await page.emulateMedia({ colorScheme: 'dark' });
         await expectTheme(page, 'mocha');
     });
 
-    test('@theme @settings @pwa @web restores saved System and keeps explicit presets independent of the OS', async ({
+    test('@theme @settings @pwa @web keeps explicit presets independent of the OS and System following it', async ({
         page,
     }) => {
         await themeOption(page, 'light').click();
@@ -264,7 +238,7 @@ test.describe('PWA theme presets', () => {
                 await page.emulateMedia({ colorScheme });
                 await expectTheme(page, preset);
             }
-            await page.locator('[data-test-id="discard-settings"]').click();
+            await themeOption(page, 'system').click();
             await expectTheme(page, 'dark');
             await expect(themeOption(page, 'system')).toHaveAttribute(
                 'aria-checked',

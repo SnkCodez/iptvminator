@@ -81,11 +81,8 @@ test('@settings @electron saves the portal cooldown preference and applies it wi
             pausedMessage
         );
 
+        // A switch saves itself: the backend policy follows once written.
         await setSwitch(checkbox, false);
-        // An unsaved edit cannot alter backend policy.
-        expect(await requestFailure(app.mainWindow, origin)).toContain(
-            pausedMessage
-        );
         await saveSettings(app.mainWindow);
         for (const stalker of [false, true, false]) {
             expect(

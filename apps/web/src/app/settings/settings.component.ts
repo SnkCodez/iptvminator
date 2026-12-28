@@ -1,4 +1,3 @@
-import { isSettingsSaveShortcut } from './settings-save-shortcut';
 import { Store } from '@ngrx/store';
 import {
     PlaylistActions,
@@ -9,7 +8,6 @@ import {
     computed,
     effect,
     ElementRef,
-    HostListener,
     inject,
     OnDestroy,
     OnInit,
@@ -20,7 +18,6 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, Router } from '@angular/router';
 import { SettingsContextService } from '@iptvnator/workspace/shell/util/settings-context';
@@ -33,23 +30,19 @@ import {
     injectTranslationTick,
 } from '@iptvnator/services';
 import { VodSourceDiscoveryService } from '@iptvnator/portal/shared/data-access';
-import { dialogSize } from '@iptvnator/ui/dialog/dialog-size';
 import {
     ELECTRON_BRIDGE_APP_UPDATE_STATUSES,
     Language,
     StreamFormat,
 } from '@iptvnator/shared/interfaces';
-import { firstValueFrom, map } from 'rxjs';
+import { map } from 'rxjs';
 import { BUILD_COMMIT } from '../../environments/build-commit';
 import { SettingsAboutSectionComponent } from './settings-about-section.component';
 import { SettingsAndroidDeviceSectionComponent } from './settings-android-device-section.component';
 import { SettingsAppUpdateFacade } from './settings-app-update.facade';
 import { SettingsAutoSave } from './settings-auto-save';
 import { SettingsBackupSectionComponent } from './settings-backup-section.component';
-import {
-    sectionOfSettingsPath,
-    SETTINGS_RESTART_CONTROLS,
-} from './settings-change-tracking';
+import { SETTINGS_RESTART_CONTROLS } from './settings-change-tracking';
 import { SettingsDashboardSectionComponent } from './settings-dashboard-section.component';
 import { SettingsEmbeddedMpvFacade } from './settings-embedded-mpv.facade';
 import { SettingsEpgFacade } from './settings-epg.facade';
@@ -78,12 +71,7 @@ import { SettingsServerSectionComponent } from './settings-server-section.compon
 import { SettingsSearchFacade } from './settings-search.facade';
 import { SettingsSearchResultsComponent } from './settings-search-results.component';
 import { SettingsTmdbSectionComponent } from './settings-tmdb-section.component';
-import {
-    SettingsUnsavedChangesChoice,
-    SettingsUnsavedChangesDialogComponent,
-} from './settings-unsaved-changes-dialog.component';
-import { SettingsLeaveConfirmation } from './settings-unsaved-changes.guard';
-import { SettingsUnloadGuardService } from './settings-unload-guard.service';
+import { SettingsLeaveConfirmation } from './settings-leave.guard';
 import { waitForSettingsUiFeedbackFrame } from './settings-ui-feedback';
 import { SettingsBackupFacade } from './settings-backup.facade';
 import { SettingsPlaylistResetFacade } from './settings-playlist-reset.facade';
@@ -93,12 +81,12 @@ import { SettingsSnackbarService } from './settings-snackbar.service';
  * Thin coordinator for the settings page. The behaviour of each section lives
  * in a dedicated facade the template binds to directly; what stays here is the
  * page-level wiring: environment capabilities, the `:section` route param that
- * selects which section page renders, and the save/discard flow that spans
- * several facades.
+ * selects which section page renders, and the save flow that spans several
+ * facades. Settings save themselves (`SettingsAutoSave`).
  *
  * Routed as `/workspace/settings/:section`. Navigating between sections only
- * changes the param — the component instance (and with it the form and its
- * dirty state) survives until the user leaves settings entirely.
+ * changes the param — the component instance (and with it the form) survives
+ * until the user leaves settings entirely.
  */
 @Component({
     templateUrl: './settings.component.html',
@@ -140,7 +128,6 @@ import { SettingsSnackbarService } from './settings-snackbar.service';
         SettingsRemoteControlFacade,
         SettingsSearchFacade,
         SettingsSnackbarService,
-        SettingsUnloadGuardService,
     ],
 })
 export class SettingsComponent
@@ -167,11 +154,8 @@ export class SettingsComponent
 
     private readonly settingsCtx = inject(SettingsContextService);
     private readonly settingsSnackbar = inject(SettingsSnackbarService);
-    private readonly unloadGuard = inject(SettingsUnloadGuardService);
-    readonly confirmLeaveWithUnsavedChanges = this.unloadGuard.confirmLeave;
     private readonly runtime = inject(RuntimeCapabilitiesService);
     private readonly vodSourceDiscovery = inject(VodSourceDiscoveryService);
-    private readonly matDialog = inject(MatDialog);
     private readonly route = inject(ActivatedRoute);
     private readonly router = inject(Router);
     private readonly translate = inject(TranslateService);
@@ -219,18 +203,6 @@ export class SettingsComponent
     /** Git commit the app was built from (CI builds only) */
     readonly buildCommit = BUILD_COMMIT;
 
-    /** Staged leaf values that differ from the saved settings */
-    readonly changeCount = computed(() => this.form.changedPaths().length);
-
-    /** Save bar text: a count once something actually differs */
-    readonly unsavedMessageKey = computed(() => {
-        const count = this.changeCount();
-        if (count === 1) return 'SETTINGS.UNSAVED_CHANGES_ONE';
-        return count > 1
-            ? 'SETTINGS.UNSAVED_CHANGES_COUNT'
-            : 'SETTINGS.UNSAVED_CHANGES';
-    });
-
     /** Re-reads translated text after a language switch */
     private readonly languageTick = injectTranslationTick();
 
@@ -244,13 +216,6 @@ export class SettingsComponent
             )
             .join(', ');
     });
-
-    /** The Save button advertises the platform's save chord */
-    readonly saveShortcutLabel = /mac|iphone|ipad/i.test(
-        navigator.platform || navigator.userAgent
-    )
-        ? '⌘S'
-        : 'Ctrl+S';
 
     readonly themeOptions = SETTINGS_THEME_OPTIONS;
     readonly coverSizeOptions = SETTINGS_COVER_SIZE_OPTIONS;
@@ -324,16 +289,6 @@ export class SettingsComponent
             ready: this.formReady.asReadonly(),
         });
 
-        // The navigation marks pages with staged edits and shows the
-        // installed version (with an update badge) beside About.
-        effect(() => {
-            const sections = new Set<string>();
-            for (const path of this.form.changedPaths()) {
-                const section = sectionOfSettingsPath(path);
-                if (section) sections.add(section);
-            }
-            this.settingsCtx.setDirtySections(sections);
-        });
         // The frame-copy opt-in may not be what the engine runs (it was not
         // available at launch): the restart notice compares against that.
         effect(() => {
@@ -344,6 +299,8 @@ export class SettingsComponent
                 );
             }
         });
+        // The navigation shows the installed version (with an update badge)
+        // beside About.
         effect(() => {
             const status = this.appUpdate.status()?.status;
             this.settingsCtx.setVersion(this.appUpdate.version() || null);
@@ -355,35 +312,10 @@ export class SettingsComponent
     }
 
     /**
-     * Cmd/Ctrl+S saves the staged edits. The browser's own save-page dialog
-     * is suppressed on every settings page, also while nothing is staged.
-     * While the page is inert (the phone drawer is open over it) or an
-     * overlay with a backdrop is up (the unsaved-changes dialog, a select
-     * panel), the chord belongs to that surface, not to the obscured form:
-     * saving under the leave dialog would make its Discard keep the edits.
-     */
-    @HostListener('document:keydown', ['$event'])
-    onSaveShortcut(event: KeyboardEvent): void {
-        const host = this.hostElement.nativeElement;
-        if (!isSettingsSaveShortcut(event, host)) return;
-        event.preventDefault();
-        if (!this.settingsForm.pristine && this.settingsForm.valid) {
-            this.onSubmit();
-        }
-    }
-
-    /**
      * Reads the config object from the browsers
      * storage (indexed db)
      */
     async ngOnInit(): Promise<void> {
-        // The router guard only covers in-app navigation; this protects the
-        // same edits against window close, app quit, and page reload.
-        this.unloadGuard.activate({
-            form: this.settingsForm,
-            confirmClose: () => this.confirmSettingsExit(),
-        });
-
         // Wait for settings to load before setting the form
         await this.form.loadSettings();
         this.form.hydrateFromStore();
@@ -419,48 +351,21 @@ export class SettingsComponent
     }
 
     /**
-     * Triggers on form submit and saves the config object to
-     * the indexed db store
+     * Saves every valid edit now, without waiting for its field to be left
+     * (About's "save and check for updates").
      */
     onSubmit(): void {
         void this.persistSettings();
     }
 
     /**
-     * Exit gate for `settingsUnsavedChangesGuard`: silently allows leaving
-     * while the form is pristine, otherwise lets the user save, discard, or
-     * stay. A failed save keeps the user in settings — navigating away on a
-     * write that did not land would silently lose the edits the dialog just
-     * promised to keep.
+     * Exit gate for `settingsLeaveGuard`: everything else is saved already;
+     * only unfinished guide rows are settled on the way out.
      */
-    private async confirmSettingsExit(): Promise<boolean> {
-        if (this.settingsForm.pristine) return true;
-
-        const choice = await firstValueFrom(
-            this.matDialog
-                .open<
-                    SettingsUnsavedChangesDialogComponent,
-                    { canSave: boolean },
-                    SettingsUnsavedChangesChoice
-                >(SettingsUnsavedChangesDialogComponent, {
-                    ...dialogSize('sm'),
-                    data: { canSave: this.settingsForm.valid },
-                })
-                .afterClosed()
-        );
-
-        if (choice === 'save') {
-            return this.persistSettings();
-        }
-
-        if (choice === 'discard') {
-            // Also reverts the live theme preview — leaving must not keep a
-            // theme the store never saved.
-            this.discardChanges();
-            return true;
-        }
-
-        return false;
+    confirmLeave(): Promise<boolean> {
+        return this.epg.settleUnfinishedSources(() => {
+            if (this.activeSection() !== 'epg') this.openSection('epg');
+        });
     }
 
     /**
@@ -480,17 +385,6 @@ export class SettingsComponent
             this.settingsSnackbar.saveFailure(error);
             return false;
         }
-    }
-
-    /**
-     * Throws away every staged form edit and returns to the persisted
-     * settings. `applySavedSettings` also reverts the live theme preview
-     * (`selectTheme` applies immediately) and marks the form pristine, which
-     * hides the unsaved-changes bar.
-     */
-    discardChanges(): void {
-        this.form.hydrateFromStore();
-        this.form.applySavedSettings();
     }
 
     /**

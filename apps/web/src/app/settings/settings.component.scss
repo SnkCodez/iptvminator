@@ -12,8 +12,10 @@
 
 .settings-container {
     // Settings actions use the same roles as dialogs and toolbars. Keep the
-    // Save CTA and destructive tints independent from ordinary actions.
-    .mat-mdc-unelevated-button:not(.settings-save-button):not(
+    // primary and destructive tints independent from ordinary actions.
+    // `.mat-mdc-button-base` keeps this ahead of the empty-state action's own
+    // button style (`app-state-view`), as the old Save-button exclusion did.
+    .mat-mdc-unelevated-button.mat-mdc-button-base:not(
             .settings-primary-button
         ):not(.app-destructive-button) {
         @include controls.secondary-button;
@@ -48,7 +50,14 @@
     box-sizing: border-box;
     max-width: 880px;
     margin: 0 auto;
-    padding: 28px 40px calc(48px + var(--settings-safe-bottom));
+    // A floating update notice publishes the room it takes at the window's
+    // bottom (`FloatingNoticeSpace`): scrolled to the end, the last card
+    // sits above it.
+    padding: 28px 40px
+        calc(
+            max(48px, var(--app-floating-notice-space, 0px)) +
+                var(--settings-safe-bottom)
+        );
 }
 
 .settings-content {
@@ -455,86 +464,16 @@
     }
 }
 
-// ─── Save bar ──────────────────────────────────────────────────────────────
-// Only present while the form is dirty. It floats over the content column
-// (sticky, so it never covers the shell rail) and carries the change count.
-.unsaved-bar {
-    position: sticky;
-    bottom: calc(16px + var(--settings-safe-bottom));
-    z-index: 100;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    width: min(100%, 720px);
-    margin: 0 auto;
-    padding: 10px 10px 10px 16px;
-    box-sizing: border-box;
-    border: 1px solid var(--settings-action-bar-border);
-    border-radius: 12px;
-    background: var(--settings-action-bar-bg);
-    box-shadow: var(--settings-action-bar-shadow);
-    animation: unsaved-bar-enter 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-
-    @media (prefers-reduced-motion: reduce) {
-        animation: none;
-    }
-}
-
-@keyframes unsaved-bar-enter {
-    from {
-        opacity: 0;
-        transform: translateY(12px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-.unsaved-bar__dot {
-    flex-shrink: 0;
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--app-selection-color);
-}
-
-.unsaved-bar__message {
-    flex: 1;
-    min-width: 0;
-    color: var(--app-heading-color);
-    font-size: var(--app-text-sm);
-}
-
-.unsaved-bar__actions {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    margin-left: auto;
-}
-
-.settings-save-button.mat-mdc-button-base {
-    font-weight: 600;
-}
-
-.settings-kbd {
-    margin-left: 8px;
-    padding: 1px 5px;
-    border-radius: 4px;
-    border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: var(--app-text-2xs);
-    font-weight: 500;
-    opacity: 0.8;
-}
-
 // ─── Narrow panes ──────────────────────────────────────────────────────────
 // Below 600px of content width a row cannot hold its label beside a 220px
 // control, so the control drops under the label.
 @container (max-width: 600px) {
     .settings-layout {
-        padding: 20px 16px calc(24px + var(--settings-safe-bottom));
+        padding: 20px 16px
+            calc(
+                max(24px, var(--app-floating-notice-space, 0px)) +
+                    var(--settings-safe-bottom)
+            );
     }
 
     .settings-group__header h2 {
@@ -578,29 +517,6 @@
     .settings-section__actions {
         flex-basis: 100%;
         margin-left: 0;
-    }
-
-    .unsaved-bar {
-        flex-wrap: wrap;
-        bottom: calc(8px + var(--settings-safe-bottom));
-    }
-
-    // Long translations ("Enregistrer les modifications") do not fit two
-    // buttons side by side on a phone: stack them, Save first.
-    .unsaved-bar__actions {
-        flex-basis: 100%;
-        flex-direction: column-reverse;
-        align-items: stretch;
-        margin-left: 0;
-
-        button {
-            width: 100%;
-        }
-    }
-
-    // A keyboard-only affordance has no place on a phone.
-    .settings-kbd {
-        display: none;
     }
 }
 

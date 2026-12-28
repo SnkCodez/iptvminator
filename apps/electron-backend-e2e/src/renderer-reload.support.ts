@@ -30,8 +30,8 @@ export async function reloadFromMainProcess(
 }
 
 /**
- * What the settings unsaved-changes guard does after a confirmed reload:
- * `window.location.reload()`. The evaluate may lose its execution context
+ * A reload the renderer starts itself: `window.location.reload()`. The
+ * evaluate may lose its execution context
  * to the navigation it starts; that is not a failure.
  */
 export async function reloadFromRenderer(

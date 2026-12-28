@@ -28,10 +28,30 @@ const availableStatus: ElectronBridgeAppUpdateStatus = {
     installedChannel: 'stable',
 };
 
+/** jsdom has no ResizeObserver: report the size once when observing. */
+class FakeResizeObserver {
+    constructor(private readonly callback: () => void) {}
+    observe(): void {
+        setTimeout(() => this.callback());
+    }
+    unobserve = jest.fn();
+    disconnect = jest.fn();
+}
+
 describe('AppUpdateNotificationPanelComponent', () => {
     let fixture: ComponentFixture<AppUpdateNotificationPanelComponent>;
     const originalElectron = window.electron;
+    const originalResizeObserver = globalThis.ResizeObserver;
     let statusHandler: ((status: ElectronBridgeAppUpdateStatus) => void) | null;
+
+    beforeAll(() => {
+        globalThis.ResizeObserver =
+            FakeResizeObserver as unknown as typeof ResizeObserver;
+    });
+
+    afterAll(() => {
+        globalThis.ResizeObserver = originalResizeObserver;
+    });
 
     beforeEach(async () => {
         statusHandler = null;
@@ -271,6 +291,84 @@ describe('AppUpdateNotificationPanelComponent', () => {
         expect(refresh.textContent).toContain('REFRESH');
         refresh.click();
         expect(fixture.componentInstance.reloadWindow).toHaveBeenCalledTimes(1);
+    });
+
+    describe('room under the page for the notice', () => {
+        const SPACE = '--app-floating-notice-space';
+        const root = document.documentElement;
+        const space = () => root.style.getPropertyValue(SPACE);
+        let rect: jest.SpyInstance;
+
+        beforeEach(() => {
+            // The card is 160px tall and sits 20px above the window bottom.
+            rect = jest
+                .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+                .mockReturnValue({
+                    top: window.innerHeight - 180,
+                } as DOMRect);
+        });
+
+        afterEach(() => {
+            rect.mockRestore();
+            root.style.removeProperty(SPACE);
+        });
+
+        async function observed(): Promise<void> {
+            // Mutation and resize records arrive after a task.
+            await new Promise((resolve) => setTimeout(resolve));
+            fixture.detectChanges();
+        }
+
+        it('is none while no notice shows', async () => {
+            await observed();
+            expect(space()).toBe('');
+        });
+
+        it('covers the notice and a gap while it shows, and goes with it', async () => {
+            await showUpdate(availableStatus);
+            await observed();
+            expect(space()).toBe('196px');
+
+            (
+                fixture.nativeElement.querySelector(
+                    '.app-update-notification__header button'
+                ) as HTMLButtonElement
+            ).click();
+            fixture.detectChanges();
+            await observed();
+            expect(space()).toBe('');
+        });
+
+        it('grows when a toast raises the notice, and shrinks when it goes', async () => {
+            await showUpdate(availableStatus);
+            await observed();
+            expect(space()).toBe('196px');
+
+            // The toast lifts the notice 76px without resizing it.
+            rect.mockReturnValue({ top: window.innerHeight - 256 } as DOMRect);
+            const overlay = document.createElement('div');
+            overlay.className = 'cdk-overlay-container';
+            document.body.append(overlay);
+            await observed();
+            const toast = document.createElement('div');
+            toast.className = 'mat-mdc-snack-bar-container';
+            overlay.append(toast);
+            await observed();
+            expect(space()).toBe('272px');
+
+            rect.mockReturnValue({ top: window.innerHeight - 180 } as DOMRect);
+            toast.remove();
+            await observed();
+            expect(space()).toBe('196px');
+            overlay.remove();
+        });
+
+        it('goes when the panel goes', async () => {
+            await showUpdate(availableStatus);
+            await observed();
+            fixture.destroy();
+            expect(space()).toBe('');
+        });
     });
 
     it('labels unsupported platform action as a GitHub release link', async () => {

@@ -27,7 +27,7 @@ import { loadProfilesRuntime } from '../services/profiles-runtime.providers';
 import type { ProfilesRuntime } from '../services/profiles-runtime';
 import { SettingsProfilesFacade } from './settings-profiles.facade';
 
-/** Settings → Profiles: acts at once, no save bar. Shown only while the profiles UI is on. */
+/** Settings → Profiles: acts at once. Shown only while the profiles UI is on. */
 @Component({
     selector: 'app-settings-profiles-section',
     changeDetection: ChangeDetectionStrategy.OnPush,

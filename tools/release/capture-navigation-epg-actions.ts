@@ -9,7 +9,11 @@
 import type { Page } from '@playwright/test';
 
 import { DEMO_EPG_URL } from './capture-fixtures';
-import { type CaptureAction, settleUi } from './capture-navigation-helpers';
+import {
+    type CaptureAction,
+    settlePendingSettings,
+    settleUi,
+} from './capture-navigation-helpers';
 import { openM3uGroups } from './capture-navigation-portal-actions';
 import { openEpgSettingsSection } from './capture-navigation-setup-actions';
 
@@ -74,12 +78,8 @@ async function loadDemoEpg(page: Page): Promise<void> {
         .first()
         .waitFor({ state: 'visible', timeout: 60_000 });
 
-    const save = page.locator('[data-test-id="save-settings"]').first();
-
-    if (await save.isEnabled().catch(() => false)) {
-        await save.click();
-    }
-
+    // The typed source saves itself once its field is left.
+    await settlePendingSettings(page);
     await settleUi(page);
 }
 

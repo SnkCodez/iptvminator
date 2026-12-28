@@ -22,11 +22,11 @@ export class DialogService {
 
     /**
      * Opens the confirm dialog with provided data. The returned promise
-     * settles once the dialog is open; a failed chunk load is logged, and
-     * the action is not performed.
+     * settles once the dialog is open, with `false` when it could not open:
+     * a failed chunk load is logged, and the action is not performed.
      * @param data dialog meta info
      */
-    async openConfirmDialog(data: ConfirmDialogData): Promise<void> {
+    async openConfirmDialog(data: ConfirmDialogData): Promise<boolean> {
         let dialogModule: Awaited<ReturnType<typeof this.loadConfirmDialog>>;
         let dialog: Awaited<ReturnType<LazyMatDialog['resolve']>>;
         try {
@@ -36,7 +36,7 @@ export class DialogService {
             ]);
         } catch (error) {
             console.error('Could not open the confirmation dialog:', error);
-            return;
+            return false;
         }
         const dialogRef = dialog.open<
             ConfirmDialogComponent,
@@ -47,10 +47,10 @@ export class DialogService {
             // A caller may still ask for a wider dialog (a long message).
             ...(data.width ? { width: data.width } : {}),
         });
-        dialogRef
-            .afterClosed()
-            .subscribe((result) =>
-                result && !data.keepOpenOnConfirm ? data.onConfirm() : null
-            );
+        dialogRef.afterClosed().subscribe((result) => {
+            if (result && !data.keepOpenOnConfirm) data.onConfirm();
+            else if (!result) data.onDismiss?.();
+        });
+        return true;
     }
 }

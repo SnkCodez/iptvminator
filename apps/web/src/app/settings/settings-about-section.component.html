@@ -94,7 +94,7 @@
                                 mat-flat-button
                                 type="button"
                                 (click)="saveAndCheckForAppUpdate.emit()"
-                                [disabled]="isAppUpdateBusy() || form()!.invalid"
+                                [disabled]="isAppUpdateBusy() || formBlocksSave()"
                                 class="settings-primary-button"
                                 data-test-id="app-update-save-and-check"
                             >

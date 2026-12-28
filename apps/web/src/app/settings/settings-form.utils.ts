@@ -63,6 +63,20 @@ export function createEpgUrlControl(value = ''): FormControl<string | null> {
     return new FormControl(value, [validateEpgSourceReferenceControl]);
 }
 
+/**
+ * The EPG rows that can be saved: something typed and a valid source. An
+ * unfinished row (still empty, or not a source yet) stays on screen but out
+ * of the saved list, so it never holds the other sources or settings back.
+ */
+export function savableEpgUrls(values: unknown): string[] {
+    return (Array.isArray(values) ? values : []).filter(
+        (url): url is string =>
+            typeof url === 'string' &&
+            url.trim() !== '' &&
+            validateEpgSourceReferenceControl({ value: url }) === null
+    );
+}
+
 export function createSettingsForm(
     formBuilder: FormBuilder,
     supportsEpg: boolean,
@@ -181,6 +195,18 @@ export function createSettingsForm(
 
 export type SettingsForm = ReturnType<typeof createSettingsForm>;
 
+/**
+ * The form as it is saved: unfinished EPG rows are not a change, so they
+ * never count as unsaved nor go into a write.
+ */
+export function savableSettingsFormValue(
+    form: SettingsForm
+): ReturnType<SettingsForm['getRawValue']> {
+    const value = form.getRawValue();
+    if (form.get('epgUrl')) value.epgUrl = savableEpgUrls(value.epgUrl);
+    return value;
+}
+
 export function applyEpgUrlsToFormArray(
     epgUrl: FormArray,
     epgUrls: string[] | string
@@ -198,16 +224,19 @@ export function applyEpgUrlsToFormArray(
     });
 }
 
-/** Reuses source controls so an open file picker and unfinished rows survive a rebase. */
+/**
+ * Reuses source controls so an open file picker and unfinished rows survive
+ * a rebase. Returns the list as it is saved, unfinished rows left out.
+ */
 export function reconcileEpgFormArray(
     formArray: FormArray,
     urls: readonly (string | null)[] = []
-): (string | null)[] {
+): string[] {
     const controlsBySource = new Map<string, AbstractControl[]>();
     const unfinished: { index: number; control: AbstractControl }[] = [];
     formArray.controls.forEach((control, index) => {
         const url = (control.value as string | null)?.trim();
-        if (!url) {
+        if (!url || savableEpgUrls([url]).length === 0) {
             unfinished.push({ index, control });
             return;
         }
@@ -236,7 +265,7 @@ export function reconcileEpgFormArray(
         restored.splice(index, 0, control);
     formArray.clear({ emitEvent: false });
     formArray.push(restored);
-    return formArray.getRawValue();
+    return savableEpgUrls(formArray.getRawValue());
 }
 
 export function createSettingsFromFormValue(
@@ -245,7 +274,7 @@ export function createSettingsFromFormValue(
 ): Settings {
     const value = settingsForm.getRawValue();
     const epgUrl = Array.isArray(value.epgUrl)
-        ? value.epgUrl.filter((url): url is string => typeof url === 'string')
+        ? savableEpgUrls(value.epgUrl)
         : (currentSettings.epgUrl ?? []);
 
     return {

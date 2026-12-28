@@ -5,16 +5,16 @@ import {
     closeElectronApp,
     openSettings,
     openSettingsSection,
+    saveSettings,
     type LaunchedElectronApp,
 } from './electron-test-fixtures';
 
 async function installUpdateFixture(
     app: LaunchedElectronApp,
-    status: 'available' | 'downloaded',
-    closeBeforeInstall = false
+    status: 'available' | 'downloaded'
 ) {
     await app.electronApp.evaluate(
-        ({ ipcMain, BrowserWindow }, { status, closeBeforeInstall }) => {
+        ({ ipcMain, BrowserWindow }, { status }) => {
             const current = {
                 currentVersion: '0.25.0',
                 latestVersion: '0.25.1',
@@ -51,27 +51,6 @@ async function installUpdateFixture(
                     : push('available');
             });
             ipcMain.handle('APP_UPDATE:INSTALL', () => {
-                if (closeBeforeInstall) {
-                    const win = BrowserWindow.getAllWindows()[0];
-                    const send = win.webContents.send;
-                    // Hold the push in transit: main must remain armed without renderer knowledge.
-                    win.webContents.send = function (channel, ...args) {
-                        if (channel !== 'WINDOW:CLOSE_REQUESTED')
-                            send.call(this, channel, ...args);
-                    };
-                    try {
-                        win.once('close', (event) =>
-                            Reflect.set(
-                                globalThis,
-                                'auditLateClosePrevented',
-                                event.defaultPrevented
-                            )
-                        );
-                        win.close();
-                    } finally {
-                        win.webContents.send = send;
-                    }
-                }
                 Reflect.set(
                     globalThis,
                     'auditInstallCount',
@@ -81,43 +60,9 @@ async function installUpdateFixture(
             });
             push(status);
         },
-        { status, closeBeforeInstall }
+        { status }
     );
 }
-
-test('keeps an unseen native close guarded until install IPC arrives @electron @settings @window', async ({
-    dataDir,
-}) => {
-    const app = await launchElectronApp(dataDir);
-    try {
-        await openSettings(app.mainWindow);
-        await openSettingsSection(app.mainWindow, 'appearance');
-        await app.mainWindow
-            .getByTestId('select-theme')
-            .getByRole('radio', { name: 'Dark', exact: true })
-            .click();
-        await installUpdateFixture(app, 'downloaded', true);
-        await app.mainWindow
-            .getByTestId('app-update-notification-install')
-            .click();
-        await app.mainWindow.getByTestId('unsaved-dialog-save').click();
-        await expect
-            .poll(() =>
-                app.electronApp.evaluate(() =>
-                    Reflect.get(globalThis, 'auditLateClosePrevented')
-                )
-            )
-            .toBe(true);
-        await expect(
-            app.mainWindow
-                .getByTestId('app-update-notification')
-                .getByRole('alert')
-        ).toContainText('Synthetic installer stopped');
-        await expect(app.mainWindow.getByTestId('save-settings')).toBeHidden();
-    } finally {
-        await closeElectronApp(app);
-    }
-});
 
 test('keeps an update error visible and retries from the notification @electron @settings', async ({
     dataDir,
@@ -147,9 +92,9 @@ test('keeps an update error visible and retries from the notification @electron 
 });
 
 for (const entry of ['panel', 'about'] as const) {
-    test(`confirms unsaved settings before an update from ${entry} @electron @settings @persistence @window`, async ({
+    test(`installs an update from ${entry} without asking and keeps a theme chosen before it @electron @settings @persistence @window`, async ({
         dataDir,
-    }, info) => {
+    }) => {
         let app = await launchElectronApp(dataDir);
         try {
             const page = app.mainWindow;
@@ -159,7 +104,7 @@ for (const entry of ['panel', 'about'] as const) {
                 .getByTestId('select-theme')
                 .getByRole('radio', { name: 'Dark', exact: true })
                 .click();
-            await expect(page.getByTestId('save-settings')).toBeVisible();
+            await saveSettings(page);
             await installUpdateFixture(app, 'downloaded');
             if (entry === 'about') await openSettingsSection(page, 'about');
             const install = page.getByTestId(
@@ -172,44 +117,12 @@ for (const entry of ['panel', 'about'] as const) {
                     () => Reflect.get(globalThis, 'auditInstallCount') as number
                 );
 
+            // Settings save themselves: the install starts at once.
             await install.click();
-            await expect(page.getByTestId('unsaved-dialog-stay')).toBeVisible();
-            await page.evaluate(() => {
-                const stop = window.electron.onWindowCloseRequested?.(() => {
-                    Reflect.set(window, 'auditCloseRequested', true);
-                    stop?.();
-                });
-            });
-            await app.electronApp.evaluate(({ BrowserWindow }) =>
-                BrowserWindow.getAllWindows()[0].close()
-            );
-            await expect
-                .poll(() =>
-                    page.evaluate(() =>
-                        Reflect.get(window, 'auditCloseRequested')
-                    )
-                )
-                .toBe(true);
-            await expect(page.getByTestId('unsaved-dialog-stay')).toHaveCount(
-                1
-            );
-            expect(await calls()).toBe(0);
-            await page.screenshot({
-                path: info.outputPath(`update-${entry}-unsaved-dark.png`),
-            });
-            await page.getByTestId('unsaved-dialog-stay').click();
-            await expect(page.getByTestId('unsaved-dialog-stay')).toHaveCount(
-                0
-            );
-            await expect(page.getByTestId('save-settings')).toBeVisible();
-            expect(await calls()).toBe(0);
-
-            await install.click();
-            await page.getByTestId('unsaved-dialog-save').click();
             await expect.poll(calls).toBe(1);
-            await expect(page.getByTestId('save-settings')).toBeHidden();
+            await expect(page.getByRole('dialog')).toHaveCount(0);
 
-            // The fixture never installs or quits; a real restart verifies the promised save.
+            // The fixture never installs or quits; a real restart verifies the save.
             await closeElectronApp(app);
             app = await launchElectronApp(dataDir);
             await openSettings(app.mainWindow);

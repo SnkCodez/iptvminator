@@ -215,9 +215,9 @@ try {
     await expect(captions).toBeVisible({ timeout: 20000 });
     if (!(await captions.isChecked())) {
         await captions.click();
-        const save = page.getByRole('button', { name: 'Save changes' });
-        await save.click();
-        await expect(save).toBeHidden();
+        // A switch saves itself.
+        await expect(captions).toBeChecked();
+        await expect(page.locator('form[data-settings-saved="true"]')).toHaveCount(1);
     }
     const playlist = [
         '#EXTM3U',

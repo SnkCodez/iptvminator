@@ -43,6 +43,8 @@ import {
     createSettingsForm,
     createSettingsFromFormValue,
     reconcileEpgFormArray,
+    savableEpgUrls,
+    savableSettingsFormValue,
     SettingsForm,
 } from './settings-form.utils';
 import { SettingsFormWrites } from './settings-form-writes';
@@ -101,9 +103,8 @@ export class SettingsFormFacade {
     readonly epgUrl = this.form.get('epgUrl') as FormArray;
 
     /**
-     * Dotted paths of the staged values that differ from the saved ones.
-     * Drives the save bar's change count and the dirty marks in the nav;
-     * the form's own `dirty` flag stays what the save/leave guards read.
+     * Dotted paths of the form values that differ from the saved ones:
+     * what auto-save still has to write.
      */
     readonly changedPaths = signal<readonly string[]>([]);
 
@@ -136,12 +137,12 @@ export class SettingsFormFacade {
         });
     }
 
-    /** Trimmed, non-empty EPG source URLs currently in the form */
+    /** Trimmed EPG sources in the form, unfinished rows left out */
     get epgUrls(): string[] {
-        return ((this.epgUrl?.value as string[] | undefined) ?? [])
-            .map((url) => url?.trim())
-            .filter((url): url is string => Boolean(url));
+        return savableEpgUrls(this.epgUrl?.value).map((url) => url.trim());
     }
+
+    private formValue = () => savableSettingsFormValue(this.form);
 
     /** Waits for the persisted settings to be available */
     async loadSettings(): Promise<void> {
@@ -228,7 +229,7 @@ export class SettingsFormFacade {
         previewSystemThemes(this.settingsService, this.form.value);
     }
 
-    /** Previews immediately like the theme; the write happens on Save. */
+    /** Previews immediately like the theme; auto-save writes it. */
     selectThemeAccent(themeAccent: ThemeAccent | null): void {
         if ((this.form.value.themeAccent ?? null) === themeAccent) {
             return;
@@ -238,12 +239,7 @@ export class SettingsFormFacade {
         void this.settingsService.changeThemeAccent(themeAccent);
     }
 
-    /**
-     * Staged like every other control — the write happens on Save. These two
-     * used to persist eagerly, which made Discard a lie: `hydrateFromStore()`
-     * would faithfully reload the just-persisted edit and the unsaved bar
-     * disappeared without anything being reverted.
-     */
+    /** Written by auto-save like every other choice. */
     selectCoverSize(coverSize: CoverSize): void {
         if (this.form.value.coverSize === coverSize) {
             return;
@@ -306,7 +302,7 @@ export class SettingsFormFacade {
     ): Promise<void> {
         const saveRevision = ++this.saveRevision;
         this.saveNeedsConfirmation = true;
-        const submittedSnapshot = this.form.getRawValue();
+        const submittedSnapshot = this.formValue();
         // An unsettled save may have stored another key already; a key typed
         // back to the saved one must then be written to override it.
         for (const path of diffSettingsValues(
@@ -488,7 +484,7 @@ export class SettingsFormFacade {
 
     /** Adopts stored values while retaining any edits still in the form. */
     private rebaseOnStore(submitted?: SettingsFormSubmission): void {
-        const current = this.form.getRawValue();
+        const current = this.formValue();
         const epgUrl = this.settingsStore.getCommittedEpgUrls();
         const { next, staged, addedEpgUrls } = rebaseSettingsForm(
             current,
@@ -513,7 +509,7 @@ export class SettingsFormFacade {
         this.takeSavedSnapshot(next);
     }
 
-    private takeSavedSnapshot(snapshot = this.form.getRawValue()): void {
+    private takeSavedSnapshot(snapshot = this.formValue()): void {
         this.writes.rebase(this.savedSnapshot.epgUrl, snapshot.epgUrl);
         this.savedSnapshot = snapshot;
         this.refreshChangedPaths();
@@ -521,7 +517,7 @@ export class SettingsFormFacade {
 
     private refreshChangedPaths(): void {
         this.changedPaths.set(
-            diffSettingsValues(this.form.getRawValue(), this.savedSnapshot)
+            diffSettingsValues(this.formValue(), this.savedSnapshot)
         );
     }
 

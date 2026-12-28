@@ -30,20 +30,6 @@ $settings-select-density: mat.define-theme(
         @include mat.form-field-density($settings-select-density);
     }
 
-    // Save is the page's one solid call to action: the app CTA pair (light
-    // on dark, dark on light), not the theme primary. Set through the button
-    // tokens, which a plain background rule cannot beat.
-    .settings-save-button {
-        @include mat.button-overrides(
-            (
-                filled-container-color: var(--app-cta-bg),
-                filled-label-text-color: var(--app-cta-fg),
-                filled-state-layer-color: var(--app-cta-fg),
-                filled-container-shape: 8px,
-            )
-        );
-    }
-
     --settings-safe-bottom: env(safe-area-inset-bottom, 0px);
     --settings-card-bg: var(--app-widget-bg, #ffffff);
     --settings-card-border: rgba(0, 0, 0, 0.08);
@@ -71,9 +57,6 @@ $settings-select-density: mat.define-theme(
         var(--mat-sys-error) 22%,
         transparent
     );
-    --settings-action-bar-bg: #ffffff;
-    --settings-action-bar-border: rgba(0, 0, 0, 0.1);
-    --settings-action-bar-shadow: 0 16px 40px rgba(15, 23, 42, 0.18);
     --settings-restart-bar-bg: color-mix(
         in srgb,
         var(--app-selection-color) 8%,
@@ -105,9 +88,6 @@ $settings-select-density: mat.define-theme(
         var(--mat-sys-error) 30%,
         transparent
     );
-    --settings-action-bar-bg: var(--app-card-hover-bg, #252b3a);
-    --settings-action-bar-border: rgba(255, 255, 255, 0.1);
-    --settings-action-bar-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
     --settings-restart-bar-bg: color-mix(
         in srgb,
         var(--app-selection-color) 12%,

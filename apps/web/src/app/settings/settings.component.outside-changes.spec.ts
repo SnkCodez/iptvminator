@@ -711,30 +711,6 @@ describe('SettingsComponent with settings changed outside the form', () => {
         expect(form.pristine).toBe(true);
     });
 
-    it('does not rewrite a half-failed save after Discard', async () => {
-        const form = component.settingsForm;
-        jest.spyOn(window.electron, 'updateSettings').mockRejectedValueOnce(
-            new Error('runtime unavailable')
-        );
-        form.controls.player.setValue(VideoPlayer.ArtPlayer);
-        form.markAsDirty();
-        await expect(component.form.save(() => undefined)).rejects.toThrow();
-
-        component.discardChanges();
-        settingsStore._setSettings({ player: VideoPlayer.Html5Player });
-        form.controls.showCaptions.setValue(true);
-        form.markAsDirty();
-        await component.form.save(() => undefined);
-
-        expect(settingsStore.updateSettings).toHaveBeenLastCalledWith(
-            { showCaptions: true },
-            { retryEpgCleanup: false }
-        );
-        expect(settingsStore.getSettings().player).toBe(
-            VideoPlayer.Html5Player
-        );
-    });
-
     it.each([SAVED_GUIDE, 'https://EXAMPLE.test/saved.xml'])(
         'clears the EPG draft when a backup saves the same sources with %s',
         (savedGuide) => {

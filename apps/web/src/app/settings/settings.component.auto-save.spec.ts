@@ -288,6 +288,18 @@ describe('SettingsComponent saves settings by itself', () => {
         expect(patches()).toEqual([{ mpvPlayerPath: '/opt/mpv' }]);
     });
 
+    it('starts writing a typed value when the window closes or reloads, asking nothing', async () => {
+        component.settingsForm.controls.mpvPlayerPath.setValue('/opt/mpv');
+        await settle();
+        const unload = new Event('beforeunload', { cancelable: true });
+        window.dispatchEvent(unload);
+        window.dispatchEvent(new Event('pagehide'));
+        await settle();
+
+        expect(unload.defaultPrevented).toBe(false);
+        expect(patches()).toEqual([{ mpvPlayerPath: '/opt/mpv' }]);
+    });
+
     it('does not start saving when settings closed while loading', () => {
         // A settings page that has not finished loading: start() not run yet.
         const closed = TestBed.createComponent(SettingsComponent);
@@ -363,6 +375,34 @@ describe('SettingsComponent saves settings by itself', () => {
             expect.anything()
         );
         expect(component.form.epgUrl.pristine).toBe(true);
+    });
+
+    it('saves the other EPG sources while one row is unfinished', async () => {
+        component.form.addEpgSource();
+        const rows = component.form.epgUrl;
+        rows.at(rows.length - 1).setValue('guide.example');
+        component.form.setEpgUrls(OTHER_GUIDE);
+        leaveField();
+        await settle();
+        fixture.detectChanges();
+
+        expect(settingsStore.getSettings().epgUrl).toEqual([
+            GUIDE,
+            OTHER_GUIDE,
+        ]);
+        // Only that row waits: it stays on screen, and nothing else is
+        // left unsaved because of it.
+        expect(rows.value).toEqual([GUIDE, 'guide.example', OTHER_GUIDE]);
+        expect(form().getAttribute('data-settings-saved')).toBe('true');
+    });
+
+    it('an unfinished EPG row alone writes nothing', async () => {
+        component.form.addEpgSource();
+        component.form.epgUrl.at(1).setValue('guide.example');
+        leaveField();
+        await settle();
+
+        expect(settingsStore.updateSettings).not.toHaveBeenCalled();
     });
 
     it('removes a row never saved without asking (it has no guide)', async () => {

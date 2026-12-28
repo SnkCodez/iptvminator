@@ -38,7 +38,7 @@ export const SUBTITLE_LANGUAGES: ReadonlyArray<{ code: string; name: string }> =
  * Settings → Playback → subtitles: the preferred language and the look (size,
  * colour, background, position). The same preference the players' gear edits
  * (saved in this device's storage, shared by the web players and sent to
- * Media3 on the Android TV), so a change applies at once, without the save bar.
+ * Media3 on the Android TV), so a change applies at once, outside the form.
  */
 export class SettingsSubtitlePrefs {
     readonly languages = SUBTITLE_LANGUAGES;

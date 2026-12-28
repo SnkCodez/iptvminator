@@ -8,9 +8,8 @@ import { SettingsSnackbarService } from './settings-snackbar.service';
 
 /**
  * Settings → Parental lock. Every control here applies immediately: the
- * enable toggle and the PIN actions gate on the PIN dialog, so staging them
- * in the shared dirty form (Save/Discard) would make no sense — a
- * "discarded" PIN would already have been typed.
+ * enable toggle and the PIN actions gate on the PIN dialog, so they stay out
+ * of the shared settings form and its auto-save.
  */
 @Injectable()
 export class SettingsParentalLockFacade {

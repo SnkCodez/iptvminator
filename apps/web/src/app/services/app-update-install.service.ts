@@ -12,14 +12,13 @@ export interface AppQuitUnloadGuardHooks {
 }
 
 /**
- * The one place that installs a downloaded update without the
- * unsaved-settings unload guard fighting the quit. Every install entry
- * point — the settings About section and the app-wide update notification
- * panel — must go through it: installing quits the app and closes the
- * window while the settings form may be dirty, and only a root service can
- * reach the settings-scoped unload guard from both.
+ * The one place that installs a downloaded update without an unload guard
+ * fighting the quit. Every install entry point — the settings About section
+ * and the app-wide update notification panel — must go through it. Settings
+ * save themselves and register no guard any more; the hooks stay for any
+ * guard that registers later.
  *
- * The choreography: confirm saved/discarded edits, suspend the guards, invoke the updater,
+ * The choreography: let every guard confirm, suspend the guards, invoke the updater,
  * and restore the protection whenever the promised quit provably did not
  * happen — a non-'downloaded' reply, a rejected IPC, or a later
  * error-status push (electron-updater reports install failures that way

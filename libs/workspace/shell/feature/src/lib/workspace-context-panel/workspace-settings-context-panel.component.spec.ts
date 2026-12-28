@@ -183,20 +183,6 @@ describe('WorkspaceSettingsContextPanelComponent', () => {
         ).toBeNull();
     });
 
-    it('marks pages holding staged edits', () => {
-        const { ctx, fixture, link } = setup();
-
-        ctx.setDirtySections(new Set(['playback']));
-        fixture.detectChanges();
-
-        expect(
-            link('playback').querySelector(
-                '[data-test-id="settings-section-dirty-playback"]'
-            )
-        ).not.toBeNull();
-        expect(link('general').querySelector('.nav-item-dot')).toBeNull();
-    });
-
     it('shows no counts while settings search is idle', () => {
         const { link } = setup();
 

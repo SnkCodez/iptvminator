@@ -6,18 +6,18 @@ import {
 import { NotificationService } from '@iptvnator/services/notifications';
 import { SettingsRuntimeUpdateError } from './settings-save-errors';
 
-/** Settings toasts: the shared notifications, lifted above the save bar. */
+/** Settings toasts: the shared notifications. */
 @Injectable()
 export class SettingsSnackbarService {
     private readonly notifications = inject(NotificationService);
 
     success(key: string): void {
-        this.notifications.success(key, undefined, { aboveSaveBar: true });
+        this.notifications.success(key);
     }
 
     /** A dismissible error with Close; it stays for the default duration. */
     error(key: string): void {
-        this.notifications.error(key, undefined, { aboveSaveBar: true });
+        this.notifications.error(key);
     }
 
     tmdbKeySaved(): void {

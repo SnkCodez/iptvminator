@@ -14,12 +14,12 @@ also works when the richer recovery chunk cannot load. The desktop menu loads
 the renderer maintenance service only for Check for Updates; recovery controls
 load it with their deferred UI. A manual update check opens About, which already
 renders checking, no-update, error, download and install states. Router
-navigation preserves the unsaved-settings guard; checks use the saved update
+navigation preserves the settings leave guard; checks use the saved update
 channel. Repeating the command on About checks again; a download in progress or
 ready to install is preserved and shown instead of starting another check.
-Route navigation and native close requests share the settings confirmation
-through the save or discard, so competing exits produce one dialog and one
-decision.
+Settings save themselves, so neither a route change nor a native close asks
+anything; only leaving with an invalid guide source row asks, once, even when
+two exits compete.
 macOS places commands in the application menu; Windows/Linux place
 Settings in Edit and update checking in Help. Their frameless title bar has an
 Open menu button beside the window controls that opens the native menu as a
@@ -1024,13 +1024,12 @@ Reloading the renderer on an in-app route:
    section the document URL is `file:///…/web/workspace/sources` — a path
    with no file behind it. A reload of that URL fails with
    `ERR_FILE_NOT_FOUND` (-6) or is cancelled outright, depending on who
-   starts it. Two user-reachable triggers: the macOS default application
-   menu (nothing calls `Menu.setApplicationMenu`, so View › Reload / Force
-   Reload are live; Windows/Linux drop the menu bar via `setMenu(null)`),
-   and the settings unsaved-changes guard, which calls
-   `window.location.reload()` after the user confirms a reload intent on
-   `/workspace/settings/<section>`. Dev mode (`http://localhost:4200`) never
-   shows either — the dev server serves the index for every path.
+   starts it. Triggers: the macOS default application menu (nothing calls
+   `Menu.setApplicationMenu`, so View › Reload / Force Reload are live;
+   Windows/Linux drop the menu bar via `setMenu(null)`), and any renderer
+   `window.location.reload()` on a routed path. Dev mode
+   (`http://localhost:4200`) never shows either — the dev server serves the
+   index for every path.
 2. Both legs live in `services/renderer-reload-fallback.ts` and end in the
    same `restoreRendererRoute`: load the packaged index with the routed
    URL's route — its path relative to the renderer root plus query and
@@ -1179,18 +1178,14 @@ Known caveats:
    Electron/Chromium; on Linux the exact behavior depends on the window
    manager.
 
-## Update restart and unsaved settings
+## Update restart and settings
 
 Both the About action and the global update notification install through
-`AppUpdateInstallService`. Registered settings guards first run the existing
-Save/Discard/Cancel decision; cancellation or a failed save sends no install
-IPC and keeps protection armed. Concurrent install intents share one decision.
-Cancelling an install never sends an unscoped cancellation for an unseen native close.
-The same unload-guard decision also owns competing native close/reload requests.
-After approval only DOM unload protection is suspended; the main-process guard
-stays armed until install IPC atomically clears pending closes and prepares the
-updater's close bypass. Failed installation restores DOM protection and revisits
-close requests received while waiting. The global notification retains download
+`AppUpdateInstallService`. Settings save themselves, so no settings guard is
+registered and the install starts at once; the service still runs any
+registered unload guard first (`registerUnloadGuard`), and a guard that
+declines sends no install IPC. Concurrent install intents share one decision.
+Failed installation restores the guards' protection. The global notification retains download
 errors with an announced
 message and a Check again action instead of disappearing. A retry keeps the
 known release while checking and on failure; a new verdict replaces it, and

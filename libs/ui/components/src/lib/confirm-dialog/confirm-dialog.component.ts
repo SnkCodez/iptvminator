@@ -33,8 +33,24 @@ export interface ConfirmDialogData {
     tone?: ConfirmDialogTone;
     /** Run the action in the dialog; only Close/backdrop/Escape dismiss it. */
     keepOpenOnConfirm?: boolean;
+    /**
+     * Which action starts focused; defaults to the safe Cancel. `confirm`
+     * suits a question whose usual answer is the action itself.
+     */
+    initialFocus?: 'cancel' | 'confirm';
+    /** The arrow keys move between the two actions (keyboard and remote). */
+    arrowKeys?: boolean;
     onConfirm: () => void;
+    /** Runs when the dialog closes without confirming (Cancel, Esc). */
+    onDismiss?: () => void;
 }
+
+const ACTION_ARROW_KEYS = new Set([
+    'ArrowLeft',
+    'ArrowRight',
+    'ArrowUp',
+    'ArrowDown',
+]);
 
 @Component({
     imports: [
@@ -53,8 +69,13 @@ export interface ConfirmDialogData {
             [iconTone]="isDestructive ? 'warn' : 'default'"
         >
             {{ dialogData.message }}
-            <div appDialogFooter>
-                <button mat-button mat-dialog-close cdkFocusInitial>
+            <div appDialogFooter (keydown)="moveBetweenActions($event)">
+                <button
+                    mat-button
+                    mat-dialog-close
+                    data-test-id="confirm-dialog-cancel"
+                    [attr.cdkFocusInitial]="focusConfirm ? null : ''"
+                >
                     {{ dialogData.cancelLabel || ('CANCEL' | translate) }}
                 </button>
                 @if (dialogData.keepOpenOnConfirm) {
@@ -62,6 +83,7 @@ export interface ConfirmDialogData {
                         mat-flat-button
                         data-test-id="confirm-dialog-confirm"
                         [class.app-destructive-button]="isDestructive"
+                        [attr.cdkFocusInitial]="focusConfirm ? '' : null"
                         (click)="dialogData.onConfirm()"
                     >
                         {{ dialogData.confirmLabel }}
@@ -71,6 +93,7 @@ export interface ConfirmDialogData {
                         mat-flat-button
                         data-test-id="confirm-dialog-confirm"
                         [class.app-destructive-button]="isDestructive"
+                        [attr.cdkFocusInitial]="focusConfirm ? '' : null"
                         [mat-dialog-close]="true"
                     >
                         {{ dialogData.confirmLabel }}
@@ -90,5 +113,29 @@ export class ConfirmDialogComponent {
 
     get isDestructive(): boolean {
         return this.dialogData.tone === 'destructive';
+    }
+
+    get focusConfirm(): boolean {
+        return this.dialogData.initialFocus === 'confirm';
+    }
+
+    /** With `arrowKeys`, any arrow moves the focus to the other action. */
+    moveBetweenActions(event: KeyboardEvent): void {
+        if (
+            !this.dialogData.arrowKeys ||
+            event.defaultPrevented ||
+            !ACTION_ARROW_KEYS.has(event.key)
+        ) {
+            return;
+        }
+        const footer = event.currentTarget as HTMLElement;
+        const actions = Array.from(footer.querySelectorAll('button'));
+        const current = actions.indexOf(event.target as HTMLButtonElement);
+        if (current === -1 || actions.length < 2) return;
+        event.preventDefault();
+        const step =
+            event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 1;
+        const next = (current + step + actions.length) % actions.length;
+        actions[next].focus();
     }
 }

@@ -136,15 +136,6 @@
     opacity: 0.7;
 }
 
-// A page with staged edits, while the save bar is up.
-.nav-item-dot {
-    flex-shrink: 0;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--app-selection-color);
-}
-
 // The version yields first when the panel narrows: a nightly build string
 // (0.25.0-nightly.YYYYMMDD.N) is wider than the default panel. The large
 // shrink factor makes it give way before the label starts to; the full string

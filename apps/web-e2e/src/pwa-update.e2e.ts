@@ -1,4 +1,4 @@
-import { test, expect, type Locator, type Page } from '@playwright/test';
+import { test, expect, type Dialog, type Page } from '@playwright/test';
 import { servePwaUpdateFixture } from './pwa-update.fixture';
 import { waitForSettingsSaved } from './e2e-helpers';
 
@@ -32,18 +32,6 @@ async function checkWorker(page: Page) {
                 });
             })
     );
-}
-
-async function expectAbove(notice: Locator, lowerPanel: Locator) {
-    await expect
-        .poll(async () => {
-            const [upper, lower] = await Promise.all([
-                notice.boundingBox(),
-                lowerPanel.boundingBox(),
-            ]);
-            return upper && lower && upper.y + upper.height < lower.y;
-        })
-        .toBe(true);
 }
 
 test('checks for PWA updates on startup, in About and on resume @pwa @critical', async ({
@@ -120,7 +108,7 @@ test('checks for PWA updates on startup, in About and on resume @pwa @critical',
     }
 });
 
-test('retains the offline library after failed updates and protects unsaved settings @pwa @critical', async ({
+test('retains the offline library after failed updates and keeps the saved settings @pwa @critical', async ({
     page,
     context,
 }, info) => {
@@ -230,32 +218,14 @@ test('retains the offline library after failed updates and protects unsaved sett
             .locator('[data-test-id="select-theme"]')
             .getByRole('radio', { name: 'Light', exact: true })
             .click();
-        await expectAbove(
-            notice,
-            page.locator('[data-test-id="settings-unsaved-bar"]')
-        );
-        const beforeUnload = page.waitForEvent('dialog');
-        const refreshClick = notice
-            .getByRole('button', { name: 'Refresh', exact: true })
-            .click();
-        const prompt = await beforeUnload;
-        expect(prompt.type()).toBe('beforeunload');
-        await prompt.dismiss();
-        await refreshClick;
-        await expect(
-            notice.getByRole('button', { name: 'Refresh', exact: true })
-        ).toBeVisible();
-        expect(
-            await page.evaluate(() => Reflect.get(window, 'auditDocument'))
-        ).toBe(true);
-        await expect(
-            page.locator('[data-test-id="save-settings"]')
-        ).toBeVisible();
+        // Settings save themselves, so Refresh reloads without a prompt.
         await waitForSettingsSaved(page);
-        await expectAbove(
-            notice,
-            page.locator('.app-notification--above-save-bar')
-        );
+        const prompts: string[] = [];
+        const onDialog = (dialog: Dialog) => {
+            prompts.push(dialog.type());
+            void dialog.dismiss();
+        };
+        page.on('dialog', onDialog);
         await expect(notice).toHaveCSS('bottom', '12px');
         await notice
             .getByRole('button', { name: 'Refresh', exact: true })
@@ -264,6 +234,8 @@ test('retains the offline library after failed updates and protects unsaved sett
             'content',
             'b'
         );
+        page.off('dialog', onDialog);
+        expect(prompts).toEqual([]);
         await page.setViewportSize({ width: 1280, height: 720 });
         await page.getByRole('link', { name: 'Sources', exact: true }).click();
         await expect(rows).toHaveCount(1);

@@ -169,10 +169,9 @@ describe('NotificationService', () => {
         expect(run).toHaveBeenCalledTimes(1);
     });
 
-    it('lets a caller pick another preset and lift the toast above a save bar', () => {
+    it('lets a caller pick another preset', () => {
         service.info('UNDO_SWITCH', undefined, {
             duration: 'short',
-            aboveSaveBar: true,
             action: { labelKey: 'UNDO', run: jest.fn() },
         });
 
@@ -181,11 +180,7 @@ describe('NotificationService', () => {
             'UNDO',
             expect.objectContaining({
                 duration: NOTIFICATION_DURATION_MS.short,
-                panelClass: [
-                    'app-notification',
-                    'app-notification--info',
-                    'app-notification--above-save-bar',
-                ],
+                panelClass: ['app-notification', 'app-notification--info'],
             })
         );
     });

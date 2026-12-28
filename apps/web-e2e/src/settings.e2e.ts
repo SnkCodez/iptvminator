@@ -206,70 +206,36 @@ test.describe('Settings', () => {
         ).toHaveValue('60', { timeout: 20_000 });
     });
 
-    test('@settings @web Unsaved bar survives section switches and discard reverts', async ({
+    test('@settings @web A choice saves at once, with no bar, marks or Ctrl+S', async ({
         page,
     }) => {
         await openSettings(page);
         await openSettingsSection(page, 'appearance');
-
-        const unsavedBar = page.locator(
-            '[data-test-id="settings-unsaved-bar"]'
-        );
-        await expect(unsavedBar).toBeHidden();
-
-        const themeGroup = page.locator(
-            '[data-test-id="select-theme"][role="radiogroup"]'
-        );
-        await themeGroup
-            .getByRole('radio', { name: 'Dark', exact: true })
-            .click();
-        await expect(unsavedBar).toBeVisible();
-
-        // The bar counts the staged change and the sidebar marks its page.
-        await expect(
-            unsavedBar.locator('[data-test-id="settings-unsaved-message"]')
-        ).toHaveText('1 unsaved change');
-        await expect(
-            page.locator('[data-test-id="settings-section-dirty-appearance"]')
-        ).toBeVisible();
-
-        // The staged edit belongs to the page, not the section — moving to
-        // another section page must keep the bar (and the pending change).
-        await openSettingsSection(page, 'playback');
-        await expect(unsavedBar).toBeVisible();
-        await expect(
-            page.locator('[data-test-id="settings-section-dirty-appearance"]')
-        ).toBeVisible();
-        await expect(
-            page.locator('[data-test-id="settings-section-dirty-playback"]')
-        ).toHaveCount(0);
-
-        await page.locator('[data-test-id="discard-settings"]').click();
-        await expect(unsavedBar).toBeHidden();
-        await expect(
-            page.locator('[data-test-id="settings-section-dirty-appearance"]')
-        ).toHaveCount(0);
-
-        await openSettingsSection(page, 'appearance');
-        await expect(
-            themeGroup.getByRole('radio', { name: 'System', exact: true })
-        ).toHaveAttribute('aria-checked', 'true');
-    });
-
-    test('@settings @web Ctrl+S saves the staged edits', async ({ page }) => {
-        await openSettings(page);
-        await openSettingsSection(page, 'appearance');
         await page
-            .locator('[data-test-id="select-theme"] [data-test-id="DARK_THEME"]')
+            .locator(
+                '[data-test-id="select-theme"] [data-test-id="DARK_THEME"]'
+            )
             .click();
-        const unsavedBar = page.locator(
-            '[data-test-id="settings-unsaved-bar"]'
-        );
-        await expect(unsavedBar).toBeVisible();
+        await saveSettings(page);
+        await expect(
+            page.locator('[data-test-id="settings-unsaved-bar"]')
+        ).toHaveCount(0);
+        await expect(page.locator('.nav-item-dot')).toHaveCount(0);
+        // Ctrl+S is not a settings shortcut any more.
+        const saveShortcut = await page.evaluate(() => {
+            const event = new KeyboardEvent('keydown', {
+                key: 's',
+                ctrlKey: true,
+                bubbles: true,
+                cancelable: true,
+            });
+            document.dispatchEvent(event);
+            return event.defaultPrevented;
+        });
+        expect(saveShortcut).toBe(false);
 
-        await page.keyboard.press('Control+s');
-
-        await expect(unsavedBar).toBeHidden();
+        // Another section, then a reload: the choice is kept.
+        await openSettingsSection(page, 'playback');
         await page.reload();
         await openSettings(page);
         await openSettingsSection(page, 'appearance');
@@ -280,7 +246,7 @@ test.describe('Settings', () => {
         ).toHaveAttribute('aria-checked', 'true');
     });
 
-    test('@settings @web Save keeps a player switched from the command palette', async ({
+    test('@settings @web Leaving settings asks nothing and keeps the choice', async ({
         page,
     }) => {
         await openSettings(page);
@@ -290,14 +256,37 @@ test.describe('Settings', () => {
                 '[data-test-id="select-theme"] [data-test-id="DARK_THEME"]'
             )
             .click();
-        const unsavedBar = page.locator(
-            '[data-test-id="settings-unsaved-bar"]'
-        );
-        await expect(
-            unsavedBar.locator('[data-test-id="settings-unsaved-message"]')
-        ).toHaveText('1 unsaved change');
 
-        // Another surface writes a setting while the page holds a draft.
+        await page
+            .locator('app-workspace-shell-rail')
+            .getByRole('link', { name: 'Dashboard', exact: true })
+            .click();
+        await page.waitForURL(/\/workspace\/dashboard$/);
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+
+        await page.reload();
+        await openSettings(page);
+        await openSettingsSection(page, 'appearance');
+        await expect(
+            page
+                .locator('[data-test-id="select-theme"]')
+                .getByRole('radio', { name: 'Dark', exact: true })
+        ).toHaveAttribute('aria-checked', 'true');
+    });
+
+    test('@settings @web A theme choice keeps a player switched from the command palette', async ({
+        page,
+    }) => {
+        await openSettings(page);
+        await openSettingsSection(page, 'appearance');
+        await page
+            .locator(
+                '[data-test-id="select-theme"] [data-test-id="DARK_THEME"]'
+            )
+            .click();
+        await saveSettings(page);
+
+        // Another surface writes a setting while settings are open.
         await page.keyboard.press('Control+k');
         const palette = page.locator('.workspace-command-palette-overlay');
         await expect(palette).toBeVisible();
@@ -309,9 +298,6 @@ test.describe('Settings', () => {
             .first()
             .click();
         await expect(palette).toBeHidden();
-        await expect(
-            unsavedBar.locator('[data-test-id="settings-unsaved-message"]')
-        ).toHaveText('1 unsaved change');
 
         await saveSettings(page);
         await page.reload();
@@ -413,84 +399,6 @@ test.describe('Settings', () => {
         await page.keyboard.press('Escape');
 
         await page.waitForURL(/\/workspace\/dashboard$/);
-    });
-
-    test('@settings @web Leaving with unsaved edits asks for confirmation', async ({
-        page,
-    }) => {
-        await openSettings(page);
-        await openSettingsSection(page, 'appearance');
-
-        const themeGroup = page.locator(
-            '[data-test-id="select-theme"][role="radiogroup"]'
-        );
-        await themeGroup
-            .getByRole('radio', { name: 'Dark', exact: true })
-            .click();
-
-        // Trying to leave the settings area surfaces the dialog.
-        await page
-            .locator('app-workspace-shell-rail')
-            .getByRole('link', { name: 'Dashboard', exact: true })
-            .click();
-        const dialog = page.getByRole('dialog');
-        await expect(dialog).toBeVisible();
-
-        // Keep editing: navigation is cancelled, the edit survives.
-        await dialog.locator('[data-test-id="unsaved-dialog-stay"]').click();
-        await expect(dialog).toBeHidden();
-        await expect(page).toHaveURL(/\/workspace\/settings\/appearance$/);
-        await expect(
-            page.locator('[data-test-id="settings-unsaved-bar"]')
-        ).toBeVisible();
-
-        // Leave without saving: the staged edit is discarded.
-        await page
-            .locator('app-workspace-shell-rail')
-            .getByRole('link', { name: 'Dashboard', exact: true })
-            .click();
-        await page
-            .getByRole('dialog')
-            .locator('[data-test-id="unsaved-dialog-discard"]')
-            .click();
-        await page.waitForURL(/\/workspace\/dashboard$/);
-
-        await openSettings(page);
-        await openSettingsSection(page, 'appearance');
-        await expect(
-            themeGroup.getByRole('radio', { name: 'System', exact: true })
-        ).toHaveAttribute('aria-checked', 'true');
-    });
-
-    test('@settings @web Save-and-leave persists the staged edit', async ({
-        page,
-    }) => {
-        await openSettings(page);
-        await openSettingsSection(page, 'appearance');
-
-        const themeGroup = page.locator(
-            '[data-test-id="select-theme"][role="radiogroup"]'
-        );
-        await themeGroup
-            .getByRole('radio', { name: 'Dark', exact: true })
-            .click();
-
-        await page
-            .locator('app-workspace-shell-rail')
-            .getByRole('link', { name: 'Dashboard', exact: true })
-            .click();
-        await page
-            .getByRole('dialog')
-            .locator('[data-test-id="unsaved-dialog-save"]')
-            .click();
-        await page.waitForURL(/\/workspace\/dashboard$/);
-
-        await page.reload();
-        await openSettings(page);
-        await openSettingsSection(page, 'appearance');
-        await expect(
-            themeGroup.getByRole('radio', { name: 'Dark', exact: true })
-        ).toHaveAttribute('aria-checked', 'true');
     });
 
     test('@settings @web Parental lock — set a PIN, lock, survive a reload, unlock', async ({

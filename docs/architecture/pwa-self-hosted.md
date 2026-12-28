@@ -236,12 +236,11 @@ Either `VERSION_READY` or a successful `checkForUpdate()` returning true marks
 the new build ready. A manifest fetch failure resolves false without a version
 event, so the explicit check offers Retry. `NO_NEW_VERSION_DETECTED` clears
 an obsolete failure notice while preserving pending reloads. Refresh is
-explicit, warns that playback stops, and retains the browser's unsaved-settings
-beforeunload confirmation. Later check or candidate failures retain an already
+explicit and warns that playback stops; settings save themselves, so it
+reloads without a beforeunload prompt. Later check or candidate failures retain an already
 pending Refresh action. The deferred card uses the desktop notification's
-bottom-right layout and respects the bottom safe area. It moves up while an
-unsaved-settings bar or a snackbar is present, so both sets of controls remain
-reachable. Dismiss hides a failed or ready notice until the status changes or
+bottom-right layout and respects the bottom safe area. It moves up while a
+snackbar is present, so both sets of controls remain reachable. Dismiss hides a failed or ready notice until the status changes or
 the page is loaded again. Background checks continue, and About keeps the
 current status and update action. Unrecoverable cache errors keep the recovery
 notice visible and request a reload without claiming a new version is ready.
@@ -271,8 +270,8 @@ when an upstream worker passes the same regressions without it.
 `pnpm nx run web-e2e:test-service-worker` exercises the installed Driver methods.
 `pnpm nx run web-e2e:pwa-updates` builds the production PWA and uses its real
 worker, with isolated HTTP fixtures for manifest/candidate 503 and hash mismatch,
-offline reload, successful retry, persisted sources/theme and unsaved-settings
-cancellation.
+offline reload, successful retry, persisted sources/theme and a Refresh that
+asks nothing.
 The normal dev-server E2E suite is not a substitute for this worker check.
 
 ## Xtream request cancellation

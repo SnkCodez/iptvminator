@@ -2,7 +2,11 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
-import { type CaptureAction, openXtreamSection } from './capture-navigation-helpers';
+import {
+    type CaptureAction,
+    openXtreamSection,
+    settlePendingSettings,
+} from './capture-navigation-helpers';
 import { openM3uGroups } from './capture-navigation-portal-actions';
 import { openSettings } from './capture-navigation-setup-actions';
 
@@ -38,8 +42,8 @@ async function openDemoPlayback(page: Page): Promise<void> {
     if (!(await player.innerText()).includes('HTML5')) {
         await player.click();
         await page.locator('[data-test-id="html5"]').click();
-        await page.locator('[data-test-id="save-settings"]').click();
-        await page.locator('[data-test-id="save-settings"]').waitFor({ state: 'hidden' });
+        // A choice saves itself.
+        await settlePendingSettings(page);
     }
     // A local generated H.264 slate, never a provider stream. Use MPEG-TS
     // segments so the normal M3U/HLS player path decodes it without overrides.

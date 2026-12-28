@@ -114,16 +114,6 @@ interface SettingsNavGroupView {
                         "
                         >{{ counts[section.id] ?? 0 }}</span
                     >
-                } @else if (ctx.dirtySections().has(section.id)) {
-                    <!-- Staged edits wait on this page for Save. -->
-                    <span
-                        class="nav-item-dot"
-                        [attr.data-test-id]="
-                            'settings-section-dirty-' + section.id
-                        "
-                        [attr.aria-label]="'SETTINGS.UNSAVED_CHANGES' | translate"
-                        role="img"
-                    ></span>
                 } @else if (footer && ctx.updateAvailable()) {
                     <span
                         class="nav-item-badge"

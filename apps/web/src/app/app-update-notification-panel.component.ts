@@ -1,7 +1,10 @@
+import { DOCUMENT } from '@angular/common';
 import {
     ChangeDetectionStrategy,
     Component,
     computed,
+    ElementRef,
+    inject,
     OnDestroy,
     OnInit,
     signal,
@@ -12,6 +15,7 @@ import {
     ElectronBridgeAppUpdateStatus,
 } from '@iptvnator/shared/interfaces';
 import { AppUpdateNotificationCardComponent } from './app-update-notification-card.component';
+import { FloatingNoticeSpace } from './floating-notice-space';
 import { PwaUpdateNotificationComponent } from './pwa-update-notification.component';
 import { shouldEnableServiceWorker } from './services/runtime-config';
 
@@ -60,6 +64,8 @@ import { shouldEnableServiceWorker } from './services/runtime-config';
     styleUrl: './app-update-notification-panel.component.scss',
 })
 export class AppUpdateNotificationPanelComponent implements OnInit, OnDestroy {
+    private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+    private readonly noticeSpace = new FloatingNoticeSpace(inject(DOCUMENT));
     readonly browserUpdates = shouldEnableServiceWorker();
     reloadWindow = () => window.location.reload();
     private unsubscribeStatus: (() => void) | null = null;
@@ -91,6 +97,7 @@ export class AppUpdateNotificationPanelComponent implements OnInit, OnDestroy {
     );
 
     ngOnInit(): void {
+        this.noticeSpace.start(this.host.nativeElement);
         if (!window.electron?.getAppUpdateStatus) {
             return;
         }
@@ -106,6 +113,7 @@ export class AppUpdateNotificationPanelComponent implements OnInit, OnDestroy {
     }
 
     ngOnDestroy(): void {
+        this.noticeSpace.stop();
         this.unsubscribeStatus?.();
         this.unsubscribeStatus = null;
     }

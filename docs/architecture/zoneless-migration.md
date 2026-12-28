@@ -67,7 +67,7 @@ explicitly marked. The guard spec compares the unticked entries with the
 files whose component metadata still sets
 `changeDetection: ChangeDetectionStrategy.Eager` (comments do not count).
 The settings sections read form values in their templates and the parent
-patches the form outside their events (Discard, backup import, the EPG file
+patches the form outside their events (backup import, a rebase, the EPG file
 picker), so each marks itself on the form's `events` through
 `markSectionForCheckOnFormEvents` (`apps/web/src/app/settings`).
 
@@ -86,7 +86,6 @@ picker), so each marks itself on the form's `events` through
 - [x] `apps/web/src/app/settings/settings-playback-section.component.ts`
 - [x] `apps/web/src/app/settings/settings-remote-control-section.component.ts`
 - [x] `apps/web/src/app/settings/settings-tmdb-section.component.ts`
-- [x] `apps/web/src/app/settings/settings-unsaved-changes-dialog.component.ts`
 
 ### libs/ui (20 files, 21 components)
 
@@ -187,8 +186,8 @@ and `runOutsideAngular` just call through) and were removed in the flip PR,
 because with zone.js on they still mattered. The embedded MPV position poll's
 spec case that asserted `runOutsideAngular` went with it.
 
-- [x] `apps/web/src/app/settings/settings-unload-guard.service.ts`: two
-  `zone.run` calls around the window-close dialog (IPC
+- [x] The settings unload guard (removed since, with its window-close
+  dialog): two `zone.run` calls around that dialog (IPC
   `onWindowCloseRequested` and `beforeunload`).
 - [x] `libs/ui/playback/src/lib/embedded-mpv-player/embedded-mpv-session-controller.ts`:
   `runOutsideAngular(() => setInterval(...))` for the position poll;

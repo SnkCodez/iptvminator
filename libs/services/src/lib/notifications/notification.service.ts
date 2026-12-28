@@ -37,8 +37,6 @@ export interface NotificationOptions {
     readonly action?: NotificationAction;
     /** Overrides the variant's preset. */
     readonly duration?: NotificationDuration;
-    /** Lifts the toast above a page's bottom save bar (Settings). */
-    readonly aboveSaveBar?: boolean;
     /**
      * A machine error code such as `ETIMEDOUT`, shown in brackets after the
      * message. Anything that is not an upper-case code of at most 48
@@ -52,7 +50,6 @@ export interface NotificationComponentOptions<D> {
     readonly variant?: NotificationVariant;
     /** Milliseconds; a component toast keeps its own timer contract. */
     readonly durationMs?: number;
-    readonly aboveSaveBar?: boolean;
 }
 
 const CLOSE_KEY = 'CLOSE';
@@ -135,7 +132,7 @@ export class NotificationService {
             return null;
         }
         return snackBar.openFromComponent(component, {
-            ...baseConfig(variant, options.aboveSaveBar === true),
+            ...baseConfig(variant),
             data: options.data,
             duration: options.durationMs,
         });
@@ -161,22 +158,15 @@ export class NotificationService {
         const duration = resolveDuration(
             options.duration ?? defaultDuration(variant, Boolean(action))
         );
-        const aboveSaveBar = options.aboveSaveBar === true;
         // A text snack-bar has one button: a toast that stays until dismissed
         // also needs Close, so the user is never forced to take the action.
         if (action && duration === undefined) {
-            void this.openActionToast(
-                request,
-                variant,
-                message,
-                action,
-                aboveSaveBar
-            );
+            void this.openActionToast(request, variant, message, action);
             return;
         }
         void this.lazySnackBar
             .open(message, actionLabel, {
-                ...baseConfig(variant, aboveSaveBar),
+                ...baseConfig(variant),
                 duration,
             })
             .then((ref) => {
@@ -190,12 +180,11 @@ export class NotificationService {
         variant: NotificationVariant,
         message: string,
         action: NotificationAction,
-        aboveSaveBar: boolean,
         duration: NotificationDuration
     ): void {
         void this.lazySnackBar
             .open(message, this.translate.instant(action.labelKey), {
-                ...baseConfig(variant, aboveSaveBar),
+                ...baseConfig(variant),
                 duration: resolveDuration(duration),
             })
             .then((ref) => ref?.onAction().subscribe(() => action.run()));
@@ -205,8 +194,7 @@ export class NotificationService {
         request: number,
         variant: NotificationVariant,
         message: string,
-        action: NotificationAction,
-        aboveSaveBar: boolean
+        action: NotificationAction
     ): Promise<void> {
         let component;
         try {
@@ -220,18 +208,11 @@ export class NotificationService {
         if (!component) {
             // Still offer the action, as a text toast that times out, since
             // without the component there is no separate Close button.
-            this.openTextToast(
-                variant,
-                message,
-                action,
-                aboveSaveBar,
-                'default'
-            );
+            this.openTextToast(variant, message, action, 'default');
             return;
         }
         const ref = await this.fromComponent(component, {
             variant,
-            aboveSaveBar,
             data: {
                 message,
                 actionLabel: this.translate.instant(action.labelKey),
@@ -263,18 +244,11 @@ function resolveDuration(duration: NotificationDuration): number | undefined {
         : NOTIFICATION_DURATION_MS[duration];
 }
 
-function baseConfig(
-    variant: NotificationVariant,
-    aboveSaveBar: boolean
-): MatSnackBarConfig {
+function baseConfig(variant: NotificationVariant): MatSnackBarConfig {
     return {
         horizontalPosition: 'center',
         verticalPosition: 'bottom',
         politeness: variant === 'error' ? 'assertive' : 'polite',
-        panelClass: [
-            'app-notification',
-            `app-notification--${variant}`,
-            ...(aboveSaveBar ? ['app-notification--above-save-bar'] : []),
-        ],
+        panelClass: ['app-notification', `app-notification--${variant}`],
     };
 }

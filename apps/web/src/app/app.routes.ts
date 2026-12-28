@@ -14,7 +14,7 @@ import {
     profilePickerGuard,
     profilePickerRouteGuard,
 } from './profiles/profile-picker.guard';
-import { settingsUnsavedChangesGuard } from './settings/settings-unsaved-changes.guard';
+import { settingsLeaveGuard } from './settings/settings-leave.guard';
 
 // The workspace activates only once settings AND the parental lock state
 // (PIN, lock store) are known: before that the lock reads as off and a
@@ -206,7 +206,7 @@ export const routes: Routes = [
                         // section pages. The guard only intercepts leaving
                         // the settings area with unsaved edits.
                         path: ':section',
-                        canDeactivate: [settingsUnsavedChangesGuard],
+                        canDeactivate: [settingsLeaveGuard],
                         loadComponent: () =>
                             import('./settings/settings.component').then(
                                 (c) => c.SettingsComponent

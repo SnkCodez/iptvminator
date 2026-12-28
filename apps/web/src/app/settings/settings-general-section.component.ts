@@ -58,7 +58,7 @@ export class SettingsGeneralSectionComponent {
     private readonly injector = inject(Injector);
 
     constructor() {
-        // Parent patches (Discard, backup import) change the form outside
+        // Parent patches (a backup import, a rebase) change the form outside
         // this OnPush section's events.
         markSectionForCheckOnFormEvents(this.form);
     }
