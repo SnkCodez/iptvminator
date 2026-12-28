@@ -7,6 +7,7 @@ import {
     routeEpisodeClip,
     selectWebPlayer,
 } from './xtream-series-playback.fixture';
+import { waitForSettingsSaved } from './e2e-helpers';
 
 const longTitle =
     'Почти настоящий детектив: необычное расследование в маленьком городе, первая серия';
@@ -56,10 +57,7 @@ for (const language of ['en', 'ru']) {
             await page.goto('/workspace/settings/general');
             await page.locator('[data-test-id="select-language"]').click();
             await page.locator('mat-option[data-test-id="ru"]').click();
-            await page.locator('[data-test-id="save-settings"]').click();
-            await expect(
-                page.locator('[data-test-id="save-settings"]')
-            ).toBeHidden();
+            await waitForSettingsSaved(page);
             await page.goto(detailUrl);
             await page.locator('.episode-item').first().click();
         }

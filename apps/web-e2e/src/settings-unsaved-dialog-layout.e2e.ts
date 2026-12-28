@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from './fixtures';
+import { waitForSettingsSaved } from './e2e-helpers';
 
 /**
  * The audit found the unsaved-changes actions wrapping in most locales. These
@@ -73,9 +74,7 @@ async function useLanguage(page: Page, locale: Locale) {
     await page.locator('[data-test-id="select-language"]').click();
     await page.locator(`mat-option[data-test-id="${locale}"]`).click();
 
-    const saveButton = page.locator('[data-test-id="save-settings"]');
-    await saveButton.click();
-    await expect(saveButton).toBeHidden();
+    await waitForSettingsSaved(page);
 }
 
 /**

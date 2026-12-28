@@ -2,7 +2,12 @@ import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from './fixtures';
-import { pressTab, waitForScrollIdle, setSwitch } from './e2e-helpers';
+import {
+    pressTab,
+    waitForScrollIdle,
+    setSwitch,
+    waitForSettingsSaved,
+} from './e2e-helpers';
 
 /**
  * The M3U movie-recognition workflow end to end: a playlist entry whose URL
@@ -87,9 +92,7 @@ async function serveTmdb(page: Page): Promise<void> {
 }
 
 async function saveSettings(page: Page): Promise<void> {
-    const saveButton = page.getByRole('button', { name: 'Save changes' });
-    await saveButton.click();
-    await expect(saveButton).toBeHidden();
+    await waitForSettingsSaved(page);
 }
 
 async function selectPlayer(

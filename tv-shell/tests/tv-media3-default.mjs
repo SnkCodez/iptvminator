@@ -248,8 +248,15 @@ for (const [width, height] of [[1280, 720], [960, 540]]) {
     const options = await page.locator('mat-option').allInnerTexts();
     check(options.length === 4 && /Media3/.test(options[0]), `Media3 first, then the web players (${options.join(' | ')})`);
     await page.locator('mat-option[data-test-id="html5"]').click();
-    await page.locator('[data-test-id="save-settings"]').click();
-    await page.waitForTimeout(800);
+    // Settings save themselves: let the (zoneless) page paint once, then
+    // wait until the choice is written.
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => setTimeout(r))));
+    await page.waitForFunction(
+        () =>
+            document
+                .querySelector('form[data-settings-saved]')
+                ?.getAttribute('data-settings-saved') === 'true'
+    );
     await open(page, `${source}/vod/1201/120103`);
     const before = (await sent(page, 'playNative')).length;
     await page.waitForTimeout(1200);

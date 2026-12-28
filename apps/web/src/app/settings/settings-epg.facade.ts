@@ -7,6 +7,7 @@ import {
 import { DialogService } from '@iptvnator/ui/components';
 import { TranslateService } from '@ngx-translate/core';
 import { SettingsStore } from '../services/settings-store.service';
+import { SettingsAutoSave } from './settings-auto-save';
 import { SettingsFormFacade } from './settings-form.facade';
 import { SettingsSnackbarService } from './settings-snackbar.service';
 
@@ -16,6 +17,7 @@ import { SettingsSnackbarService } from './settings-snackbar.service';
  */
 @Injectable()
 export class SettingsEpgFacade {
+    private readonly autoSave = inject(SettingsAutoSave);
     private readonly dialogService = inject(DialogService);
     private readonly epgBridge = inject(EpgRuntimeBridgeService);
     private readonly epgService = inject(EpgService);
@@ -48,6 +50,51 @@ export class SettingsEpgFacade {
         control.markAsDirty();
         control.markAsTouched();
         this.formFacade.form.markAsDirty();
+        // Picked, not typed: written like a finished field.
+        this.autoSave.commitTyped();
+    }
+
+    /**
+     * Removing a saved source also deletes the guide downloaded from it, and
+     * settings save themselves: ask first, then write the removal. A row
+     * never saved (empty or still being typed) has no guide and just goes.
+     */
+    confirmRemoveSource(index: number): void {
+        const control = this.formFacade.epgUrl.at(index);
+        if (!control) return;
+        const url = String(control.value ?? '').trim();
+        const saved = (this.settingsStore.getSettings().epgUrl ?? []).some(
+            (stored) => stored?.trim() === url
+        );
+        if (!url || !saved) {
+            this.formFacade.removeEpgSource(index);
+            this.autoSave.commitTyped();
+            return;
+        }
+        this.dialogService.openConfirmDialog({
+            title: this.translate.instant('SETTINGS.REMOVE_EPG_SOURCE'),
+            // Which source: rows can look alike in a long list.
+            subtitle: url,
+            message: this.translate.instant(
+                'SETTINGS.REMOVE_EPG_SOURCE_MESSAGE'
+            ),
+            confirmLabel: this.translate.instant('SETTINGS.REMOVE_EPG_SOURCE'),
+            tone: 'destructive',
+            onConfirm: () => {
+                // The list may have changed (or been rebuilt by a save)
+                // while the dialog was open: find the row again.
+                const rows = this.formFacade.epgUrl.controls;
+                let current = rows.indexOf(control);
+                if (current === -1) {
+                    current = rows.findIndex(
+                        (row) => String(row.value ?? '').trim() === url
+                    );
+                }
+                if (current === -1) return;
+                this.formFacade.removeEpgSource(current);
+                this.autoSave.commitTyped();
+            },
+        });
     }
 
     /**

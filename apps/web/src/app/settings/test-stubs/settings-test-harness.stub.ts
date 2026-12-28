@@ -60,6 +60,7 @@ import { ElectronServiceStub } from '../../services/electron.service.stub';
 import { SettingsStorageFailure } from '@iptvnator/services';
 import { SettingsStore } from '../../services/settings-store.service';
 import { SettingsService } from '../../services/settings.service';
+import { SETTINGS_AUTO_SAVE } from '../settings-auto-save';
 import { SettingsComponent } from '../settings.component';
 
 /**
@@ -382,6 +383,9 @@ export function settingsTestProviders(
 ) {
     return [
         UntypedFormBuilder,
+        // These specs drive the save engine step by step; the auto-save
+        // spec turns saving by itself back on.
+        { provide: SETTINGS_AUTO_SAVE, useValue: false },
         { provide: SettingsStore, useClass: MockSettingsStore },
         MockProvider(EpgService, { fetchEpg: jest.fn() }),
         { provide: EpgRuntimeBridgeService, useValue: epgBridge },

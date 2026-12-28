@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { waitForSettingsSaved } from './e2e-helpers';
 
 const presets = [
     'light',
@@ -33,9 +34,7 @@ async function expectTheme(page: Page, theme: Preset) {
 }
 
 async function saveSettings(page: Page) {
-    const save = page.locator('[data-test-id="save-settings"]');
-    await save.click({ noWaitAfter: true });
-    await expect(save).toBeHidden();
+    await waitForSettingsSaved(page);
 }
 
 async function openSettings(page: Page) {

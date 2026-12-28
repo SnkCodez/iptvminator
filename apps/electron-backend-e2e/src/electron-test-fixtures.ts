@@ -1057,34 +1057,38 @@ export async function enableRemoteControl(
     await page.locator('#remoteControlPort').fill(String(port));
 }
 
+/**
+ * Settings save themselves. Leaves the focused field (which writes a typed
+ * value), lets the zoneless change detection paint once, then waits until
+ * the form reports every change written, store and desktop backend alike.
+ */
 export async function saveSettings(page: Page): Promise<void> {
-    const saveButton = page.getByTestId('save-settings');
-    const dialogSaveButton = page.getByTestId('unsaved-dialog-save');
-
-    // The save control is a native form submit (`<button type="submit">`
-    // inside `<form (ngSubmit)="onSubmit()">`). Clicking it makes Chromium
-    // register a form-submission navigation, which Angular's `ngSubmit`
-    // handler immediately cancels via `preventDefault()` — no real navigation
-    // ever happens. Playwright's default post-click "wait for signals" barrier
-    // still observes that requested-then-cancelled navigation and waits for it
-    // to settle; on slow/loaded CI runners that wait can stall for the full
-    // timeout ("waiting for scheduled navigations to finish"). We never depend
-    // on a navigation here, so opt out of the barrier and instead assert the
-    // deterministic post-save state below.
-    if (await dialogSaveButton.isVisible()) {
-        await dialogSaveButton.click();
-        await expect(dialogSaveButton).toBeHidden();
-    } else {
-        await saveButton.click({ noWaitAfter: true });
-    }
-    // `onSubmit()` calls `applyChangedSettings()` -> `markAsPristine()` once the
-    // settings write resolves, which hides the whole unsaved-changes bar.
-    // Awaiting that is a stronger, race-free confirmation that the save
-    // actually committed.
-    await expect(saveButton).toBeHidden();
+    await page.evaluate(async () => {
+        (document.activeElement as HTMLElement | null)?.blur();
+        await new Promise((resolve) =>
+            requestAnimationFrame(() => setTimeout(resolve))
+        );
+    });
+    await expect(
+        page.locator('form[data-settings-saved]').first()
+    ).toHaveAttribute('data-settings-saved', 'true');
     // Let the fire-and-forget `window.electron.updateSettings(...)` IPC flush to
     // the main process before callers may relaunch the app to assert persistence.
     await page.waitForTimeout(300);
+}
+
+/**
+ * Removes a saved guide source. Its downloaded guide is deleted too, so the
+ * app asks first; the removal is written once confirmed.
+ */
+export async function removeEpgSource(
+    page: Page,
+    row: Locator = page.locator('.epg-source-row').first()
+): Promise<void> {
+    await row.getByTestId('epg-source-remove').click();
+    const confirm = page.getByTestId('confirm-dialog-confirm');
+    await confirm.click();
+    await expect(confirm).toBeHidden();
 }
 
 export async function goToDashboard(page: Page): Promise<void> {

@@ -53,13 +53,9 @@ import {
     rebaseSettingsForm,
 } from './settings-form-rebase';
 
-type SettingsFormPatch = Parameters<SettingsForm['patchValue']>[0];
+import { SettingsRuntimeUpdateError } from './settings-save-errors';
 
-export class SettingsRuntimeUpdateError extends Error {
-    constructor(readonly cause: unknown) {
-        super('SETTINGS.SETTINGS_RUNTIME_UPDATE_FAILED');
-    }
-}
+type SettingsFormPatch = Parameters<SettingsForm['patchValue']>[0];
 
 /**
  * Owns the settings form: creation, hydration from the store, the small
@@ -123,6 +119,12 @@ export class SettingsFormFacade {
      */
     private readonly unsettledSavePaths = new Set<string>();
     private readonly writes = new SettingsFormWrites();
+
+    /**
+     * A write failed or is under way: the store may hold a value the saved
+     * snapshot does not, so even an edit back to that snapshot must be saved.
+     */
+    readonly hasUnsettledWrites = () => this.unsettledSavePaths.size > 0;
 
     constructor() {
         this.form.valueChanges
@@ -292,9 +294,16 @@ export class SettingsFormFacade {
      * palette's player switch, a restored backup's EPG sources) keeps its
      * newer value.
      * @param onSaved runs after persistence and the desktop backend update
-     * succeed, so runtime failures keep the form available for retry.
+     * succeed, so runtime failures keep the form available for retry. It
+     * receives the paths the write carried.
+     * @param accept limits the write to these changed paths (settings save
+     * themselves: a half-typed field stays out of a switch's write). A path
+     * whose earlier write failed is written again either way.
      */
-    async save(onSaved: () => void): Promise<void> {
+    async save(
+        onSaved: (paths: readonly string[]) => void,
+        accept: (path: string) => boolean = () => true
+    ): Promise<void> {
         const saveRevision = ++this.saveRevision;
         this.saveNeedsConfirmation = true;
         const submittedSnapshot = this.form.getRawValue();
@@ -304,7 +313,7 @@ export class SettingsFormFacade {
             submittedSnapshot,
             this.savedSnapshot
         ))
-            this.unsettledSavePaths.add(path);
+            if (accept(path)) this.unsettledSavePaths.add(path);
         const submission = {
             paths: [...this.unsettledSavePaths],
             snapshot: submittedSnapshot,
@@ -330,7 +339,10 @@ export class SettingsFormFacade {
             settings,
             submission.baseline.epgUrl,
             stored.epgUrl,
-            this.epgUrl?.dirty ?? false
+            // A dirty list equal to the saved one is a failed cleanup to retry,
+            // also when the next write is only a switch.
+            (this.epgUrl?.dirty ?? false) &&
+                (accept('epgUrl') || this.unsettledSavePaths.has('epgUrl'))
         );
         let cleanupError: EpgSourceReconciliationError | undefined;
         try {
@@ -373,7 +385,7 @@ export class SettingsFormFacade {
         this.saveNeedsConfirmation = false;
         this.unsettledSavePaths.clear();
         this.writes.clear();
-        onSaved();
+        onSaved(submission.paths);
         this.refreshRestartPending();
     }
 

@@ -556,6 +556,7 @@
         "REFRESH_EPG": "Actualizar EPG",
         "REFRESH_ALL_EPG": "Actualizar todo",
         "REMOVE_EPG_SOURCE": "Eliminar fuente EPG",
+        "REMOVE_EPG_SOURCE_MESSAGE": "También se borra la guía de programación descargada de esta fuente.",
         "BROWSE_EPG_FILE": "Elegir un archivo XMLTV local…",
         "EPG_STATUS_FRESH": "Actualizado",
         "EPG_STATUS_STALE": "Necesita actualización",

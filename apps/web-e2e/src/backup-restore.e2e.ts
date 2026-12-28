@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { waitForSettingsSaved } from './e2e-helpers';
 
 const AXE_SOURCE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 
@@ -224,28 +225,23 @@ test('@critical @persistence @settings @pwa backup round-trip preserves supporte
     expect(await exportJson(page)).toEqual(first);
 });
 
-test('@persistence @settings @pwa a backup import keeps the staged settings edits for Save', async ({
+test('@persistence @settings @pwa a backup import keeps a theme chosen before it', async ({
     page,
 }) => {
-    const unsavedMessage = page.locator(
-        '[data-test-id="settings-unsaved-message"]'
-    );
     const darkTheme = page
         .locator('[data-test-id="select-theme"]')
         .getByRole('radio', { name: 'Dark', exact: true });
-    // Section links keep the shared form; a page load would drop the draft.
     await page.locator('[data-test-id="settings-section-appearance"]').click();
     await darkTheme.click();
-    await expect(unsavedMessage).toHaveText('1 unsaved change');
+    // Settings save themselves: the theme is stored before the import.
+    await waitForSettingsSaved(page);
     await page.locator('[data-test-id="settings-section-backup"]').click();
     await expect(page.locator('#backup')).toBeVisible();
 
     await importJson(page, archive);
     await expect(result(page)).toContainText('3 imported');
-    await expect(unsavedMessage).toHaveText('1 unsaved change');
 
-    await page.locator('[data-test-id="save-settings"]').click();
-    await expect(unsavedMessage).toBeHidden();
+    await waitForSettingsSaved(page);
     await page.reload();
     await expect(page.locator('#backup')).toBeVisible();
     expect((await exportJson(page)).settings).toEqual(archive.settings);
@@ -392,10 +388,7 @@ for (const theme of ['light', 'dark']) {
             await page
                 .locator(`mat-option[data-test-id="${variant.locale}"]`)
                 .click();
-            await page.locator('[data-test-id="save-settings"]').click();
-            await expect(
-                page.locator('[data-test-id="save-settings"]')
-            ).toBeHidden();
+            await waitForSettingsSaved(page);
             await page
                 .locator('[data-test-id="settings-section-backup"]')
                 .click();

@@ -556,6 +556,7 @@
         "REFRESH_EPG": "Ανανέωση EPG",
         "REFRESH_ALL_EPG": "Ανανέωση όλων",
         "REMOVE_EPG_SOURCE": "Αφαίρεση πηγής EPG",
+        "REMOVE_EPG_SOURCE_MESSAGE": "Ο οδηγός προγράμματος που λήφθηκε από αυτή την πηγή διαγράφεται επίσης.",
         "BROWSE_EPG_FILE": "Επιλογή τοπικού αρχείου XMLTV…",
         "EPG_STATUS_FRESH": "Ενημερωμένο",
         "EPG_STATUS_STALE": "Χρειάζεται ανανέωση",

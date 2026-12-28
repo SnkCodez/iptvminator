@@ -6,7 +6,7 @@ import {
     addStalkerPortal,
     interceptStalkerRequests,
 } from './stalker-portal.fixture';
-import { setSwitch } from './e2e-helpers';
+import { setSwitch, waitForSettingsSaved } from './e2e-helpers';
 
 const selectedPlot = 'Синтетическое описание выбранного сериала.';
 const providerPlot = 'Синтетическое описание из портала.';
@@ -182,9 +182,7 @@ test('@tmdb-match persists a manual series match, restores provider metadata and
         true
     );
     await page.locator('[data-test-id="tmdb-api-key"]').fill('fixture-key');
-    const saveSettings = page.getByRole('button', { name: 'Save changes' });
-    await saveSettings.click();
-    await expect(saveSettings).toBeHidden();
+    await waitForSettingsSaved(page);
     await page.goto('/');
     await addStalkerPortal(page, {
         name: 'Synthetic Portal',
@@ -322,9 +320,7 @@ test('@tmdb-match persists a manual series match, restores provider metadata and
             response.status() === 200
     );
     await page.locator('[data-test-id="ru"]').click();
-    const saveAppearance = page.locator('[data-test-id="save-settings"]');
-    await saveAppearance.click();
-    await expect(saveAppearance).toBeHidden();
+    await waitForSettingsSaved(page);
     await (await russianLocale).finished();
     await expect(
         page.getByRole('link', { name: 'Открыть настройки', exact: true })

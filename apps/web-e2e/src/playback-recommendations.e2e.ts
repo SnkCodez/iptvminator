@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
+import { waitForSettingsSaved } from './e2e-helpers';
 import { expect, test } from './fixtures';
 
 const FIXTURE_DIR = join(__dirname, 'fixtures/playback');
@@ -82,11 +83,7 @@ async function selectAndSaveHtml5(page: Page): Promise<void> {
     await page
         .getByRole('option', { name: 'HTML5 video player', exact: true })
         .click();
-
-    const saveButton = page.getByRole('button', { name: 'Save changes' });
-    await saveButton.click();
-    // A successful save removes the unsaved-changes bar with its button.
-    await expect(saveButton).toBeHidden();
+    await waitForSettingsSaved(page);
 }
 
 async function importFatalHlsPlaylist(page: Page): Promise<void> {

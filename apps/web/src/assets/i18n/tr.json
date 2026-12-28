@@ -556,6 +556,7 @@
         "REFRESH_EPG": "EPG'yi yenile",
         "REFRESH_ALL_EPG": "Tümünü yenile",
         "REMOVE_EPG_SOURCE": "EPG kaynağını kaldır",
+        "REMOVE_EPG_SOURCE_MESSAGE": "Bu kaynaktan indirilen yayın akışı da silinir.",
         "BROWSE_EPG_FILE": "Yerel XMLTV dosyası seç…",
         "EPG_STATUS_FRESH": "Güncel",
         "EPG_STATUS_STALE": "Yenilenmeli",

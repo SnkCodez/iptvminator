@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { join } from 'path';
-import { setSwitch } from './e2e-helpers';
+import { setSwitch, waitForSettingsSaved } from './e2e-helpers';
 import { expect, test } from './fixtures';
 
 async function openSettings(page: Page) {
@@ -24,13 +24,9 @@ async function openSettingsSection(page: Page, sectionId: string) {
     await page.waitForURL(new RegExp(`/workspace/settings/${sectionId}$`));
 }
 
+/** Settings save themselves: waits until every change is written. */
 async function saveSettings(page: Page) {
-    const saveButton = page.locator('[data-test-id="save-settings"]');
-
-    await saveButton.click();
-    // A successful save marks the form pristine, which removes the whole
-    // unsaved-changes bar together with the save button.
-    await expect(saveButton).toBeHidden();
+    await waitForSettingsSaved(page);
 }
 
 test.describe('Settings', () => {

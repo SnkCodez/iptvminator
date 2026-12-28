@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { APIRequestContext, Locator, Page } from '@playwright/test';
 import { expect } from './fixtures';
-import { setInputValue, setSwitch } from './e2e-helpers';
+import { setInputValue, setSwitch, waitForSettingsSaved } from './e2e-helpers';
 import {
     getRegisteredProviderUrl,
     interceptProviderTargetRegistration,
@@ -199,9 +199,7 @@ export async function selectWebPlayer(
         ),
         sharedControls
     );
-    const saveButton = page.getByRole('button', { name: 'Save changes' });
-    await saveButton.click();
-    await expect(saveButton).toBeHidden();
+    await waitForSettingsSaved(page);
 }
 
 /** Add the mock portal and start the first episode of the first series. */

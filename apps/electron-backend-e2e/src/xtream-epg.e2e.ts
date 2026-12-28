@@ -18,6 +18,7 @@ import {
     test,
     waitForStalkerCatalog,
     waitForXtreamWorkspaceReady,
+    removeEpgSource,
 } from './electron-test-fixtures';
 import {
     fetchStalkerCategoryFixture,
@@ -226,7 +227,7 @@ test('@epg @xtream @electron removes uploaded guide data and restores provider E
             .toContain('Temporary XMLTV Bulletin');
         await openSettings(app.mainWindow);
         await openSettingsSection(app.mainWindow, 'epg');
-        await app.mainWindow.getByTestId('epg-source-remove').click();
+        await removeEpgSource(app.mainWindow);
         await saveSettings(app.mainWindow);
         await openWorkspaceSection(app.mainWindow, 'Live TV');
         // The category survives the settings visit; clicking it again clears it.
@@ -326,7 +327,7 @@ test('@epg @stalker @electron invalidates a loaded manual XMLTV mapping after so
             .toContain('Retired Stalker Bulletin');
         await openSettings(app.mainWindow);
         await openSettingsSection(app.mainWindow, 'epg');
-        await app.mainWindow.getByTestId('epg-source-remove').click();
+        await removeEpgSource(app.mainWindow);
         await saveSettings(app.mainWindow);
         await openWorkspaceSection(app.mainWindow, 'Live TV');
         await expect(

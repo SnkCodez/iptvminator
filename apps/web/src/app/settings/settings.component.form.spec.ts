@@ -1150,16 +1150,10 @@ describe('SettingsComponent form', () => {
     });
 
     describe('Saving', () => {
-        it('shows the save confirmation snackbar at the bottom center with the settings offset class', () => {
-            jest.spyOn(translate, 'instant').mockReturnValue('Settings saved');
-
+        it('shows no notice after a successful save (only errors show one)', () => {
             component.applyChangedSettings();
 
-            expect(snackBar.open).toHaveBeenCalledWith(
-                'Settings saved',
-                undefined,
-                SUCCESS_TOAST
-            );
+            expect(snackBar.open).not.toHaveBeenCalled();
         });
 
         it('saves only the staged edits and mirrors the merged settings', async () => {

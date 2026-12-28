@@ -101,19 +101,18 @@ test('@settings @electron unknown availability does not disable a player', async
         await expect(page.getByTestId('select-video-player')).toContainText(
             'MPV'
         );
+        // Chosen means saved: leaving asks nothing and the choice stays.
+        await saveSettings(page);
         await page
             .locator('app-workspace-shell-rail a[href$="/workspace/dashboard"]')
             .first()
             .click({ noWaitAfter: true });
-        await expect(page.getByTestId('unsaved-dialog-save')).toBeVisible();
-        await saveSettings(page);
         await page.waitForURL(/\/workspace\/dashboard$/);
         await openSettings(page);
         await openSettingsSection(page, 'playback');
         await expect(page.getByTestId('select-video-player')).toContainText(
             'MPV'
         );
-        await expect(page.getByTestId('save-settings')).toBeHidden();
     } finally {
         await closeElectronApp(app);
     }

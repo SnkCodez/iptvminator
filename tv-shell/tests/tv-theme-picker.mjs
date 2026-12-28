@@ -5,7 +5,9 @@
  *   Settings › Appearance, arrows to Blaugrana, OK    the theme applies (body data-app-theme),
  *                                                     the option stays on screen, its focus ring
  *                                                     is the theme's yellow, the description shows
- *                                                     under the picker and the accent row hides
+ *                                                     under the picker and the accent row hides;
+ *                                                     no notice takes the focus
+ *   reload                                            Blaugrana is still applied (saved by itself)
  *   arrows to Pocket, OK                              the light preset applies with its dark ring;
  *                                                     no description, still no accent row
  *   arrows to Dark, OK                                the accent row comes back
@@ -67,6 +69,7 @@ function look(page) {
             accentRow: !!document.querySelector(
                 '[data-setting-id="theme-accent"]'
             ),
+            notice: !!document.querySelector('.mat-mdc-snack-bar-container'),
         };
     });
 }
@@ -100,6 +103,19 @@ async function choose(page, target) {
     return false;
 }
 
+/** Opens (or reopens) Settings › Appearance and waits for the picker. */
+async function openAppearance(page) {
+    await page.goto(URL_ + '/workspace/settings/appearance', {
+        waitUntil: 'networkidle',
+    });
+    await page.waitForFunction(
+        () =>
+            !!window.__tvShell &&
+            !!document.querySelector('[data-test-id="select-theme"]')
+    );
+    await page.waitForTimeout(1200);
+}
+
 const browser = await chromium.launch();
 for (const [width, height] of [
     [1280, 720],
@@ -115,15 +131,7 @@ for (const [width, height] of [
         window.iptvnatorAndroidPlaybackEnabled = false;
     });
     const page = await context.newPage();
-    await page.goto(URL_ + '/workspace/settings/appearance', {
-        waitUntil: 'networkidle',
-    });
-    await page.waitForFunction(
-        () =>
-            !!window.__tvShell &&
-            !!document.querySelector('[data-test-id="select-theme"]')
-    );
-    await page.waitForTimeout(1200);
+    await openAppearance(page);
     await page
         .locator('[data-test-id="select-theme"] [data-test-id="DARK_THEME"]')
         .focus();
@@ -152,6 +160,32 @@ for (const [width, height] of [
         `the description shows under the picker ("${s.description}", below ${s.descriptionBelow})`
     );
     check(!s.accentRow, 'the chosen-accent row is hidden');
+    check(
+        !s.notice && s.focus === 'BLAUGRANA_THEME',
+        `no notice shows and the focus stays on the option (notice ${s.notice}, focus ${s.focus})`
+    );
+
+    // Settings save themselves: the theme chosen with OK is still there
+    // after a reload, without a Save button. The write is asynchronous:
+    // wait until the form says everything is written.
+    await page.waitForFunction(
+        () =>
+            document
+                .querySelector('form[data-settings-saved]')
+                ?.getAttribute('data-settings-saved') === 'true'
+    );
+    await openAppearance(page);
+    s = await look(page);
+    check(
+        s.theme === 'blaugrana',
+        `after a reload Blaugrana is still applied (theme "${s.theme}")`
+    );
+    await page
+        .locator(
+            '[data-test-id="select-theme"] [data-test-id="BLAUGRANA_THEME"]'
+        )
+        .focus();
+    await page.waitForTimeout(300);
 
     check(await choose(page, 'POCKET_THEME'), 'the arrows reach Pocket');
     s = await look(page);

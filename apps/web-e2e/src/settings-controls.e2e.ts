@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import { waitForSettingsSaved } from './e2e-helpers';
 import { expect, test } from './fixtures';
 import { newServerPage } from './server-storage-pwa.helpers';
 
@@ -97,7 +98,7 @@ for (const theme of ['Light', 'Dark'] as const) {
             .locator('[data-test-id="select-theme"]')
             .getByRole('radio', { name: theme, exact: true })
             .click();
-        await page.locator('[data-test-id="save-settings"]').click();
+        await waitForSettingsSaved(page);
         await page.locator('[data-test-id="settings-section-backup"]').click();
         const importButton = page.getByRole('button', {
             name: 'Import',

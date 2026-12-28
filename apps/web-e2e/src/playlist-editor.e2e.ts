@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { waitForSettingsSaved } from './e2e-helpers';
 
 test.use({ screenshot: 'only-on-failure', testIdAttribute: 'data-test-id' });
 
@@ -301,9 +302,7 @@ test('French EPG labels and multiple new rows fit the phone form', async ({
     await page.goto('/workspace/settings/general');
     await page.locator('[data-test-id="select-language"]').click();
     await page.locator('mat-option[data-test-id="fr"]').click();
-    const saveSettings = page.locator('[data-test-id="save-settings"]');
-    await saveSettings.click();
-    await expect(saveSettings).toBeHidden();
+    await waitForSettingsSaved(page);
     await page.goto('/workspace/sources');
     const dialog = await openEditor(page, titles[0]);
     await dialog.locator('.playlist-epg-source-actions button').first().click();
@@ -683,9 +682,7 @@ for (const theme of ['light', 'dark']) {
         await page.goto('/workspace/settings/general');
         await page.locator('[data-test-id="select-language"]').click();
         await page.locator('mat-option[data-test-id="de"]').click();
-        const settingsSave = page.locator('[data-test-id="save-settings"]');
-        await settingsSave.click();
-        await expect(settingsSave).toBeHidden();
+        await waitForSettingsSaved(page);
         await page.goto('/workspace/sources');
         const dialog = await openEditor(page, titles[0]);
         await page.evaluate(

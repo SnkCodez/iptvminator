@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect } from './fixtures';
+import { waitForSettingsSaved } from './e2e-helpers';
 
 /**
  * A one-channel M3U playlist whose only stream is the local test clip, served
@@ -61,9 +62,7 @@ export async function selectPlayer(
     await select.click();
     await page.getByRole('option', { name: player, exact: true }).click();
     if (!previous.includes(player)) {
-        const saveButton = page.getByRole('button', { name: 'Save changes' });
-        await saveButton.click();
-        await expect(saveButton).toBeHidden();
+        await waitForSettingsSaved(page);
     }
 }
 

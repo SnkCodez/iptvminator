@@ -5,6 +5,7 @@ import {
     launchElectronApp,
     closeElectronApp,
     openSettingsSection,
+    saveSettings,
 } from './electron-test-fixtures';
 
 async function setSourceReadFailure(app: ElectronApplication, failed: boolean) {
@@ -90,8 +91,7 @@ test('recovers settings from a failed source read without offering updates @elec
         await openSettingsSection(page, 'appearance');
         const theme = page.getByTestId('select-theme');
         await theme.getByRole('radio', { name: 'Dark', exact: true }).click();
-        await page.getByTestId('save-settings').click();
-        await expect(page.getByTestId('save-settings')).toBeHidden();
+        await saveSettings(page);
         await page.evaluate(() => {
             window.history.pushState({}, '', '/workspace/dashboard');
             window.dispatchEvent(new PopStateEvent('popstate'));
@@ -107,8 +107,7 @@ test('recovers settings from a failed source read without offering updates @elec
         await page.getByTestId('startup-open-settings').click();
         await openSettingsSection(page, 'appearance');
         await theme.getByRole('radio', { name: 'Light', exact: true }).click();
-        await page.getByTestId('save-settings').click();
-        await expect(page.getByTestId('save-settings')).toBeHidden();
+        await saveSettings(page);
         await page.evaluate(() => {
             window.history.pushState({}, '', '/workspace/dashboard');
             window.dispatchEvent(new PopStateEvent('popstate'));

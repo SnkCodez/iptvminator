@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { setSwitch } from './e2e-helpers';
+import { setSwitch, waitForSettingsSaved } from './e2e-helpers';
 import {
     addStalkerPortal,
     interceptStalkerRequests,
@@ -25,9 +25,7 @@ async function setEpg(page: Page, enabled: boolean): Promise<void> {
         .getByRole('switch');
     await expect(toggle).toBeVisible();
     await setSwitch(toggle, enabled);
-    const save = page.locator('[data-test-id="save-settings"]');
-    await save.click();
-    await expect(save).toBeHidden();
+    await waitForSettingsSaved(page);
 }
 
 test.use({ serviceWorkers: 'block' });

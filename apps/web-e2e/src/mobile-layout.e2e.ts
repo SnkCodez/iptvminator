@@ -4,6 +4,7 @@ import {
     addXtreamPortal,
     interceptPwaProviderRequests,
 } from './sources-pwa.helpers';
+import { waitForSettingsSaved } from './e2e-helpers';
 
 /**
  * Mobile Layout Smoke Tests
@@ -260,9 +261,7 @@ test.describe('touch-only phone', () => {
                 .getByRole('switch');
             await expect(toggle).toBeChecked({ checked: !showTitles });
             await toggle.tap();
-            const save = page.locator('[data-test-id="save-settings"]');
-            await save.tap();
-            await expect(save).toBeHidden();
+            await waitForSettingsSaved(page);
 
             await page.goto(catalogUrl);
             await expect(card).toBeVisible();

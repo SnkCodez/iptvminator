@@ -20,6 +20,7 @@ import {
     setSwitch,
     test,
     waitForM3uCatalog,
+    removeEpgSource,
 } from './electron-test-fixtures';
 
 const fallbackLogoSvg = Buffer.from(
@@ -216,18 +217,20 @@ test.describe('Electron EPG', () => {
             await app.mainWindow
                 .locator('.epg-source-row input')
                 .fill('https://example.invalid/guide.xml');
+            // Leaving the field writes it; the guide cleanup then fails.
             await app.mainWindow
-                .getByTestId('save-settings')
-                .click({ noWaitAfter: true });
+                .locator('.epg-source-row input')
+                .evaluate((input: HTMLElement) => input.blur());
             await expect(
                 app.mainWindow.getByText(
                     'Failed to clear EPG data. Please try again.',
                     { exact: true }
                 )
             ).toBeVisible();
+            // The list stays changed, so the next write retries the cleanup.
             await expect(
-                app.mainWindow.getByTestId('settings-unsaved-bar')
-            ).toBeVisible();
+                app.mainWindow.locator('form[data-settings-saved]')
+            ).toHaveAttribute('data-settings-saved', 'false');
             await expect
                 .poll(async () => {
                     const config = JSON.parse(
@@ -247,11 +250,8 @@ test.describe('Electron EPG', () => {
                     removedUrls: [],
                 }));
             });
-            await app.mainWindow.getByTestId('epg-source-remove').click();
+            await removeEpgSource(app.mainWindow);
             await saveSettings(app.mainWindow);
-            await expect(
-                app.mainWindow.getByTestId('settings-unsaved-bar')
-            ).not.toBeVisible();
         } finally {
             await closeElectronApp(app);
         }
@@ -484,14 +484,11 @@ test.describe('Electron EPG', () => {
 
             await saveSettings(app.mainWindow);
 
-            await app.mainWindow.getByTestId('epg-source-remove').click();
+            await removeEpgSource(app.mainWindow);
             await expect(app.mainWindow.locator('.epg-source-row')).toHaveCount(
                 0
             );
-            // Adding and removing the source row leaves the settings form
-            // dirty; save so the unsaved-changes close guard has nothing to
-            // ask about when the app closes below — an unanswered dialog
-            // would block the close and leak the Electron process.
+            // The confirmed removal is written by itself; wait for it.
             await saveSettings(app.mainWindow);
 
             await expect
@@ -763,7 +760,7 @@ test.describe('Electron EPG', () => {
                     '.epg-progress-panel .import-item.status-error'
                 )
             ).toHaveCount(1);
-            await app.mainWindow.getByTestId('epg-source-remove').click();
+            await removeEpgSource(app.mainWindow);
             await saveSettings(app.mainWindow);
             await expect(
                 app.mainWindow.locator('.epg-progress-panel .import-item')
@@ -823,13 +820,8 @@ test.describe('Electron EPG', () => {
             await expect
                 .poll(programs, { timeout: 30000 })
                 .toEqual(['Removed Bulletin', 'Retained Bulletin']);
-            await app.mainWindow
-                .locator('.epg-source-row')
-                .first()
-                .getByTestId('epg-source-remove')
-                .click();
-            // A staged removal must not delete data before Save.
-            expect(await programs()).toContain('Removed Bulletin');
+            // Confirmed means removed: the source's guide goes, the other stays.
+            await removeEpgSource(app.mainWindow);
             await saveSettings(app.mainWindow);
             await expect.poll(programs).toEqual(['Retained Bulletin']);
             await closeElectronApp(app);
@@ -846,7 +838,7 @@ test.describe('Electron EPG', () => {
             await expect.poll(programs).toEqual(['Retained Bulletin']);
             await openSettings(app.mainWindow);
             await openSettingsSection(app.mainWindow, 'epg');
-            await app.mainWindow.getByTestId('epg-source-remove').click();
+            await removeEpgSource(app.mainWindow);
             await saveSettings(app.mainWindow);
             await expect.poll(programs).toEqual([]);
             await expect.poll(() => getEpgChannelCount(app.mainWindow)).toBe(0);
@@ -909,11 +901,10 @@ test.describe('Electron EPG', () => {
                     iconUrl: `https://example.com/${index === 0 ? 'first' : 'second'}.png`,
                 });
             }
-            await app.mainWindow
-                .locator('.epg-source-row')
-                .nth(1)
-                .getByTestId('epg-source-remove')
-                .click();
+            await removeEpgSource(
+                app.mainWindow,
+                app.mainWindow.locator('.epg-source-row').nth(1)
+            );
             await saveSettings(app.mainWindow);
             const firstMetadata = {
                 displayName: 'First News',
@@ -1020,7 +1011,7 @@ test.describe('Electron EPG', () => {
                 .locator('.epg-source-row input')
                 .fill(epgServer.resourceUrl);
             await saveSettings(app.mainWindow);
-            await app.mainWindow.getByTestId('epg-source-remove').click();
+            await removeEpgSource(app.mainWindow);
             await saveSettings(app.mainWindow);
             // The same URL still belongs to the saved M3U playlist.
             const retained = await app.mainWindow.evaluate(async () =>

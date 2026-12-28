@@ -26,7 +26,6 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { SettingsContextService } from '@iptvnator/workspace/shell/util/settings-context';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import {
-    EpgSourceReconciliationError,
     getAndroidSettingsControls,
     RuntimeCapabilitiesService,
     ServerStorageStatusService,
@@ -45,6 +44,7 @@ import { BUILD_COMMIT } from '../../environments/build-commit';
 import { SettingsAboutSectionComponent } from './settings-about-section.component';
 import { SettingsAndroidDeviceSectionComponent } from './settings-android-device-section.component';
 import { SettingsAppUpdateFacade } from './settings-app-update.facade';
+import { SettingsAutoSave } from './settings-auto-save';
 import { SettingsBackupSectionComponent } from './settings-backup-section.component';
 import {
     sectionOfSettingsPath,
@@ -54,10 +54,7 @@ import { SettingsDashboardSectionComponent } from './settings-dashboard-section.
 import { SettingsEmbeddedMpvFacade } from './settings-embedded-mpv.facade';
 import { SettingsEpgFacade } from './settings-epg.facade';
 import { SettingsEpgSectionComponent } from './settings-epg-section.component';
-import {
-    SettingsFormFacade,
-    SettingsRuntimeUpdateError,
-} from './settings-form.facade';
+import { SettingsFormFacade } from './settings-form.facade';
 import { SettingsAppearanceSectionComponent } from './settings-appearance-section.component';
 import { SettingsGeneralSectionComponent } from './settings-general-section.component';
 import { SETTINGS_DEFAULT_SECTION, SettingsSection } from './settings.models';
@@ -133,6 +130,7 @@ import { SettingsSnackbarService } from './settings-snackbar.service';
     changeDetection: ChangeDetectionStrategy.OnPush,
     providers: [
         SettingsAppUpdateFacade,
+        SettingsAutoSave,
         SettingsBackupFacade,
         SettingsEmbeddedMpvFacade,
         SettingsEpgFacade,
@@ -149,6 +147,7 @@ export class SettingsComponent
     implements OnInit, OnDestroy, SettingsLeaveConfirmation
 {
     readonly appUpdate = inject(SettingsAppUpdateFacade);
+    readonly autoSave = inject(SettingsAutoSave);
     readonly backup = inject(SettingsBackupFacade);
     readonly embeddedMpv = inject(SettingsEmbeddedMpvFacade);
     readonly epg = inject(SettingsEpgFacade);
@@ -390,6 +389,7 @@ export class SettingsComponent
         this.form.hydrateFromStore();
         this.form.bindDashboardControlsEnabledState();
         this.formReady.set(true);
+        this.autoSave.start((accept) => this.persistSettings(accept));
         void this.embeddedMpv.load();
         this.appUpdate.init();
         void this.remoteControl.fetchLocalIpAddresses();
@@ -413,6 +413,8 @@ export class SettingsComponent
 
         if (folder) {
             this.form.setRecordingFolder(folder);
+            // Picked, not typed: written like a finished field.
+            this.autoSave.commitTyped();
         }
     }
 
@@ -461,23 +463,21 @@ export class SettingsComponent
         return false;
     }
 
-    /** @returns whether saved/applied settings include every current edit */
-    private async persistSettings(): Promise<boolean> {
+    /**
+     * @param accept limits the write to these changed paths (auto-save)
+     * @returns whether saved/applied settings include every current edit
+     */
+    private async persistSettings(
+        accept?: (path: string) => boolean
+    ): Promise<boolean> {
         try {
-            await this.form.save(() => this.applyChangedSettings());
+            await this.form.save(
+                (paths) => this.applyChangedSettings(paths),
+                accept
+            );
             return this.settingsForm.pristine;
         } catch (error) {
-            if (error instanceof SettingsRuntimeUpdateError) {
-                this.settingsSnackbar.runtimeUpdateFailure(error.message);
-                return false;
-            }
-            if (error instanceof EpgSourceReconciliationError) {
-                this.settingsSnackbar.error('SETTINGS.EPG_DATA_CLEAR_FAILED');
-                return false;
-            }
-            // A failed storage write still patches the in-memory store. Keep
-            // edits available for retry and explain they will not survive restart.
-            this.settingsSnackbar.storageFailure('save');
+            this.settingsSnackbar.saveFailure(error);
             return false;
         }
     }
@@ -494,12 +494,18 @@ export class SettingsComponent
     }
 
     /**
-     * Applies the changed settings to the app
+     * Applies the changed settings to the app. Settings save themselves, so a
+     * success says nothing (only a failure does), and the guide is fetched
+     * again only when its sources or the guide switch were in the write.
      */
-    applyChangedSettings(): void {
+    applyChangedSettings(paths?: readonly string[]): void {
         this.form.applySavedSettings();
-        this.epg.fetchConfiguredEpg();
-        this.settingsSnackbar.success('SETTINGS.SETTINGS_SAVED');
+        if (
+            !paths ||
+            paths.some((path) => path === 'epgUrl' || path === 'epgEnabled')
+        ) {
+            this.epg.fetchConfiguredEpg();
+        }
     }
 
     async exportData(): Promise<void> {

@@ -556,6 +556,7 @@
         "REFRESH_EPG": "Оновити телегід",
         "REFRESH_ALL_EPG": "Оновити всі",
         "REMOVE_EPG_SOURCE": "Видалити джерело телегіда",
+        "REMOVE_EPG_SOURCE_MESSAGE": "Телепрограму, завантажену з цього джерела, також буде видалено.",
         "BROWSE_EPG_FILE": "Обрати локальний XMLTV-файл…",
         "EPG_STATUS_FRESH": "Актуальний",
         "EPG_STATUS_STALE": "Потребує оновлення",

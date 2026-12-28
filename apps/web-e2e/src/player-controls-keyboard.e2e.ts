@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { pressTab } from './e2e-helpers';
+import { pressTab, waitForSettingsSaved } from './e2e-helpers';
 import { expect, test } from './fixtures';
 import {
     importPlaylist,
@@ -368,9 +368,7 @@ for (const [locale, speedHeading] of [
         await page.goto('/workspace/settings/general');
         await page.locator('[data-test-id="select-language"]').click();
         await page.locator(`mat-option[data-test-id="${locale}"]`).click();
-        const save = page.locator('[data-test-id="save-settings"]');
-        await save.click();
-        await expect(save).toBeHidden();
+        await waitForSettingsSaved(page);
 
         await page.goto(playlistUrl);
         const { controls } = await startClip(page);

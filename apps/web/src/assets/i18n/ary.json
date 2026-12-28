@@ -556,6 +556,7 @@
         "REFRESH_EPG": "حدث EPG",
         "REFRESH_ALL_EPG": "حدث الكل",
         "REMOVE_EPG_SOURCE": "زول مصدر EPG",
+        "REMOVE_EPG_SOURCE_MESSAGE": "غادي يتمسح حتى دليل البرامج اللي تنزل من هاد المصدر.",
         "BROWSE_EPG_FILE": "اختار ملف XMLTV محلي…",
         "EPG_STATUS_FRESH": "محدث",
         "EPG_STATUS_STALE": "خاصو يتحدث",

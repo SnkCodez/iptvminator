@@ -556,6 +556,7 @@
         "REFRESH_EPG": "EPGを更新",
         "REFRESH_ALL_EPG": "すべて更新",
         "REMOVE_EPG_SOURCE": "EPGソースを削除",
+        "REMOVE_EPG_SOURCE_MESSAGE": "このソースからダウンロードした番組表も削除されます。",
         "BROWSE_EPG_FILE": "ローカルの XMLTV ファイルを選択…",
         "EPG_STATUS_FRESH": "最新",
         "EPG_STATUS_STALE": "更新が必要",

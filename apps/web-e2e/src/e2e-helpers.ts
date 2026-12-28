@@ -36,6 +36,23 @@ export async function setSwitch(
     await expect(toggle).toBeChecked({ checked });
 }
 
+/**
+ * Settings save themselves. Leaves the focused field (which writes a typed
+ * value), lets the zoneless change detection paint once, then waits until
+ * every change is written.
+ */
+export async function waitForSettingsSaved(page: Page): Promise<void> {
+    await page.evaluate(async () => {
+        (document.activeElement as HTMLElement | null)?.blur();
+        await new Promise((resolve) =>
+            requestAnimationFrame(() => setTimeout(resolve))
+        );
+    });
+    await expect(
+        page.locator('form[data-settings-saved]').first()
+    ).toHaveAttribute('data-settings-saved', 'true');
+}
+
 export async function pressTab(
     page: Page,
     browserName: string,

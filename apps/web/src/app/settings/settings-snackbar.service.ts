@@ -1,6 +1,10 @@
 import { inject, Injectable } from '@angular/core';
-import { SettingsStorageFailure } from '@iptvnator/services';
+import {
+    EpgSourceReconciliationError,
+    SettingsStorageFailure,
+} from '@iptvnator/services';
 import { NotificationService } from '@iptvnator/services/notifications';
+import { SettingsRuntimeUpdateError } from './settings-save-errors';
 
 /** Settings toasts: the shared notifications, lifted above the save bar. */
 @Injectable()
@@ -22,6 +26,19 @@ export class SettingsSnackbarService {
 
     runtimeUpdateFailure(messageKey: string): void {
         this.error(messageKey);
+    }
+
+    /** Explains why a settings save failed; the edits stay for a retry. */
+    saveFailure(error: unknown): void {
+        if (error instanceof SettingsRuntimeUpdateError) {
+            this.runtimeUpdateFailure(error.message);
+        } else if (error instanceof EpgSourceReconciliationError) {
+            this.error('SETTINGS.EPG_DATA_CLEAR_FAILED');
+        } else {
+            // A failed storage write still patches the in-memory store: the
+            // edits stay, but they will not survive a restart.
+            this.storageFailure('save');
+        }
     }
 
     /**

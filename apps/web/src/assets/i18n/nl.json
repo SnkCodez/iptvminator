@@ -556,6 +556,7 @@
         "REFRESH_EPG": "EPG vernieuwen",
         "REFRESH_ALL_EPG": "Alles vernieuwen",
         "REMOVE_EPG_SOURCE": "EPG-bron verwijderen",
+        "REMOVE_EPG_SOURCE_MESSAGE": "De programmagids die van deze bron is gedownload, wordt ook verwijderd.",
         "BROWSE_EPG_FILE": "Lokaal XMLTV-bestand kiezen…",
         "EPG_STATUS_FRESH": "Up-to-date",
         "EPG_STATUS_STALE": "Verouderd",

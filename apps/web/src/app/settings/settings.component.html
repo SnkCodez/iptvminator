@@ -1,7 +1,12 @@
 <div class="settings-container" data-test-id="settings-container">
+    <!-- Typed values are written once their field is left or confirmed.
+         data-settings-saved tells tests every change has been written. -->
     <form
         [formGroup]="settingsForm"
+        [attr.data-settings-saved]="autoSave.allSaved()"
         (ngSubmit)="onSubmit()"
+        (focusout)="autoSave.commitTyped()"
+        (keydown.enter)="autoSave.commitTypedOnEnter($event)"
         class="settings-layout"
         novalidate
     >
@@ -108,7 +113,8 @@
                             [epgViewModeOptions]="epgViewModeOptions"
                             (refreshEpg)="epg.refresh($event)"
                             (browseEpgSource)="epg.browse($event)"
-                            (removeEpgSource)="form.removeEpgSource($event)"
+                            (removeEpgSource)="epg.confirmRemoveSource($event)"
+                            (offsetStepped)="autoSave.commitTyped()"
                             (addEpgSource)="form.addEpgSource()"
                             (refreshAllEpg)="epg.refreshAll()"
                             (clearEpgData)="epg.clear()"

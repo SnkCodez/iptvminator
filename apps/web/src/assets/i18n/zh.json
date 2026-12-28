@@ -556,6 +556,7 @@
         "REFRESH_EPG": "刷新电子节目单EPG",
         "REFRESH_ALL_EPG": "全部刷新",
         "REMOVE_EPG_SOURCE": "移除 EPG 源",
+        "REMOVE_EPG_SOURCE_MESSAGE": "从此来源下载的节目指南也会被删除。",
         "BROWSE_EPG_FILE": "选择本地 XMLTV 文件…",
         "EPG_STATUS_FRESH": "已更新",
         "EPG_STATUS_STALE": "需要刷新",

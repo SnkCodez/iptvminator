@@ -70,10 +70,17 @@ async function setTheme(page, theme) {
     const already = (await option.getAttribute('aria-checked')) === 'true';
     await option.click();
     if (!already) {
-        const save = page.locator('[data-test-id="save-settings"]');
-        await save.waitFor({ state: 'visible', timeout: 10000 });
-        await save.click();
-        await save.waitFor({ state: 'hidden', timeout: 10000 });
+        // Settings save themselves: let the (zoneless) page paint once, then
+        // wait until the theme is written.
+        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => setTimeout(r))));
+        await page.waitForFunction(
+            () =>
+                document
+                    .querySelector('form[data-settings-saved]')
+                    ?.getAttribute('data-settings-saved') === 'true',
+            undefined,
+            { timeout: 10000 }
+        );
     }
 }
 

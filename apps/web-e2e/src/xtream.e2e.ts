@@ -12,6 +12,7 @@ import {
     setInputValue,
     surfaceContrast,
     waitForScrollIdle,
+    waitForSettingsSaved,
 } from './e2e-helpers';
 import {
     addXtreamPortal,
@@ -689,9 +690,7 @@ test('@xtream the saved engine mounts the live player first time — no default-
     await page
         .getByRole('option', { name: 'HTML5 video player', exact: true })
         .click();
-    const saveButton = page.getByRole('button', { name: 'Save changes' });
-    await saveButton.click();
-    await expect(saveButton).toBeHidden();
+    await waitForSettingsSaved(page);
 
     await page.goto('/');
     await addXtreamPortal(page);
@@ -1064,9 +1063,7 @@ test('@xtream posters-only wall — hides VOD titles behind a hover caption afte
     const toggle = page.locator('[data-test-id="cover-titles-toggle"]');
     await expect(toggle.getByRole('switch')).toBeChecked();
     await toggle.click();
-    const saveButton = page.locator('[data-test-id="save-settings"]');
-    await saveButton.click();
-    await expect(saveButton).toBeHidden();
+    await waitForSettingsSaved(page);
 
     await page.goto(catalogUrl);
     await page.locator('.context-panel .category-item').first().click();

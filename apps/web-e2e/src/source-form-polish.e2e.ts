@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures';
+import { waitForSettingsSaved } from './e2e-helpers';
 
 test('compact methods preserve private drafts across switches', async ({
     page,
@@ -127,9 +128,7 @@ test('compact methods fit longer translations at intermediate and narrow widths'
     await page.goto('/workspace/settings/general');
     await page.locator('[data-test-id="select-language"]').click();
     await page.locator('mat-option[data-test-id="de"]').click();
-    const save = page.locator('[data-test-id="save-settings"]');
-    await save.click({ noWaitAfter: true });
-    await expect(save).toBeHidden();
+    await waitForSettingsSaved(page);
     await page.goto('/');
     await page
         .getByRole('button', { name: 'Playlist hinzufügen', exact: true })

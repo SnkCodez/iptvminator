@@ -556,6 +556,7 @@
         "REFRESH_EPG": "EPG frissítése",
         "REFRESH_ALL_EPG": "Összes frissítése",
         "REMOVE_EPG_SOURCE": "EPG-forrás eltávolítása",
+        "REMOVE_EPG_SOURCE_MESSAGE": "Az erről a forrásról letöltött műsorújság is törlődik.",
         "BROWSE_EPG_FILE": "Helyi XMLTV-fájl kiválasztása…",
         "EPG_STATUS_FRESH": "Naprakész",
         "EPG_STATUS_STALE": "Frissítendő",

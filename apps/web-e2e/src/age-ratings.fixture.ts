@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect } from './fixtures';
-import { setSwitch } from './e2e-helpers';
+import { setSwitch, waitForSettingsSaved } from './e2e-helpers';
 
 /** Deterministic fictional metadata; never contacts a real metadata service. */
 export async function interceptAgeRatingTmdb(page: Page) {
@@ -118,9 +118,7 @@ export async function setAgeRatingCountry(
             .locator('[data-test-id="tmdb-api-key"]')
             .fill('fictional-e2e-key');
     }
-    const save = page.locator('[data-test-id="save-settings"]');
-    await save.click();
-    await expect(save).toBeHidden();
+    await waitForSettingsSaved(page);
 }
 
 export function ageRating(page: Page) {
@@ -141,9 +139,7 @@ export async function setAgeRatingTheme(
         .locator('[data-test-id="select-theme"]')
         .getByRole('radio', { name: theme, exact: true })
         .click();
-    const save = page.locator('[data-test-id="save-settings"]');
-    await save.click();
-    await expect(save).toBeHidden();
+    await waitForSettingsSaved(page);
     await page.locator('[data-test-id="workspace-header-back"]').click();
     await expect(page).toHaveURL(detailUrl);
     await expect(page.locator('mat-snack-bar-container')).toHaveCount(0);

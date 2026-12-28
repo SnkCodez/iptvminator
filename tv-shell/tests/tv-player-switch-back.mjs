@@ -149,8 +149,15 @@ for (const [width, height] of [[1280, 720], [960, 540]]) {
     await open(page, '/workspace/settings/playback');
     await page.locator('[data-test-id="select-tv-player"]').click();
     await page.locator('mat-option[data-test-id="html5"]').click();
-    await page.locator('[data-test-id="save-settings"]').click();
-    await page.waitForTimeout(800);
+    // Settings save themselves: let the (zoneless) page paint once, then
+    // wait until the choice is written.
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => setTimeout(r))));
+    await page.waitForFunction(
+        () =>
+            document
+                .querySelector('form[data-settings-saved]')
+                ?.getAttribute('data-settings-saved') === 'true'
+    );
     let passed = 0;
     for (let i = 1; i <= RUNS; i++) {
         const problem = await run(page, source);

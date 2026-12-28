@@ -1,12 +1,11 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { waitForSettingsSaved } from './e2e-helpers';
 
 async function selectLanguage(page: Page, code: string) {
     await page.locator('[data-test-id="select-language"]').click();
     await page.locator(`mat-option[data-test-id="${code}"]`).click();
-    const save = page.locator('[data-test-id="save-settings"]');
-    await save.click({ noWaitAfter: true });
-    await expect(save).toBeHidden();
+    await waitForSettingsSaved(page);
 }
 
 test('@settings @web Portuguese regions remain distinct after saving and reloading', async ({

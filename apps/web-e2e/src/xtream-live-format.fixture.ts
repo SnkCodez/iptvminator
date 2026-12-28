@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { waitForSettingsSaved } from './e2e-helpers';
 
 export const liveFormatMock = `http://localhost:${process.env['XTREAM_MOCK_PORT'] ?? '3211'}`;
 export type LiveFormatPlayer = 'html5' | 'videojs' | 'artplayer';
@@ -24,10 +25,7 @@ export async function configureLiveFormat(
     await page.locator('[data-test-id="select-stream-format"]').click();
     await page.getByRole('option', { name: format, exact: true }).click();
     if (player !== 'videojs' || format !== 'auto') {
-        const save = page.getByRole('button', { name: 'Save changes' });
-        await expect(save).toBeVisible();
-        await save.click();
-        await expect(save).toBeHidden();
+        await waitForSettingsSaved(page);
     }
     await page.getByRole('button', { name: 'Back', exact: true }).click();
 }

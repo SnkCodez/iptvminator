@@ -10,6 +10,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { MockProvider } from 'ng-mocks';
 import { SettingsStore } from '../services/settings-store.service';
 import { SettingsService } from '../services/settings.service';
+import { SettingsAutoSave } from './settings-auto-save';
 import { SettingsEpgFacade } from './settings-epg.facade';
 import { SettingsFormFacade } from './settings-form.facade';
 import { SettingsSnackbarService } from './settings-snackbar.service';
@@ -61,6 +62,7 @@ describe('SettingsEpgFacade', () => {
         TestBed.configureTestingModule({
             providers: [
                 UntypedFormBuilder,
+                SettingsAutoSave,
                 SettingsEpgFacade,
                 SettingsFormFacade,
                 SettingsSnackbarService,

@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { setSwitch } from './e2e-helpers';
+import { setSwitch, waitForSettingsSaved } from './e2e-helpers';
 import {
     interceptXtreamRequests,
     MOCK_SERVER,
@@ -157,9 +157,7 @@ test.describe('@xtream inline series fullscreen', () => {
         });
         await expect(autoplay).toBeChecked();
         await setSwitch(autoplay, false);
-        const saveButton = page.getByRole('button', { name: 'Save changes' });
-        await saveButton.click();
-        await expect(saveButton).toBeHidden();
+        await waitForSettingsSaved(page);
         await page.reload();
         await expect(autoplay).not.toBeChecked();
 

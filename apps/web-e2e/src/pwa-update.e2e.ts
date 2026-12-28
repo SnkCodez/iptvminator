@@ -1,5 +1,6 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { servePwaUpdateFixture } from './pwa-update.fixture';
+import { waitForSettingsSaved } from './e2e-helpers';
 
 // eslint-disable-next-line playwright/no-skipped-test -- Requires the actual production worker and build.
 test.skip(
@@ -153,10 +154,7 @@ test('retains the offline library after failed updates and protects unsaved sett
             .getByRole('radio', { name: 'Dark', exact: true })
             .click();
         await page.locator('[data-test-id="theme-accent-magenta"]').click();
-        await page.locator('[data-test-id="save-settings"]').click();
-        await expect(
-            page.locator('[data-test-id="save-settings"]')
-        ).toBeHidden();
+        await waitForSettingsSaved(page);
         await page.getByRole('link', { name: 'Sources', exact: true }).click();
         const rows = page.locator('app-source-row');
         await expect(rows).toHaveCount(1);
@@ -253,10 +251,7 @@ test('retains the offline library after failed updates and protects unsaved sett
         await expect(
             page.locator('[data-test-id="save-settings"]')
         ).toBeVisible();
-        await page.locator('[data-test-id="save-settings"]').click();
-        await expect(
-            page.locator('[data-test-id="save-settings"]')
-        ).toBeHidden();
+        await waitForSettingsSaved(page);
         await expectAbove(
             notice,
             page.locator('.app-notification--above-save-bar')

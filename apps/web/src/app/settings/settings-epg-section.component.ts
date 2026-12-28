@@ -82,6 +82,8 @@ export class SettingsEpgSectionComponent {
     readonly refreshAllEpg = output<void>();
     readonly clearEpgData = output<void>();
     readonly selectEpgViewMode = output<EpgViewMode>();
+    /** A +/- step is a finished value: the focus stays on the button. */
+    readonly offsetStepped = output<void>();
 
     /** Minutes one stepper click shifts the displayed times by */
     readonly offsetStep = 30;
@@ -109,6 +111,7 @@ export class SettingsEpgSectionComponent {
         control.setValue(next);
         control.markAsDirty();
         this.form().markAsDirty();
+        this.offsetStepped.emit();
     }
 }
 

@@ -556,6 +556,7 @@
         "REFRESH_EPG": "Абнавіць праграму каналаў (EPG)",
         "REFRESH_ALL_EPG": "Абнавіць усё",
         "REMOVE_EPG_SOURCE": "Выдаліць крыніцу EPG",
+        "REMOVE_EPG_SOURCE_MESSAGE": "Тэлепраграма, загружаная з гэтай крыніцы, таксама будзе выдалена.",
         "BROWSE_EPG_FILE": "Выбраць лакальны файл XMLTV…",
         "EPG_STATUS_FRESH": "Актуальна",
         "EPG_STATUS_STALE": "Патрабуе абнаўлення",

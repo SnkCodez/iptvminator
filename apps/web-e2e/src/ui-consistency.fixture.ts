@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import sharp from 'sharp';
+import { waitForSettingsSaved } from './e2e-helpers';
 import { expect } from './fixtures';
 
 export async function applyUiTheme(page: Page, dark: boolean) {
@@ -139,11 +140,6 @@ export async function selectUiLanguage(
     const previous = await page.locator('html').getAttribute('lang');
     await page.locator('[data-test-id="select-language"]').click();
     await page.locator(`[data-test-id="${language}"]`).click();
-    const save = page.locator('[data-test-id="save-settings"]');
-    if (previous !== language) {
-        await expect(save).toBeEnabled();
-        await save.click();
-        await expect(save).toBeHidden();
-    }
+    if (previous !== language) await waitForSettingsSaved(page);
     await expect(page.locator('html')).toHaveAttribute('lang', language);
 }

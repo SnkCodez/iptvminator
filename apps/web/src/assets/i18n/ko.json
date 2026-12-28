@@ -556,6 +556,7 @@
         "REFRESH_EPG": "EPG 새로 고침",
         "REFRESH_ALL_EPG": "모두 새로 고침",
         "REMOVE_EPG_SOURCE": "EPG 소스 제거",
+        "REMOVE_EPG_SOURCE_MESSAGE": "이 소스에서 다운로드한 프로그램 가이드도 삭제됩니다.",
         "BROWSE_EPG_FILE": "로컬 XMLTV 파일 선택…",
         "EPG_STATUS_FRESH": "최신",
         "EPG_STATUS_STALE": "새로 고침 필요",

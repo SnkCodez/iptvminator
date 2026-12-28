@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { setSwitch } from './e2e-helpers';
+import { setSwitch, waitForSettingsSaved } from './e2e-helpers';
 import { expect } from './fixtures';
 
 /** Complete lazy VOD season workflow, using fictional provider/TMDB replies. */
@@ -121,9 +121,7 @@ export async function verifyStalkerSeasonMarkers(
         true
     );
     await page.locator('[data-test-id="tmdb-api-key"]').fill('e2e-key');
-    const save = page.getByRole('button', { name: 'Save changes' });
-    await save.click();
-    await expect(save).toBeHidden();
+    await waitForSettingsSaved(page);
     await page.goto('/');
     await addPortal();
     for (const [index, title] of titles.entries()) {

@@ -71,10 +71,12 @@ async function setLanguage(page, code) {
     await page.locator('[data-test-id="select-language"]').click();
     await page.locator(`mat-option[data-test-id="${code}"]`).click();
     await waitFor(5000, async () => (await page.evaluate(() => document.documentElement.lang)) === code);
-    // Saved like any other setting (a Save button when the form has one).
-    const save = page.locator('[data-test-id="save-settings"], button[type="submit"]').first();
-    if (await save.isVisible().catch(() => false)) await save.click().catch(() => {});
-    await page.waitForTimeout(800);
+    // Settings save themselves: let the (zoneless) page paint once, then
+    // wait until the language is written.
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => setTimeout(r))));
+    await waitFor(5000, async () =>
+        (await page.evaluate(() =>
+            document.querySelector('form[data-settings-saved]')?.getAttribute('data-settings-saved'))) === 'true');
 }
 
 /** OK on a live channel card; the playNative it sends. */
