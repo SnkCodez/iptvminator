@@ -16,6 +16,8 @@
  *                              settings button, Down from it reaches Language, never the list
  *   Settings, every section    Down passes every option to the last one, which stays on screen;
  *                              Down there stays, Up returns to the option above (never the list)
+ *   Settings, fast and held    Down / Up pressed fast step exactly one option per press; a held
+ *                              Down skips none and stops soon after its release
  *
  *   node tests/tv-zones.mjs [--url http://127.0.0.1:43330] [--provider http://127.0.0.1:43331] [--shots dir]
  */
@@ -35,7 +37,7 @@ const opt = (name, def) => {
 const URL_ = opt('--url', 'http://127.0.0.1:43330');
 const PROVIDER = opt('--provider', 'http://127.0.0.1:43331');
 const SHOTS = opt('--shots', join(dirname(fileURLToPath(import.meta.url)), 'shots', 'zones'));
-// `--only open`, `--only long` or `--only settings`: just that block, while working on it (CI runs everything).
+// `--only open`, `--only long`, `--only settings` or `--only fast`: just that block, while working on it (CI runs everything).
 const ONLY = opt('--only', null);
 mkdirSync(SHOTS, { recursive: true });
 
@@ -129,6 +131,10 @@ for (const [width, height] of [[1280, 720], [960, 540]]) {
     if (ONLY === 'settings') {
         await settingsGeneral(width, height);
         await settingsSectionsEnd(width, height);
+        continue;
+    }
+    if (ONLY === 'fast') {
+        await settingsFastKeys(width, height);
         continue;
     }
     const context = await browser.newContext({ viewport: { width, height }, hasTouch: false });
@@ -261,6 +267,7 @@ for (const [width, height] of [[1280, 720], [960, 540]]) {
     await openAndReturn(width, height);
     await settingsGeneral(width, height);
     await settingsSectionsEnd(width, height);
+    await settingsFastKeys(width, height);
 }
 
 // ------------------------------------------------------- Settings → General
@@ -388,8 +395,13 @@ async function settledPress(page, key) {
 function focusFirstOption(page) {
     return page.evaluate((selector) => {
         const content = document.querySelector('.settings-content');
+        // The same filter as sectionOptions, so the walk starts on the first option it counts.
         const first = content && [...content.querySelectorAll(selector)]
-            .filter((e) => e.getBoundingClientRect().width > 1 && !e.disabled && e.getAttribute('aria-disabled') !== 'true')
+            .filter((e) => {
+                const r = e.getBoundingClientRect();
+                return r.width > 1 && r.height > 1 && getComputedStyle(e).visibility !== 'hidden' && !e.disabled &&
+                    e.getAttribute('aria-disabled') !== 'true' && !e.closest('[aria-hidden="true"], .cdk-visually-hidden');
+            })
             .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
         first?.focus();
         return !!first;
@@ -472,6 +484,165 @@ async function settingsSectionsEnd(width, height) {
             : (up.zone === 'top bar' || up.zone === 'elsewhere') && up.top < last.top,
             `${id}: Up returns to ${previous ? `the option above ("${previous.label}")` : 'the top bar'} ([${up.zone}] "${up.label}")`);
         await page.screenshot({ path: join(SHOTS, `${width}x${height}-settings-end-${id}.png`) });
+    }
+    await context.close();
+}
+
+// --------------------------------------------- Settings → fast and held keys
+// With nothing straight below, a move scrolls the page and looks again 60 ms later, until the next
+// option shows. A second press during that search moved too: two steps for one press, an option
+// skipped. Every press is exactly one step now, and a held key stops soon after its release.
+
+/** Start recording every focus change (with a stable id and the time) on the page. */
+function recordFocus(page) {
+    return page.evaluate(() => {
+        window.__zonesFocusLog = [];
+        if (window.__zonesFocusListener) return;
+        window.__zonesFocusListener = (e) => {
+            const a = e.target;
+            if (!a.dataset.zonesTestId) a.dataset.zonesTestId = String(Math.random()).slice(2);
+            window.__zonesFocusLog.push({
+                id: a.dataset.zonesTestId,
+                at: performance.now(),
+                label: (a.getAttribute('aria-label') || a.innerText || a.tagName).replace(/\s+/g, ' ').trim().slice(0, 40),
+            });
+        };
+        document.addEventListener('focusin', window.__zonesFocusListener);
+    });
+}
+
+function focusLog(page) {
+    return page.evaluate(() => window.__zonesFocusLog || []);
+}
+
+/**
+ * Focus a recorded element again (by its id), from the top of the page, and let the page settle:
+ * the same element always starts at the same place on screen, so a run and its reference match.
+ */
+async function refocus(page, id) {
+    await page.evaluate((id) => {
+        // Instant: the page scrolls smoothly, and a smooth scroll to the top would end after the
+        // focus, leaving a low option off screen.
+        const el = document.querySelector(`[data-zones-test-id="${id}"]`);
+        for (let n = el?.parentElement; n; n = n.parentElement) n.scrollTo({ top: 0, behavior: 'instant' });
+        document.scrollingElement.scrollTo({ top: 0, behavior: 'instant' });
+        el?.focus({ preventScroll: true });
+        el?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    }, id);
+    await page.waitForTimeout(600);
+}
+
+/** The path `count` settled presses of `key` take from the focused element (its ids, start included). */
+async function settledPath(page, key, count) {
+    let last = await settingsStop(page);
+    const path = [last.id];
+    path.presses = 0; // the presses that did something (a press may only scroll text into view)
+    path.labels = [last.label];
+    for (let i = 0; i < count; i++) {
+        const s = await settledPress(page, key);
+        if (s.id === last.id && s.scroll === last.scroll) break; // the end of the section
+        path.presses += 1;
+        if (s.id !== last.id) {
+            path.push(s.id);
+            path.labels.push(s.label);
+        }
+        last = s;
+    }
+    return path;
+}
+
+/** Wait until the focus and the scroll stay put. */
+async function settle(page) {
+    let last = await settingsStop(page);
+    for (let i = 0; i < 30; i++) {
+        await page.waitForTimeout(150);
+        const s = await settingsStop(page);
+        if (s.id === last.id && s.scroll === last.scroll) return s;
+        last = s;
+    }
+    return last;
+}
+
+async function settingsFastKeys(width, height) {
+    console.log('U. Settings: Down / Up pressed fast step exactly one option per press; a held Down skips none');
+    const PAIR_GAP_MS = 300; // the second press while the first one's page scroll is still searching
+    const TAP_GAP_MS = 110; // a quick person: about 9 presses a second, without waiting for the page
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch: false, serviceWorkers: 'block' });
+    await context.addInitScript(() => {
+        window.TvShell = { postMessage() { /* the Android shell's bridge: nothing to do in Chromium */ } };
+    });
+    const page = await context.newPage();
+
+    /**
+     * From `from`: do fast presses of `key` move exactly like `count` settled ones? Where the
+     * settled presses reached the end sooner, one more fast press checks that the focus stays.
+     */
+    async function fastMatchesSettled(from, key, count, gap) {
+        await refocus(page, from);
+        const path = await settledPath(page, key, count);
+        const want = path.slice(1);
+        const presses = path.presses + (path.presses < count ? 1 : 0);
+        await refocus(page, from);
+        await recordFocus(page);
+        for (let i = 0; i < presses; i++) {
+            await page.keyboard.press(key);
+            await page.waitForTimeout(gap);
+        }
+        await settle(page);
+        const log = await focusLog(page);
+        return { ok: log.map((f) => f.id).join(' ') === want.join(' '), want: want.length, log, wanted: path.labels.slice(1) };
+    }
+
+    for (const id of ['appearance', 'playback']) {
+        await open(page, '/workspace/settings/' + id);
+        if (!(await focusFirstOption(page))) {
+            check(false, `${id}: the section shows an option`);
+            continue;
+        }
+        await page.waitForTimeout(300);
+        const start = (await settingsStop(page)).id;
+        const all = await settledPath(page, 'ArrowDown', 60);
+        // Two presses from every option, Down and Up, the page at its top as on arrival (the
+        // last options included: there the second press must stay).
+        for (const key of ['ArrowDown', 'ArrowUp']) {
+            const name = key === 'ArrowDown' ? 'Down' : 'Up';
+            const froms = all;
+            const wrong = [];
+            for (const from of froms) {
+                const run = await fastMatchesSettled(from, key, 2, PAIR_GAP_MS);
+                if (!run.ok) wrong.push(`${run.want} presses: ${run.log.length} moves ${run.log.map((f) => f.label).join(' > ') || 'none'}`);
+            }
+            check(wrong.length === 0, `${id}: two quick ${name} presses from each of ${froms.length} options step exactly two (fewer at the end)` +
+                (wrong.length ? ` — ${wrong.length} wrong, e.g. ${wrong.slice(0, 2).join('; ')}` : ''));
+        }
+        // The whole section in quick taps, down and back up.
+        for (const [key, from] of [['ArrowDown', start], ['ArrowUp', all[all.length - 1]]]) {
+            const run = await fastMatchesSettled(from, key, 60, TAP_GAP_MS);
+            check(run.ok, `${id}: ${run.want} quick ${key === 'ArrowDown' ? 'Down' : 'Up'} taps step ${run.want} options, one each` +
+                (run.ok ? '' : ` (${run.log.length} moves: ${run.log.map((f) => f.label).join(' > ') || 'none'};` +
+                    ` one at a time: ${run.wanted.join(' > ')})`));
+        }
+        // Held: the keyboard repeats every 50 ms for 3 s, then the key is released.
+        await refocus(page, start);
+        await recordFocus(page);
+        for (let i = 0; i < 60; i++) {
+            await page.keyboard.down('ArrowDown');
+            await page.waitForTimeout(50);
+        }
+        await page.keyboard.up('ArrowDown');
+        const released = await page.evaluate(() => performance.now());
+        await settle(page);
+        const log = await focusLog(page);
+        const seen = log.map((f) => f.id);
+        const prefix = all.slice(1, seen.length + 1);
+        // 3 s of repeats cover at least five options (or the whole section): a held key that
+        // stopped after a step or two would not pass.
+        check(seen.length >= Math.min(all.length - 1, 5) && seen.join(' ') === prefix.join(' '),
+            `${id}: a held Down passes the options in order, skipping none (${seen.length} of ${all.length - 1})` +
+            (seen.join(' ') === prefix.join(' ') ? '' : ` — went ${log.map((f) => f.label).join(' > ')}`));
+        const after = log.filter((f) => f.at > released + 400);
+        check(after.length === 0, `${id}: the focus stops soon after the key is released` +
+            (after.length ? ` (${after.length} more moves after 400 ms: ${after.map((f) => f.label).join(' > ')})` : ''));
     }
     await context.close();
 }
