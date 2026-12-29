@@ -101,6 +101,24 @@ Electron first show and the performance journeys wait for that removal.
   select is wider than the other rows' so that, on the TV, Down and Up reach it
   from the theme picker, the accent row and the cover size.
 - Reduced motion stops every animation, in the page and inside the SVG.
+- On Android TV the native «Cargando» screen covers the WebView until the page
+  can be seen. `tv-shell/android/app/src/main/assets/tvshell/splash-signal.js`
+  (ES5, its own file so `tv.js` stays untouched; added next to `tv.js` by
+  `ShellSite` and `devserver/server.mjs`, at document start on a hosted page)
+  sends `["splashShown"]` once `#initial-splash` is in the page, its scene is
+  decoded and both fonts are loaded, 5 times 200 ms apart while the start
+  screen is up. `ui/EarlySplash.java` keeps the state per load and takes only
+  a signal that comes after `onPageCommitVisible` (one before it may be the
+  replaced page's); `MainActivity` then asks the WebView for a drawn frame
+  (`postVisualStateCallback`) and hides «Cargando» only if that frame is
+  confirmed within 1 s. A navigation before the app is ready brings
+  «Cargando» back. Not covered: an old page's message delivered after the new
+  page is shown (Android gives no document id to tell them apart): then the
+  new start screen may show for a moment before its scene or fonts arrive.
+  Repeating the signal does not widen this gap: the old page's timers end
+  with it. Without the signal or the confirmation, «Cargando» stays
+  until the app is ready, as before. The file is outside the web bundles and
+  adds nothing to `renderer.initialBytes`.
 - Font licences: `THIRD_PARTY_NOTICES.md`, and each font's `LICENSE` is copied
   next to its files in `assets/fonts/`.
 - The inline CSS counts toward `renderer.initialBytes`: keep it compact.
@@ -109,7 +127,9 @@ Electron first show and the performance journeys wait for that removal.
   `tv-splash-scene.mjs` chooses Day and Night with the remote and checks every
   frame of the next start; `tv-splash-stages.mjs` checks each stage's message,
   battery and language (also chosen in Settings), and that the start screen
-  goes without a fade.
+  goes without a fade; `tv-splash-signal.mjs` holds the scene and fonts back
+  and checks the signal waits for both and repeats while the start screen is
+  up.
 
 This document records the current workspace-first shell contract. It is the
 stable replacement for the older UI refactor summary.

@@ -32,6 +32,10 @@ final class TvShellBridge {
                 Log.i(ShellApp.TAG, "web app ready");
                 activity.onWebAppReady();
                 break;
+            case "splashShown":
+                // splash-signal.js: the page's start screen can be seen (EarlySplash).
+                activity.onSplashShown();
+                break;
             case "channelLog": {
                 // Channel up/down diagnostics from tv.js: short fixed words only, never page data.
                 String text = stringAt(args, 1);

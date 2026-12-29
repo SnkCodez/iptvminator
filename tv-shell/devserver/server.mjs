@@ -35,6 +35,7 @@ const opt = (name, def) => {
 const WWW = resolve(opt('--www', join(__dirname, '..', 'www')));
 const PORT = Number(opt('--port', '43330'));
 const TV_JS = resolve(opt('--tv', join(__dirname, '..', 'android', 'app', 'src', 'main', 'assets', 'tvshell', 'tv.js')));
+const SPLASH_SIGNAL_JS = join(__dirname, '..', 'android', 'app', 'src', 'main', 'assets', 'tvshell', 'splash-signal.js');
 const PROVIDER_ORIGINS = [
     `http://127.0.0.1:${process.env.MOCK_PORT || '43331'}`,
     ...(process.env.TVSHELL_PROVIDER_ORIGINS ?? '').split(',').map((origin) => origin.trim()).filter(Boolean),
@@ -322,6 +323,10 @@ export function serveStatic(res, url, www = WWW) {
         res.writeHead(200, { 'Content-Type': MIME['.js'], 'Cache-Control': 'no-store' });
         return res.end(readFileSync(TV_JS));
     }
+    if (pathname === '/tvshell/splash-signal.js') {
+        res.writeHead(200, { 'Content-Type': MIME['.js'], 'Cache-Control': 'no-store' });
+        return res.end(readFileSync(SPLASH_SIGNAL_JS));
+    }
     if (pathname === '/assets/app-config.js') {
         res.writeHead(200, { 'Content-Type': MIME['.js'], 'Cache-Control': 'no-store' });
         return res.end(`window.__IPTVNATOR_CONFIG__ = {"BACKEND_URL":"/api"};\n`);
@@ -364,7 +369,8 @@ export function injectTvLayer(html, layoutWidth = 1280) {
         /<meta name="viewport"[^>]*>/,
         `<meta name="viewport" content="width=${layoutWidth}">`
     );
-    html = html.replace('<script src="assets/app-config.js"', '<script src="tvshell/tv.js" defer></script>\n        <script src="assets/app-config.js"');
+    // The start screen signal lets the native «Cargando» go early (EarlySplash.java).
+    html = html.replace('<script src="assets/app-config.js"', '<script src="tvshell/splash-signal.js" defer></script>\n        <script src="tvshell/tv.js" defer></script>\n        <script src="assets/app-config.js"');
     return html;
 }
 

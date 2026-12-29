@@ -22,6 +22,7 @@ public class ShellSiteTest {
         files.put("www/assets/i18n/fr.json", "{}".getBytes(UTF8));
         files.put("www/media/font-ABC.woff2", new byte[] {1, 2, 3});
         files.put("tvshell/tv.js", "/* tv */".getBytes(UTF8));
+        files.put("tvshell/splash-signal.js", "/* signal */".getBytes(UTF8));
         files.put("tvshell/THIRD-PARTY-NOTICES.txt", "notices".getBytes(UTF8));
         return new ShellSite(new ShellSite.AssetSource() {
             @Override
@@ -41,6 +42,8 @@ public class ShellSiteTest {
         int cfg = html.indexOf("assets/app-config.js");
         int main = html.indexOf("main-X.js");
         assertTrue("tv.js before config and bundle", tv > 0 && tv < cfg && cfg < main);
+        int signal = html.indexOf("<script src=\"tvshell/splash-signal.js\" defer></script>");
+        assertTrue("start screen signal before config and bundle", signal > 0 && signal < cfg);
         assertEquals("no-store", "no-store", index.cacheControl);
         ShellSite.Resource route = site().serve("/workspace/playlists/abc/all?x=1");
         assertEquals("spa fallback", html, new String(route.body, UTF8));
@@ -76,6 +79,7 @@ public class ShellSiteTest {
         assertEquals("rotating keeps the same responsive page", portrait, landscape);
         assertTrue("uses device width", portrait.contains("content=\"width=device-width, initial-scale=1\""));
         assertTrue("keeps shell lifecycle bridge", portrait.contains("<script src=\"tvshell/tv.js\" data-layout=\"touch\" defer>"));
+        assertTrue("touch layout also has the start screen signal", portrait.contains("<script src=\"tvshell/splash-signal.js\" defer>"));
         s.setLayoutWidth(1280);
         String tv = new String(s.serve("/workspace/dashboard").body, UTF8);
         assertTrue("restores pinned TV viewport", tv.contains("width=1280, initial-scale=0.5625"));
@@ -97,6 +101,10 @@ public class ShellSiteTest {
         assertEquals("config", "window.__IPTVNATOR_CONFIG__ = {\"BACKEND_URL\":\"/api\"};\n", new String(config.body, UTF8));
         ShellSite.Resource tv = s.serve("/tvshell/tv.js");
         assertEquals("tv layer", "/* tv */", new String(tv.body, UTF8));
+        ShellSite.Resource signal = s.serve("/tvshell/splash-signal.js");
+        assertEquals("start screen signal", "/* signal */", new String(signal.body, UTF8));
+        assertEquals("signal js mime", "application/javascript; charset=utf-8", signal.contentType);
+        assertEquals("signal no-store", "no-store", signal.cacheControl);
         assertEquals("sw blocked", 404, Integer.valueOf(s.serve("/ngsw-worker.js").status));
         assertEquals("traversal blocked", 403, Integer.valueOf(s.serve("/../secret").status));
         s.setLayoutWidth(960);

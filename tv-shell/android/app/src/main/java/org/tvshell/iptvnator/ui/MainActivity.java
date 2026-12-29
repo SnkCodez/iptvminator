@@ -145,6 +145,8 @@ public class MainActivity extends ComponentActivity {
     private boolean backLongPressFired;
     private String lastConsoleError;
     private final Handler handler = new Handler(Looper.getMainLooper());
+    /** Whether «Cargando» may go before the app is ready (the page's start screen is drawn). */
+    private final EarlySplash earlySplash = new EarlySplash();
     /** Fires when the page never reported itself ready: a too-old WebView fails to parse the bundle silently. */
     private final Runnable readyWatchdog = new Runnable() {
         @Override
@@ -323,6 +325,17 @@ public class MainActivity extends ComponentActivity {
                     nativePlaybackDocumentCurrent = false;
                     pageReady = false;
                 }
+                // A new document before the app is ready: «Cargando» comes back if it went early.
+                if (!pageReady && earlySplash.documentStarted()
+                        && errorPanel.getVisibility() != View.VISIBLE) {
+                    splash.setVisibility(View.VISIBLE);
+                }
+            }
+
+            /** The WebView shows the new document: from here only its own start screen signal counts. */
+            @Override
+            public void onPageCommitVisible(WebView view, String url) {
+                if (view == webView && !pageReady) confirmStartScreen(earlySplash.documentVisible());
             }
 
             @Override
@@ -445,6 +458,7 @@ public class MainActivity extends ComponentActivity {
         }
         errorPanel.setVisibility(View.GONE);
         splash.setVisibility(View.VISIBLE);
+        earlySplash.begin();
         pageReady = false;
         nativePlaybackDocumentCurrent = false;
         pageFinished = false;
@@ -590,6 +604,14 @@ public class MainActivity extends ComponentActivity {
             }
             String tvScript = bytes.toString("UTF-8");
             bytes.reset();
+            // The start screen signal waits for the parsed page itself (EarlySplash).
+            try (InputStream in = getAssets().open("tvshell/splash-signal.js")) {
+                byte[] buffer = new byte[4096];
+                int count;
+                while ((count = in.read(buffer)) != -1) bytes.write(buffer, 0, count);
+            }
+            String signalScript = bytes.toString("UTF-8");
+            bytes.reset();
             try (InputStream in = getAssets().open("tvshell/hosted-layout.js")) {
                 byte[] buffer = new byte[4096];
                 int count;
@@ -599,7 +621,7 @@ public class MainActivity extends ComponentActivity {
                 + "window.__tvShellTouchLayout=" + (loadedLayoutWidth == ShellSite.DEVICE_VIEWPORT)
                 + ";window.__tvShellViewport=\"" + ShellSite.viewport(loadedLayoutWidth, loadedScreenWidth) + "\";\n";
             shellScript = WebViewCompat.addDocumentStartJavaScript(webView,
-                "if (window === window.top) {\n" + bootstrap + bytes.toString("UTF-8") + "\n" + tvScript + "\n}", Collections.singleton(origin));
+                "if (window === window.top) {\n" + bootstrap + bytes.toString("UTF-8") + "\n" + signalScript + "\n" + tvScript + "\n}", Collections.singleton(origin));
         } else if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
             shellScript = WebViewCompat.addDocumentStartJavaScript(webView,
                 "if (window === window.top) {\n" + libraryConnectionScript(false) + "}", Collections.singleton(origin));
@@ -742,6 +764,7 @@ public class MainActivity extends ComponentActivity {
 
     private void showError(String message) {
         setKeepScreenOn(false);
+        earlySplash.finished();
         splash.setVisibility(View.GONE);
         errorText.setText(message + "\n\n" + diagnostics());
         errorPanel.setVisibility(View.VISIBLE);
@@ -936,7 +959,34 @@ public class MainActivity extends ComponentActivity {
     }
 
     // --------------------------------------------------------- callbacks
+    /**
+     * The page's start screen can be seen (splash-signal.js). «Cargando» goes once the WebView
+     * confirms a drawn frame; without that confirmation within EarlySplash.CONFIRM_TIMEOUT_MS it
+     * stays until onWebAppReady(), as before. Nothing else changes: the page is not ready yet,
+     * so Back still leaves and the ready watchdog keeps running.
+     */
+    void onSplashShown() {
+        confirmStartScreen(earlySplash.startScreenShown());
+    }
+
+    /** Asks the WebView to confirm a drawn frame for {@code load} (-1: nothing to ask yet). */
+    private void confirmStartScreen(final int load) {
+        if (load < 0 || webView == null || pageReady || errorPanel.getVisibility() == View.VISIBLE) return;
+        final WebView view = webView;
+        final Runnable giveUp = () -> earlySplash.timedOut(load);
+        handler.postDelayed(giveUp, EarlySplash.CONFIRM_TIMEOUT_MS);
+        view.postVisualStateCallback(load, new WebView.VisualStateCallback() {
+            @Override
+            public void onComplete(long requestId) {
+                handler.removeCallbacks(giveUp);
+                if (view != webView || pageReady || errorPanel.getVisibility() == View.VISIBLE) return;
+                if (earlySplash.confirmed(load)) splash.setVisibility(View.GONE);
+            }
+        });
+    }
+
     void onWebAppReady() {
+        earlySplash.finished();
         pageReady = true;
         updateNativePlaybackAvailability();
         deliverNativePlaybackCheckpoint();

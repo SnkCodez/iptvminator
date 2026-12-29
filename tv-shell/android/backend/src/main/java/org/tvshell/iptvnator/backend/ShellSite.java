@@ -11,7 +11,8 @@ import java.util.regex.Pattern;
  * Serves the bundled IPTVnator PWA (the {@code www/} directory of the build)
  * with the three adjustments the TV shell needs:
  * <ul>
- *   <li>{@code index.html} loads {@code tvshell/tv.js} before the Angular
+ *   <li>{@code index.html} loads {@code tvshell/splash-signal.js} and
+ *       {@code tvshell/tv.js} before the Angular
  *       bundle (same origin, so the app's CSP allows it), gets a fixed layout
  *       viewport width so the desktop layout is used on the TV, and a base
  *       href of {@code /};</li>
@@ -117,6 +118,11 @@ public class ShellSite {
             if (js == null) return text(404, "tv.js missing");
             return new Resource(200, MIME.get("js"), js, "no-store");
         }
+        if (path.equals("/tvshell/splash-signal.js")) {
+            byte[] js = assets.read("tvshell/splash-signal.js");
+            if (js == null) return text(404, "splash-signal.js missing");
+            return new Resource(200, MIME.get("js"), js, "no-store");
+        }
         if (path.equals("/tvshell/THIRD-PARTY-NOTICES.txt")) {
             byte[] notices = assets.read("tvshell/THIRD-PARTY-NOTICES.txt");
             if (notices == null) return text(404, "notices missing");
@@ -169,9 +175,11 @@ public class ShellSite {
         html = html.replaceFirst("<base href=\"[^\"]*\"\\s*/?>", "<base href=\"/\">");
         html = html.replaceFirst("<meta name=\"viewport\"[^>]*>",
             "<meta name=\"viewport\" content=\"" + viewport(width, screenWidth) + "\">");
-        String shellScript = width == DEVICE_VIEWPORT
-            ? "<script src=\"tvshell/tv.js\" data-layout=\"touch\" defer></script>"
-            : "<script src=\"tvshell/tv.js\" defer></script>";
+        // The start screen signal lets the native «Cargando» go early (EarlySplash), in both layouts.
+        String shellScript = "<script src=\"tvshell/splash-signal.js\" defer></script>\n        "
+            + (width == DEVICE_VIEWPORT
+                ? "<script src=\"tvshell/tv.js\" data-layout=\"touch\" defer></script>"
+                : "<script src=\"tvshell/tv.js\" defer></script>");
         String marker = "<script src=\"assets/app-config.js\"";
         int at = html.indexOf(marker);
         if (at >= 0) {
