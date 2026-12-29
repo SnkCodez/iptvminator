@@ -71,6 +71,13 @@ export function normalizeStartupWindowMode(value: unknown): StartupWindowMode {
 
 export type CoverSize = 'small' | 'medium' | 'large';
 
+/** Scene of the start screen; chosen in Settings, Night by default. */
+export type SplashScene = 'day' | 'night';
+
+export function normalizeSplashScene(value: unknown): SplashScene {
+    return value === 'day' ? 'day' : 'night';
+}
+
 /** Rendering of the live EPG panel under the player. */
 export type EpgViewMode = 'timeline' | 'list';
 
@@ -295,6 +302,12 @@ export interface Settings {
     portalConnectivityGuard?: boolean;
     /** Cover/poster sizing preset applied across grids and rails */
     coverSize?: CoverSize;
+    /**
+     * Start screen scene. A missing value means `'night'`. Copied to
+     * localStorage (`iptvminator.splashScene`) for the next start, which
+     * shows it before the settings are read.
+     */
+    splashScene?: SplashScene;
     /**
      * Titles under movie/series covers. Default on; only an explicit false
      * switches VOD, series, favorites and recent grids to a posters-only

@@ -2,6 +2,7 @@ import {
     AppUpdateChannel,
     CoverSize,
     EpgViewMode,
+    SplashScene,
     StartupBehavior,
     StartupWindowMode,
     Theme,
@@ -40,6 +41,11 @@ export interface StartupBehaviorOption {
 
 export interface StartupWindowModeOption {
     value: StartupWindowMode;
+    labelKey: string;
+}
+
+export interface SplashSceneOption {
+    value: SplashScene;
     labelKey: string;
 }
 

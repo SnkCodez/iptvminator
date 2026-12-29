@@ -83,6 +83,38 @@ describe('settings form utils — startup window mode', () => {
     });
 });
 
+describe('settings form utils — start screen scene', () => {
+    const formBuilder = new FormBuilder();
+
+    it('defaults the form control to Night', () => {
+        const form = createSettingsForm(formBuilder, true);
+
+        expect(form.getRawValue().splashScene).toBe('night');
+    });
+
+    it('carries Day into the settings object', () => {
+        const form = createSettingsForm(formBuilder, true);
+        form.patchValue({ splashScene: 'day' });
+
+        expect(
+            createSettingsFromFormValue(form, {} as Settings).splashScene
+        ).toBe('day');
+    });
+
+    it('collapses a missing or unknown form value to Night', () => {
+        const form = createSettingsForm(formBuilder, true);
+        form.patchValue({ splashScene: null as unknown as 'night' });
+        expect(
+            createSettingsFromFormValue(form, {} as Settings).splashScene
+        ).toBe('night');
+
+        form.patchValue({ splashScene: 'noon' as unknown as 'night' });
+        expect(
+            createSettingsFromFormValue(form, {} as Settings).splashScene
+        ).toBe('night');
+    });
+});
+
 describe('settings form utils — update channel', () => {
     const formBuilder = new FormBuilder();
 

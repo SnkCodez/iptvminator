@@ -345,7 +345,29 @@ html {
     }
 }
 
+// Start screen Day / Night, under the theme picker. Wider than the other
+// selects so it lines up under the picker and over the cover size options:
+// on the TV, Down and Up move along a column and would skip a narrow one.
+// The row in front: the settings page's own select width comes later.
+[data-setting-id='splash-scene']
+    .settings-select.splash-scene-select.mat-mdc-form-field {
+    // A fixed width: the control column sizes to its content.
+    width: 380px;
+    max-width: 100%;
+
+    // Material's infix is 180px wide by default: the select fills the field.
+    .mat-mdc-form-field-infix {
+        width: 100%;
+    }
+}
+
 @container (max-width: 600px) {
+    // Under its label, full width like the other selects there.
+    [data-setting-id='splash-scene']
+        .settings-select.splash-scene-select.mat-mdc-form-field {
+        width: 100%;
+    }
+
     .system-pair__row {
         grid-template-columns: minmax(0, 1fr);
     }

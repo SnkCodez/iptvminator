@@ -9,7 +9,10 @@ import {
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { provideFormFieldDefaults } from '@iptvnator/ui/components/form-field-defaults';
 import { MatIconModule } from '@angular/material/icon';
+import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { TranslateModule } from '@ngx-translate/core';
 import {
@@ -31,15 +34,22 @@ import {
     deriveThemeAccentTokens,
     readThemeAccentSurfaces,
 } from '../services/theme-accent-tokens';
-import { SETTINGS_THEME_ACCENT_OPTIONS } from './settings-options';
+import {
+    SETTINGS_SPLASH_SCENE_OPTIONS,
+    SETTINGS_THEME_ACCENT_OPTIONS,
+} from './settings-options';
 import { CoverSizeOption, ThemeOption } from './settings.models';
 import { markSectionForCheckOnFormEvents } from './settings-section-form-render';
+import { copySplashSceneForNextStart } from '../app-splash-scene';
 
 @Component({
     selector: 'app-settings-appearance-section',
+    providers: [provideFormFieldDefaults()],
     imports: [
         ReactiveFormsModule,
+        MatFormFieldModule,
         MatIconModule,
+        MatSelectModule,
         MatSlideToggleModule,
         TranslateModule,
         RadioGroupDirective,
@@ -61,6 +71,7 @@ export class SettingsAppearanceSectionComponent {
     readonly selectCoverSize = output<CoverSize>();
 
     readonly systemTheme = Theme.SystemTheme;
+    readonly splashSceneOptions = SETTINGS_SPLASH_SCENE_OPTIONS;
 
     /** The presets System can show in each device mode. */
     readonly systemPairRows = computed(() =>
@@ -143,5 +154,6 @@ export class SettingsAppearanceSectionComponent {
 
     constructor() {
         markSectionForCheckOnFormEvents(this.form);
+        copySplashSceneForNextStart();
     }
 }

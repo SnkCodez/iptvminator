@@ -104,6 +104,13 @@ export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
         keywords: ['accent', 'color', 'highlight', 'selection', 'theme'],
     },
     {
+        id: 'splash-scene',
+        section: 'appearance',
+        labelKey: 'SETTINGS.SPLASH_SCENE',
+        descriptionKey: 'SETTINGS.SPLASH_SCENE_DESCRIPTION',
+        keywords: ['splash', 'start', 'startup', 'loading', 'day', 'night'],
+    },
+    {
         id: 'cover-size',
         section: 'appearance',
         labelKey: 'SETTINGS.COVER_SIZE',

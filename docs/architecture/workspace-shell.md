@@ -72,12 +72,25 @@ Electron first show and the performance journeys wait for that removal.
   only, inside the page (it shows before the app's translation files load).
   The other UI languages show the start screen in English on purpose; the rest
   of the app stays in the chosen language.
+- Day or Night is the `splashScene` setting (Settings › Appearance, «Start
+  screen», next to Theme; Night by default), not the theme. The settings load
+  asynchronously, so the Appearance section copies the saved choice to
+  `localStorage` (`iptvminator.splashScene`, `app-splash-scene.ts`), and
+  `assets/splash-scene.js`, loaded without `defer` in the `<head>`, sets
+  `data-splash="day"` from that copy before the first frame: only the chosen
+  scene is downloaded and the other is never shown. Without a copy it is Night.
+  The copy lives in the Settings code, not the app shell, so only the head
+  script counts toward initial bytes; keep that file without comments. Its
+  select is wider than the other rows' so that, on the TV, Down and Up reach it
+  from the theme picker, the accent row and the cover size.
 - Reduced motion stops every animation, in the page and inside the SVG.
 - Font licences: `THIRD_PARTY_NOTICES.md`, and each font's `LICENSE` is copied
   next to its files in `assets/fonts/`.
 - The inline CSS counts toward `renderer.initialBytes`: keep it compact.
 - `tv-shell/tests/tv-splash.mjs` holds the bundle back and checks the scene,
-  fonts, fit at 1280×720 and 960×540 and reduced motion.
+  fonts, fit at 1280×720 and 960×540 and reduced motion;
+  `tv-splash-scene.mjs` chooses Day and Night with the remote and checks every
+  frame of the next start.
 
 This document records the current workspace-first shell contract. It is the
 stable replacement for the older UI refactor summary.
