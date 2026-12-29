@@ -21,53 +21,42 @@
         <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico" />
         <script src="assets/app-config.js" defer></script>
         <style>
-            /* Asset-free splash while bundles load; main.ts removes it after bootstrap. */
-            #initial-splash {
-                position: fixed;
-                inset: 0;
-                display: flex;
-                flex-direction: column;
-                align-items: center;
-                justify-content: center;
-                gap: 18px;
-                background: #1f1f23;
-                color: #f5f5f7;
-                font-family:
-                    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-                    'Helvetica Neue', Arial, sans-serif;
-                z-index: 99999;
-            }
-            #initial-splash .splash-mark {
-                font-size: 18px;
-                font-weight: 600;
-                letter-spacing: 0.04em;
-                opacity: 0.85;
-            }
-            #initial-splash .splash-spinner {
-                width: 28px;
-                height: 28px;
-                border: 3px solid rgba(255, 255, 255, 0.12);
-                border-top-color: rgba(255, 255, 255, 0.7);
-                border-radius: 50%;
-                animation: initial-splash-spin 0.9s linear infinite;
-            }
-            @keyframes initial-splash-spin {
-                to {
-                    transform: rotate(360deg);
-                }
-            }
-            @media (prefers-reduced-motion: reduce) {
-                #initial-splash .splash-spinner {
-                    animation: none;
-                    opacity: 0.6;
-                }
-            }
+/* Start screen: docs/architecture/workspace-shell.md#start-screen. Compact: counts in initial bytes. */
+@font-face{font-family:'Press Start 2P';src:url(assets/fonts/press-start-2p-latin-400-normal.woff2)}
+@font-face{font-family:VT323;src:url(assets/fonts/vt323-latin-400-normal.woff2);unicode-range:U+0-FF,U+131,U+152-153,U+2000-206F,U+20AC,U+2122}
+@font-face{font-family:VT323;src:url(assets/fonts/vt323-latin-ext-400-normal.woff2);unicode-range:U+100-24F,U+1E00-1E9F,U+1EF2-1EFF}
+#initial-splash{--ink:#FBE9D7;--bg:#1B1633;--k:#0B0818;--ring:#6B57A3;--cell:#2A2150;--lcd:#fbe9d70d;position:fixed;inset:0;z-index:99999;overflow:hidden;background:#1E1840 url(assets/splash/splash-night.svg) 50%/auto 100%;color:var(--ink);font:min(1.25vw,2.2222vh)/1.2 VT323,'Inter Variable',sans-serif}
+[data-splash=day] #initial-splash{--ink:#1B1633;--bg:#FBE9D7;--k:#1B1633;--ring:#4B3A7A;--cell:#F3D9C2;--lcd:#1b163312;background-color:#FBE9D7;background-image:url(assets/splash/splash-day.svg)}
+#initial-splash::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,var(--lcd) 0 1px,#0000 1px 4px),repeating-linear-gradient(var(--lcd) 0 1px,#0000 1px 4px)}
+#initial-splash>*{position:absolute;margin:0}
+#sp-title,#sp-sub{left:0;right:0;text-align:center}
+#sp-title{top:.889em;font:4.5em 'Press Start 2P','Inter Variable',sans-serif;letter-spacing:.056em;color:#FBE9D7;--o:.056em;--n:-.056em;text-shadow:var(--o) var(--o) var(--k),var(--n) var(--n) var(--k),var(--o) var(--n) var(--k),var(--n) var(--o) var(--k),.139em .139em #C2608F,.167em .167em var(--k)}
+#sp-title span{display:inline-block;animation:sp-drop .2s steps(2) calc(.2s + var(--i)*.1s) backwards}
+#sp-sub{top:7em;font-size:1.5em;letter-spacing:.125em;animation:sp-in .1s 1.4s backwards}
+#sp-power,#sp-copy{top:1.556em;font-size:max(12px,1.125em);letter-spacing:1px;display:flex;align-items:center;gap:.556em}
+#sp-power{left:1.556em}#sp-copy{right:1.556em}
+#sp-led{width:.667em;height:.667em;background:#E07AA8;border:.167em solid var(--ink)}
+#sp-box{left:50%;bottom:2.25em;width:53.75em;height:7.25em;transform:translateX(-50%);box-sizing:border-box;padding:0 2.25em;display:flex;align-items:center;gap:1.75em;background:var(--bg);border:.375em solid var(--k);border-radius:.875em;box-shadow:inset 0 0 0 .375em var(--bg),inset 0 0 0 .625em var(--ring)}
+#sp-bat{position:relative;display:flex;gap:.25em;padding:.25em;border:.25em solid var(--ink)}
+#sp-bat::after{content:'';position:absolute;left:calc(100% + .25em);top:calc(50% - .44em);width:.375em;height:.875em;background:var(--ink)}
+#sp-bat i{width:.875em;height:1.5em;background:var(--cell)}
+#sp-msg{flex:1;min-width:0;max-height:2.2em;font-size:2em;line-height:1.1;overflow:hidden}
+#sp-next{width:1em;height:.625em;background:var(--ink);clip-path:polygon(0 0,100% 0,50% 100%)}
+#sp-led,#sp-next{animation:sp-blink 1s steps(2,start) infinite}
+@keyframes sp-drop{from{opacity:0;transform:translateY(-.194em)}}
+@keyframes sp-in{from{opacity:0}}
+@keyframes sp-blink{to{visibility:hidden}}
+@media (prefers-reduced-motion:reduce){#initial-splash *{animation:none!important}#initial-splash{background-image:url(assets/splash/splash-night.svg#s)}[data-splash=day] #initial-splash{background-image:url(assets/splash/splash-day.svg#s)}}
         </style>
     </head>
     <body class="mat-app-background">
         <div id="initial-splash" role="status" aria-label="Loading IPTVminator">
-            <span class="splash-mark">IPTVminator</span>
-            <span class="splash-spinner" aria-hidden="true"></span>
+            <!-- The app name: change it only here (title letters and their label). -->
+            <h1 id="sp-title" aria-label="IPTVminator"><span style="--i:0">I</span><span style="--i:1">P</span><span style="--i:2">T</span><span style="--i:3">V</span><span style="--i:4">m</span><span style="--i:5">i</span><span style="--i:6">n</span><span style="--i:7">a</span><span style="--i:8">t</span><span style="--i:9">o</span><span style="--i:10">r</span></h1>
+            <p id="sp-sub">LIVE TV · MOVIES · SERIES</p>
+            <p id="sp-power" aria-hidden="true"><i id="sp-led"></i>POWER</p>
+            <p id="sp-copy" aria-hidden="true">© SNKCODEZ</p>
+            <div id="sp-box"><span id="sp-bat"><i></i><i></i><i></i><i></i></span><p id="sp-msg" dir="auto"></p><i id="sp-next"></i></div>
         </div>
         <app-root></app-root>
     </body>

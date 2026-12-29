@@ -31,6 +31,26 @@
                         "glob": "hls.worker.js",
                         "input": "node_modules/hls.js/dist",
                         "output": "assets"
+                    },
+                    {
+                        "glob": "press-start-2p-latin-400-normal.woff2",
+                        "input": "node_modules/@fontsource/press-start-2p/files",
+                        "output": "assets/fonts"
+                    },
+                    {
+                        "glob": "vt323-{latin,latin-ext}-400-normal.woff2",
+                        "input": "node_modules/@fontsource/vt323/files",
+                        "output": "assets/fonts"
+                    },
+                    {
+                        "glob": "LICENSE",
+                        "input": "node_modules/@fontsource/press-start-2p",
+                        "output": "assets/fonts/press-start-2p"
+                    },
+                    {
+                        "glob": "LICENSE",
+                        "input": "node_modules/@fontsource/vt323",
+                        "output": "assets/fonts/vt323"
                     }
                 ],
                 "styles": [

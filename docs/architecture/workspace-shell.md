@@ -36,6 +36,49 @@ subject to their existing runtime capabilities. `startup-recovery.e2e.ts`
 exercises screen and native-menu recovery through a real Electron source-read
 failure, including light/dark rendering.
 
+## Start screen
+
+`#initial-splash` in `apps/web/src/index.html` is the start screen shown while
+the bundles load; `main.ts` removes it after bootstrap, and `tv.js`, the
+Electron first show and the performance journeys wait for that removal.
+
+- The scene (sky, town, sun or moon, the walking hero) is an SVG background:
+  `assets/splash/splash-night.svg` by default, `splash-day.svg` when
+  `<html data-splash="day">`. Its colours are the scene's own, not the theme's.
+  The SVG is 2560×720 with the town repeated to both sides and is fitted to the
+  height, so a narrower screen crops the sides around the hero and a wider one
+  still has town. Image files do not count toward initial bytes. Both SVGs are
+  generated from one drawing: change `tools/splash/gen-splash.mjs` and run
+  `node tools/splash/gen-splash.mjs` from the repository root (it writes
+  `apps/web/src/assets/splash`); do not edit the SVGs by hand.
+  `node tools/splash/gen-splash.mjs --check` fails when the saved SVGs no
+  longer match the drawing. Under reduced
+  motion the page asks for `splash-*.svg#s`: an SVG drawn as a CSS background
+  does not see the page's media query, so the scene stops its animations on
+  `:target`. Animated parts must therefore not sit inside a `<use>` clone,
+  which `:target *` does not reach.
+- The title, the subtitle, POWER, © and the dialog box are HTML over the scene.
+  1em of `#initial-splash` is 16 px of the 1280×720 design
+  (`min(1.25vw, 2.2222vh)`), so every text fits any screen; inside a text, em is
+  its own size. The fine LCD lines are drawn in CSS pixels, not in the SVG, so
+  they do not alias when the scene is scaled. The app name is only in the title
+  line of `index.html`.
+- Fonts are bundled, never fetched from the network: Press Start 2P (latin; it
+  draws only the app name) and VT323 (latin, plus latin-ext through
+  `unicode-range` for Polish, Hungarian and Turkish), copied from `@fontsource`
+  by `apps/web/project.json`. Cyrillic and Greek fall back to Inter Variable
+  (in `styles.css`), Arabic and CJK to the system font.
+- Languages, by decision: the start screen's texts exist in Spanish and English
+  only, inside the page (it shows before the app's translation files load).
+  The other UI languages show the start screen in English on purpose; the rest
+  of the app stays in the chosen language.
+- Reduced motion stops every animation, in the page and inside the SVG.
+- Font licences: `THIRD_PARTY_NOTICES.md`, and each font's `LICENSE` is copied
+  next to its files in `assets/fonts/`.
+- The inline CSS counts toward `renderer.initialBytes`: keep it compact.
+- `tv-shell/tests/tv-splash.mjs` holds the bundle back and checks the scene,
+  fonts, fit at 1280×720 and 960×540 and reduced motion.
+
 This document records the current workspace-first shell contract. It is the
 stable replacement for the older UI refactor summary.
 
