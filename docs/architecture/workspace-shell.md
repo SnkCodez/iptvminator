@@ -68,10 +68,27 @@ Electron first show and the performance journeys wait for that removal.
   `unicode-range` for Polish, Hungarian and Turkish), copied from `@fontsource`
   by `apps/web/project.json`. Cyrillic and Greek fall back to Inter Variable
   (in `styles.css`), Arabic and CJK to the system font.
+- Stages: the dialog box message and the battery follow real start-up events.
+  `main.ts` sets `data-st` on `#initial-splash`: none when the page appears
+  («Powering on…», one cell), 1 when the app code runs («Reading the
+  cartridge…», two cells), 2 when Angular starts («Loading your settings…»,
+  three cells). The messages are CSS (`--m` on `#sp-msg::before`), so a stage
+  is one attribute change (it counts once in `domMutationsToFirstCard`: two in
+  all) and no text node changes. A stage is marked when its event happens; a
+  fast one (stage 1 in English on the desktop) may pass before a frame paints
+  it. Once Angular has bootstrapped, the start screen goes in the next frame,
+  before that frame paints, as before. There is no «ready» stage and no fade:
+  a stage set then would never paint, and a 250 ms fade kept the first cards
+  hidden longer (it doubled `domMutationsToFirstCard` and
+  `cdTicksToFirstCard`).
 - Languages, by decision: the start screen's texts exist in Spanish and English
   only, inside the page (it shows before the app's translation files load).
-  The other UI languages show the start screen in English on purpose; the rest
-  of the app stays in the chosen language.
+  The head script reads the language chosen in the app from its own copy
+  (`iptvnator:preferred-language`, saved as the plain code, e.g. `es`) and
+  sets `<html data-sl="es">` when it starts with `es`. Without a copy it is
+  English, like the app, which does not follow the device language. The other
+  UI languages show the start screen in English on purpose; the rest of the
+  app stays in the chosen language.
 - Day or Night is the `splashScene` setting (Settings › Appearance, «Start
   screen», next to Theme; Night by default), not the theme. The settings load
   asynchronously, so the Appearance section copies the saved choice to
@@ -90,7 +107,9 @@ Electron first show and the performance journeys wait for that removal.
 - `tv-shell/tests/tv-splash.mjs` holds the bundle back and checks the scene,
   fonts, fit at 1280×720 and 960×540 and reduced motion;
   `tv-splash-scene.mjs` chooses Day and Night with the remote and checks every
-  frame of the next start.
+  frame of the next start; `tv-splash-stages.mjs` checks each stage's message,
+  battery and language (also chosen in Settings), and that the start screen
+  goes without a fade.
 
 This document records the current workspace-first shell contract. It is the
 stable replacement for the older UI refactor summary.

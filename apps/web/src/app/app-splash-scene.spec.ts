@@ -12,6 +12,7 @@ import {
 /** Runs the head script as the page does, before the app. */
 function runHeadScript(): string | undefined {
     delete document.documentElement.dataset['splash'];
+    delete document.documentElement.dataset['sl'];
     // Jest runs from the workspace root (see accent-text-usage.spec.ts).
     const code = readFileSync(
         join(process.cwd(), 'apps/web/src/assets/splash-scene.js'),
@@ -69,6 +70,46 @@ describe('start screen scene copy', () => {
         expect(() => runHeadScript()).not.toThrow();
         expect(read).toHaveBeenCalled();
         expect(document.documentElement.dataset['splash']).toBeUndefined();
+    });
+});
+
+describe('start screen language (head script)', () => {
+    const LANGUAGE_COPY = 'iptvnator:preferred-language';
+    const language = () => document.documentElement.dataset['sl'];
+    const device = (lang: string) =>
+        jest.spyOn(window.navigator, 'language', 'get').mockReturnValue(lang);
+
+    afterEach(() => {
+        jest.restoreAllMocks();
+        localStorage.removeItem(LANGUAGE_COPY);
+        delete document.documentElement.dataset['sl'];
+    });
+
+    it('uses the language chosen in the app', () => {
+        device('en-US');
+        localStorage.setItem(LANGUAGE_COPY, 'es');
+        runHeadScript();
+        expect(language()).toBe('es');
+    });
+
+    it('chosen English wins over a Spanish device', () => {
+        device('es-ES');
+        localStorage.setItem(LANGUAGE_COPY, 'en');
+        runHeadScript();
+        expect(language()).toBeUndefined();
+    });
+
+    it('without a copy it is English, like the app, whatever the device', () => {
+        device('es-MX');
+        runHeadScript();
+        expect(language()).toBeUndefined();
+    });
+
+    it('other app languages show English on purpose', () => {
+        device('es-ES');
+        localStorage.setItem(LANGUAGE_COPY, 'pt-BR');
+        runHeadScript();
+        expect(language()).toBeUndefined();
     });
 });
 

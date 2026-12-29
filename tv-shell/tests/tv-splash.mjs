@@ -154,6 +154,8 @@ const SCRIPTS = {
 function tryScript(page, text) {
     return page.evaluate(async (text) => {
         const msg = document.getElementById('sp-msg');
+        // The stage message is drawn by CSS (::before); the sample replaces it.
+        msg.style.setProperty('--m', 'none');
         msg.textContent = text;
         const style = getComputedStyle(msg);
         const font = `64px ${style.fontFamily}`;
@@ -354,7 +356,9 @@ for (const [width, height] of [
         `a too-long message is clipped inside the box (${long.shownLines} line(s) shown)`
     );
     await page.evaluate(() => {
-        document.getElementById('sp-msg').textContent = '';
+        const msg = document.getElementById('sp-msg');
+        msg.textContent = '';
+        msg.style.removeProperty('--m');
     });
 
     for (const file of ['splash-night.svg', 'splash-day.svg']) {

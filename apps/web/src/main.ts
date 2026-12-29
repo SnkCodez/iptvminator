@@ -6,6 +6,14 @@ import { appConfig, getInitialLanguage } from './app/app.config';
 import { prepareSourceConnection } from '@iptvnator/services/source-sync/connection';
 import { preparePlayerLoading } from './player-loading-rollback';
 
+// Start screen stages (index.html shows each one's message and battery):
+// 1 the app code runs, 2 Angular starts.
+// docs/architecture/workspace-shell.md#start-screen
+const splash = () => document.getElementById('initial-splash');
+const splashStage = (stage: number) =>
+    splash()?.setAttribute('data-st', String(stage));
+splashStage(1);
+
 const restoredHref = resolveRestoredRendererRoute(
     window.location.href,
     document.baseURI
@@ -28,16 +36,17 @@ Promise.all([
     registerAppDateLocale(getInitialLanguage()),
     prepareSourceConnection(window.__IPTVNATOR_CONFIG__?.BACKEND_URL),
 ])
-    .then(() => bootstrapApplication(AppComponent, appConfig))
     .then(() => {
-        // Splash is rendered eagerly by index.html so the user sees something
-        // immediately instead of a blank Material-grey background. Once Angular
-        // is bootstrapped, AppComponent has rendered and we can drop the
-        // splash. requestAnimationFrame ensures the swap happens after the
-        // first AppComponent paint, avoiding a flash of empty background
-        // between splash removal and Angular's first frame.
-        requestAnimationFrame(() => {
-            document.getElementById('initial-splash')?.remove();
-        });
+        splashStage(2);
+        return bootstrapApplication(AppComponent, appConfig);
+    })
+    .then(() => {
+        // The start screen is rendered eagerly by index.html so the user sees
+        // something immediately. Once Angular is bootstrapped, AppComponent
+        // has rendered and the start screen goes in the next frame, before
+        // that frame paints (no flash of empty background). There is no
+        // «ready» stage or fade: it would never paint, or would hide the
+        // first cards longer.
+        requestAnimationFrame(() => splash()?.remove());
     })
     .catch((err) => console.error(err));

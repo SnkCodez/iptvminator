@@ -47,7 +47,14 @@
 @keyframes sp-drop{from{opacity:0;transform:translateY(-.194em)}}
 @keyframes sp-in{from{opacity:0}}
 @keyframes sp-blink{to{visibility:hidden}}
-@media (prefers-reduced-motion:reduce){#initial-splash *{animation:none!important}#initial-splash{background-image:url(assets/splash/splash-night.svg#s)}[data-splash=day] #initial-splash{background-image:url(assets/splash/splash-day.svg#s)}}
+#sp-msg::before{content:var(--m)}
+html{--m:'Powering on…'}[data-sl=es]{--m:'Encendiendo…'}
+[data-st='1']{--m:'Reading the cartridge…'}[data-sl=es] [data-st='1']{--m:'Leyendo el cartucho…'}
+[data-st='2']{--m:'Loading your settings…'}[data-sl=es] [data-st='2']{--m:'Cargando tus ajustes…'}
+#sp-msg{animation:sp-ta .5s steps(12)}[data-st='1'] #sp-msg{animation-name:sp-tb}
+@keyframes sp-ta{from{clip-path:inset(0 100% 0 0)}}@keyframes sp-tb{from{clip-path:inset(0 100% 0 0)}}
+#sp-bat i:first-child,[data-st] #sp-bat i:nth-child(2),[data-st='2'] #sp-bat i:nth-child(3){background:var(--ink)}
+@media (prefers-reduced-motion:reduce){#initial-splash,#initial-splash *{animation:none!important}#initial-splash{background-image:url(assets/splash/splash-night.svg#s)}[data-splash=day] #initial-splash{background-image:url(assets/splash/splash-day.svg#s)}}
         </style>
     </head>
     <body class="mat-app-background">
