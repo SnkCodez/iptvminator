@@ -14,6 +14,8 @@
  *                              section and item, even when the rows above are not drawn yet
  *   Settings → General         (Android shell) Right from the section list reaches the shell
  *                              settings button, Down from it reaches Language, never the list
+ *   Settings, every section    Down passes every option to the last one, which stays on screen;
+ *                              Down there stays, Up returns to the option above (never the list)
  *
  *   node tests/tv-zones.mjs [--url http://127.0.0.1:43330] [--provider http://127.0.0.1:43331] [--shots dir]
  */
@@ -126,6 +128,7 @@ for (const [width, height] of [[1280, 720], [960, 540]]) {
     }
     if (ONLY === 'settings') {
         await settingsGeneral(width, height);
+        await settingsSectionsEnd(width, height);
         continue;
     }
     const context = await browser.newContext({ viewport: { width, height }, hasTouch: false });
@@ -257,6 +260,7 @@ for (const [width, height] of [[1280, 720], [960, 540]]) {
     await longLists(width, height);
     await openAndReturn(width, height);
     await settingsGeneral(width, height);
+    await settingsSectionsEnd(width, height);
 }
 
 // ------------------------------------------------------- Settings → General
@@ -296,6 +300,179 @@ async function settingsGeneral(width, height) {
     check(await focusedIs('[data-test-id="open-android-shell-settings"]') && await onScreen(),
         `Up from Language returns to the shell settings button, on screen (${say(up)})`);
     await page.screenshot({ path: join(SHOTS, `${width}x${height}-settings-general.png`) });
+    await context.close();
+}
+
+// ------------------------------------------------- Settings → the end of every section
+// Down at the end of a section's options used to fall back to the nearest element anywhere, and
+// that was the section list on the left ("About", "Connectivity"); Up then moved in that list. Down
+// now walks every option of the section to its last one, which stays on screen, and stops there.
+
+/** The focused element: a stable id, where it is (section list, options, elsewhere) and whether it shows. */
+function settingsStop(page) {
+    return page.evaluate(() => {
+        const list = 'app-workspace-settings-context-panel';
+        const a = document.activeElement;
+        if (!a || a === document.body) return { id: null, zone: 'none', label: '(nothing)' };
+        if (!a.dataset.zonesTestId) a.dataset.zonesTestId = String(Math.random()).slice(2);
+        const content = document.querySelector('.settings-content');
+        const r = a.getBoundingClientRect();
+        const base = content ? content.getBoundingClientRect().top : 0;
+        // The centre of the element shows the element itself (not the update notice or a toast).
+        const hit = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2);
+        return {
+            id: a.dataset.zonesTestId,
+            zone: a.closest(list) ? 'section list' : content && content.contains(a) ? 'options'
+                : a.closest('app-workspace-shell-header') ? 'top bar' : 'elsewhere',
+            label: (a.getAttribute('aria-label') || a.innerText || a.tagName).replace(/\s+/g, ' ').trim().slice(0, 40),
+            top: r.top - base,
+            bottom: r.bottom - base,
+            onScreen: r.width > 0 && r.top >= 0 && r.bottom <= innerHeight && !!hit && (a.contains(hit) || hit.contains(a)),
+            ring: a.classList.contains('tv-focus') || !!a.closest('.tv-focus'),
+            scroll: scrollOf(a),
+        };
+        // The scroll of the focused element's scrolling ancestors and the page.
+        function scrollOf(el) {
+            let sum = document.scrollingElement.scrollTop;
+            for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) {
+                if (n.scrollHeight > n.clientHeight) sum += n.scrollTop;
+            }
+            return Math.round(sum);
+        }
+    });
+}
+
+/** Every control of the section the remote can stop on (shared by the walk's start and its check). */
+function optionSelector() {
+    return 'a[href], button, input:not([type="hidden"]), select, textarea, [role="combobox"], [role="switch"], [role="slider"]';
+}
+
+/** The options of the section: every control the remote can stop on, top to bottom (offsets in the section). */
+function sectionOptions(page) {
+    return page.evaluate((selector) => {
+        const content = document.querySelector('.settings-content');
+        if (!content) return [];
+        const base = content.getBoundingClientRect().top;
+        return [...content.querySelectorAll(selector)]
+            .filter((e) => {
+                const r = e.getBoundingClientRect();
+                const s = getComputedStyle(e);
+                return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && !e.disabled &&
+                    e.getAttribute('aria-disabled') !== 'true' && !e.closest('[aria-hidden="true"], .cdk-visually-hidden');
+            })
+            .map((e) => {
+                const r = e.getBoundingClientRect();
+                return { label: (e.getAttribute('aria-label') || e.innerText || e.tagName).replace(/\s+/g, ' ').trim().slice(0, 40), top: r.top - base, bottom: r.bottom - base };
+            })
+            .sort((a, b) => a.top - b.top);
+    }, optionSelector());
+}
+
+/**
+ * Press `key` and wait until the focus and the scroll settle, as a person does between presses: a
+ * move that first scrolls looks again after the scroll, and a second press before that moves twice.
+ */
+async function settledPress(page, key) {
+    await page.keyboard.press(key);
+    let last = null;
+    for (let i = 0; i < 20; i++) {
+        await page.waitForTimeout(150);
+        const s = await settingsStop(page);
+        if (last && s.id === last.id && s.scroll === last.scroll) return s;
+        last = s;
+    }
+    return last;
+}
+
+/** Focus the section's first option (the entry from the section list lands level with the link). */
+function focusFirstOption(page) {
+    return page.evaluate((selector) => {
+        const content = document.querySelector('.settings-content');
+        const first = content && [...content.querySelectorAll(selector)]
+            .filter((e) => e.getBoundingClientRect().width > 1 && !e.disabled && e.getAttribute('aria-disabled') !== 'true')
+            .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
+        first?.focus();
+        return !!first;
+    }, optionSelector());
+}
+
+/** Do two stops or options share a row (offsets in the section, independent of the scroll)? */
+function overlaps(a, b) {
+    return a.bottom > b.top + 1 && a.top < b.bottom - 1;
+}
+
+async function settingsSectionsEnd(width, height) {
+    console.log('T. Settings, every section: Down walks every option to the last one and stays; Up returns to the option above');
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch: false, serviceWorkers: 'block' });
+    await context.addInitScript(() => {
+        window.TvShell = { postMessage() { /* the Android shell's bridge: nothing to do in Chromium */ } };
+    });
+    const page = await context.newPage();
+    await open(page, '/workspace/settings/general');
+    const sections = await page.evaluate(() => [...document.querySelectorAll('[data-test-id^="settings-section-"]')]
+        .map((e) => e.getAttribute('data-test-id').slice('settings-section-'.length))
+        .filter((id) => !id.startsWith('matches-')));
+    check(sections.length >= 6, `the section list shows the sections (${sections.join(', ')})`);
+    for (const id of sections) {
+        await open(page, '/workspace/settings/' + id);
+        if (!page.url().endsWith('/settings/' + id)) {
+            console.log(`    ${id}: not offered on the TV (opens ${new URL(page.url()).pathname})`);
+            continue;
+        }
+        if (!(await focusFirstOption(page))) {
+            // About in the browser and the TV shows text only (updating is in the desktop app).
+            console.log(`    ${id}: no options to walk on the TV`);
+            continue;
+        }
+        await page.waitForTimeout(200);
+        const stops = [await settingsStop(page)];
+        let left = null;
+        let still = 0;
+        for (let i = 0; i < 120; i++) {
+            const s = await settledPress(page, 'ArrowDown');
+            if (s.zone !== 'options') {
+                left = s;
+                break;
+            }
+            // The same option again: Down scrolled the page (text below the option) or stopped.
+            const before = stops[stops.length - 1];
+            if (s.id === before.id) {
+                if (s.scroll !== before.scroll) {
+                    still = 0;
+                    before.scroll = s.scroll;
+                } else if (++still >= 3) {
+                    break;
+                }
+                continue;
+            }
+            still = 0;
+            stops.push(s);
+        }
+        const last = stops[stops.length - 1];
+        check(!left, `${id}: Down never leaves the options` + (left ? ` (from "${last.label}" to [${left.zone}] "${left.label}")` : ''));
+        const options = await sectionOptions(page);
+        // Scroll-independent offsets: an option is passed when a stop sits on its row.
+        const missed = options.filter((o) => !stops.some((s) => overlaps(s, o)));
+        check(missed.length === 0, `${id}: Down passes every option (${stops.length} stops)` +
+            (missed.length ? ` — skipped: ${missed.slice(0, 4).map((o) => `"${o.label}"`).join(', ')}` : ''));
+        const bottom = options.length ? options[options.length - 1] : null;
+        const lastRow = options.filter((o) => bottom && overlaps(o, bottom) || bottom && o.bottom >= bottom.bottom - 1);
+        check(!!bottom && lastRow.some((o) => overlaps(last, o)),
+            `${id}: Down ends on the last option ("${last.label}"${bottom ? `, last is "${bottom.label}"` : ''})`);
+        const end = await settingsStop(page);
+        check(end.id === last.id && end.onScreen && end.ring, `${id}: the last option is on screen with the focus ring (${end.label})`);
+        const after = await settledPress(page, 'ArrowDown');
+        check(after.id === last.id && after.scroll === end.scroll,
+            `${id}: Down once more stays on "${last.label}" ([${after.zone}] "${after.label}")`);
+        const up = await settledPress(page, 'ArrowUp');
+        const previous = stops.length > 1 ? stops[stops.length - 2] : null;
+        // With a single option there is nothing above it in the section: Up leaves it upwards, to the
+        // top bar or a notice above the sections (a library retry, a restart notice), never the list.
+        check(previous ? up.zone === 'options' && up.id !== last.id && overlaps(up, previous)
+            : (up.zone === 'top bar' || up.zone === 'elsewhere') && up.top < last.top,
+            `${id}: Up returns to ${previous ? `the option above ("${previous.label}")` : 'the top bar'} ([${up.zone}] "${up.label}")`);
+        await page.screenshot({ path: join(SHOTS, `${width}x${height}-settings-end-${id}.png`) });
+    }
     await context.close();
 }
 

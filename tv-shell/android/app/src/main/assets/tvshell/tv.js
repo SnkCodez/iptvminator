@@ -784,12 +784,22 @@
     // card, and Right from the rail landed in the top bar. With the TV layout:
     //   rail     Up/Down step icon by icon in order and stop at the ends; Right enters the content
     //   content  Left may reach the rail (on the current section's icon), Up may reach the top bar;
-    //            Down and Right stay in the content
+    //            Down and Right stay in the content; in Settings, only Left reaches the section
+    //            list from a section's options
     //   top bar  Down returns to the content, Left may reach the rail, Up and Right stay in it
     // Overlays and fullscreen keep their own scope and are not affected.
     var RAIL_SELECTOR = '.app-rail';
     var HEADER_SELECTOR = 'app-workspace-shell-header';
     var lastContentFocus = null; // { el, path }: where Right from the rail returns to on this page
+
+    /**
+     * From a Settings section's options only Left reaches the list of sections beside them: Down
+     * at the last option stays there instead of falling back to the nearest entry ("About").
+     */
+    function fencedFromSections(from, el, dir) {
+        return dir !== 'left' && !!el.closest('app-workspace-settings-context-panel') &&
+            !from.closest('app-workspace-settings-context-panel');
+    }
 
     function zoneOf(el, rail, header) {
         if (!el || el === document.body) return null;
@@ -872,6 +882,7 @@
         var zone = zones ? zoneOf(exclude, zones.rail, zones.header) : null;
         if (zone === 'rail') return moveInRail(dir, exclude, zones);
         var allow = zone === 'content' || zone === 'header' ? function (el) {
+            if (zone === 'content' && fencedFromSections(exclude, el, dir)) return false;
             return zoneAllows(zone, zoneOf(el, zones.rail, zones.header), dir);
         } : null;
         // In the content a move first follows its own row or column (candidates in its beam): what
@@ -894,7 +905,8 @@
         var next;
         try {
             var along = guided ? function (el) {
-                return zoneOf(el, zones.rail, zones.header) === 'content' && beamsOverlap(dir, src, el.getBoundingClientRect());
+                return zoneOf(el, zones.rail, zones.header) === 'content' && !fencedFromSections(exclude, el, dir) &&
+                    beamsOverlap(dir, src, el.getBoundingClientRect());
             } : null;
             next = findNext(dir, src, scope, exclude, along || allow);
             var scrollAlong = guided && !next ? scrolledAncestor(exclude, dir) : null;
