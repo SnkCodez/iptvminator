@@ -451,11 +451,16 @@
 
     /**
      * Is `el` an entry of a list running along `dir`: a row of cards for Left/Right, a column of
-     * entries for Up/Down? Its peers share its tag and first class and line up with it.
+     * entries for Up/Down? Its peers share its tag and first class and line up with it. In
+     * Settings, a radio group whose choices wrap into rows is one option, not a column: rows that
+     * start at the same left edge only line up by chance (the theme cards, the System theme's
+     * light/dark choices). Elsewhere (the player's settings panel, in a column or in wrapped rows
+     * when the player is small) the end of a group stays the end of the list.
      */
     function isListItem(el, dir) {
         var token = el && el.classList && el.classList[0];
         if (!token || !window.CSS || !CSS.escape) return false;
+        if ((dir === 'up' || dir === 'down') && inWrappedChoices(el)) return false;
         var sel = el.tagName.toLowerCase() + '.' + CSS.escape(token);
         var r = el.getBoundingClientRect();
         var vertical = dir === 'up' || dir === 'down';
@@ -471,6 +476,24 @@
             return false;
         }
         return false;
+    }
+
+    /** Is `el` a choice of a Settings radio group laid out in rows (not a single column)? */
+    function inWrappedChoices(el) {
+        return inRows(el.closest('.settings-content [role="radiogroup"]'));
+    }
+
+    /**
+     * Do two choices of `group` sit side by side? Asked of the whole group, so a choice left alone
+     * on the last row of a wrapped group still counts as one of its rows.
+     */
+    function inRows(group) {
+        return !!group && Array.prototype.some.call(group.querySelectorAll('[role="radio"]'), function (a, i, all) {
+            return a.getBoundingClientRect().width > 0 && Array.prototype.some.call(all, function (b, j) {
+                return j > i && b.getBoundingClientRect().width > 0 &&
+                    Math.abs(b.getBoundingClientRect().top - a.getBoundingClientRect().top) < 2;
+            });
+        });
     }
 
     function scrollInDirection(scroller, dir, item) {

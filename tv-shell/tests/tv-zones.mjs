@@ -137,6 +137,10 @@ for (const [width, height] of [[1280, 720], [960, 540]]) {
         await settingsFastKeys(width, height);
         continue;
     }
+    if (ONLY === 'system') {
+        await settingsSystemPair(width, height);
+        continue;
+    }
     const context = await browser.newContext({ viewport: { width, height }, hasTouch: false });
     const page = await context.newPage();
     console.log('0. no source yet: Right from the rail enters the welcome (a role="status" region)');
@@ -268,6 +272,7 @@ for (const [width, height] of [[1280, 720], [960, 540]]) {
     await settingsGeneral(width, height);
     await settingsSectionsEnd(width, height);
     await settingsFastKeys(width, height);
+    await settingsSystemPair(width, height);
 }
 
 // ------------------------------------------------------- Settings → General
@@ -644,6 +649,80 @@ async function settingsFastKeys(width, height) {
         check(after.length === 0, `${id}: the focus stops soon after the key is released` +
             (after.length ? ` (${after.length} more moves after 400 ms: ${after.map((f) => f.label).join(' > ')})` : ''));
     }
+    await context.close();
+}
+
+// ------------------------------------- Settings → Appearance, the System theme's pair
+// With the System theme, Appearance shows which theme to use in light and in dark mode: two rows of
+// choices (a radio group each) that wrap. A choice with nothing straight below it (at 1280×720 the
+// bottom-left one, the accent row sits further right) counted as the end of a list, and Down only
+// scrolled the page. Down from every choice now reaches an option below it, and Up comes back.
+
+async function settingsSystemPair(width, height) {
+    console.log('V. Settings → Appearance, System theme: Down from every light/dark choice reaches an option below, Up returns');
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch: false, serviceWorkers: 'block' });
+    await context.addInitScript(() => {
+        window.TvShell = { postMessage() { /* the Android shell's bridge: nothing to do in Chromium */ } };
+    });
+    const page = await context.newPage();
+    await open(page, '/workspace/settings/appearance');
+    const system = page.locator('.theme-palette--system');
+    if ((await system.count()) !== 1) {
+        check(false, 'Appearance shows the System theme');
+        await context.close();
+        return;
+    }
+    if (!(await system.evaluate((e) => e.classList.contains('theme-palette--selected')))) {
+        await system.focus();
+        await page.keyboard.press('Enter');
+        await page.waitForTimeout(500);
+    }
+    // Ids for every choice, whatever rows the section has around them.
+    const choices = await page.evaluate(() => [...document.querySelectorAll('.system-pair__option')]
+        .filter((e) => e.getBoundingClientRect().width > 1)
+        .map((e) => {
+            if (!e.dataset.zonesTestId) e.dataset.zonesTestId = String(Math.random()).slice(2);
+            return e.dataset.zonesTestId;
+        }));
+    check(choices.length >= 2, `the System theme shows its light and dark choices (${choices.length})`);
+    const stuck = [];
+    const noReturn = [];
+    for (const id of choices) {
+        await refocus(page, id);
+        const from = await settingsStop(page);
+        const down = await settledPress(page, 'ArrowDown');
+        if (down.zone !== 'options' || down.id === from.id || down.top < from.bottom - 1) {
+            stuck.push(`"${from.label}" to [${down.zone}] "${down.label}"`);
+            continue;
+        }
+        const up = await settledPress(page, 'ArrowUp');
+        const isChoice = await page.evaluate(() => !!document.activeElement?.matches('.system-pair__option'));
+        if (!isChoice) noReturn.push(`"${from.label}" > "${down.label}" > [${up.zone}] "${up.label}"`);
+    }
+    check(stuck.length === 0, `Down from each of ${choices.length} choices reaches an option below it` +
+        (stuck.length ? ` — not from ${stuck.join(', ')}` : ''));
+    check(noReturn.length === 0, 'Up from there returns to a light/dark choice' +
+        (noReturn.length ? ` — not ${noReturn.join(', ')}` : ''));
+    // The theme cards are a radio group that wraps too: Down from every card reaches an option
+    // below (from System, the wide card under the others: the light/dark choices).
+    const cards = await page.evaluate(() => [...document.querySelectorAll('.theme-palette')]
+        .filter((e) => e.getBoundingClientRect().width > 1)
+        .map((e) => {
+            if (!e.dataset.zonesTestId) e.dataset.zonesTestId = String(Math.random()).slice(2);
+            return e.dataset.zonesTestId;
+        }));
+    const cardStuck = [];
+    for (const id of cards) {
+        await refocus(page, id);
+        const from = await settingsStop(page);
+        const down = await settledPress(page, 'ArrowDown');
+        if (down.zone !== 'options' || down.id === from.id || down.top < from.bottom - 1) {
+            cardStuck.push(`"${from.label}" to [${down.zone}] "${down.label}"`);
+        }
+    }
+    check(cards.length > 0 && cardStuck.length === 0, `Down from each of ${cards.length} theme cards reaches an option below it` +
+        (cardStuck.length ? ` — not from ${cardStuck.join(', ')}` : ''));
+    await page.screenshot({ path: join(SHOTS, `${width}x${height}-settings-system-pair.png`) });
     await context.close();
 }
 
