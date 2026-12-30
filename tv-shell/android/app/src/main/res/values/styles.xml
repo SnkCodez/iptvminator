@@ -12,6 +12,18 @@
         <item name="android:windowAnimationStyle">@null</item>
     </style>
 
+    <!-- The main screen opens in the start screen scene's top colour, Night by default; the
+         system splash screen (Android 12+) takes it from the window. MainActivity switches
+         to Day from the page's last report; from Android 13 the system remembers it
+         (setSplashScreenTheme). Other screens keep Theme.TvShell (black). -->
+    <style name="Theme.TvShell.Start">
+        <item name="android:windowBackground">@color/dialioplayer_start_night</item>
+    </style>
+
+    <style name="Theme.TvShell.Start.Day">
+        <item name="android:windowBackground">@color/dialioplayer_start_day</item>
+    </style>
+
     <style name="SettingsSection">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>

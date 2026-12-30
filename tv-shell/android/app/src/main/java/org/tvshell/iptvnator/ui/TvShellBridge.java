@@ -36,6 +36,12 @@ final class TvShellBridge {
                 // splash-signal.js: the page's start screen can be seen (EarlySplash).
                 activity.onSplashShown();
                 break;
+            case "splashScene": {
+                // splash-signal.js: Day or Night, for the native start screen of the next start.
+                String scene = args.size() == 2 ? StartScreenScene.fromPage(args.get(1)) : null;
+                if (scene != null) activity.onStartScreenScene(scene);
+                break;
+            }
             case "channelLog": {
                 // Channel up/down diagnostics from tv.js: short fixed words only, never page data.
                 String text = stringAt(args, 1);

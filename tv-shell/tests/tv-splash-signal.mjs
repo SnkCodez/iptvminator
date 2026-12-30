@@ -12,6 +12,9 @@
  *                               still) have arrived and are loaded
  *   while it is up              #initial-splash is still in the page
  *   every scene                 night, day and the still one (reduced motion)
+ *   Day or Night                ["splashScene", …] with the chosen scene at
+ *                               once, and the new one when the app is left
+ *                               after a change (commit 4b)
  *
  * Android then waits for the WebView to confirm a drawn frame (EarlySplash,
  * 1 s at most); that half is checked by EarlySplashTest.
@@ -61,8 +64,13 @@ async function run(browser, { width, height, label, day, calm }) {
             else localStorage.removeItem(key);
             const sent = [];
             window.__sent = sent;
+            window.__scenes = [];
             window.TvShell = {
                 postMessage(m) {
+                    if (m.startsWith('["splashScene"')) {
+                        window.__scenes.push(JSON.parse(m)[1]);
+                        return;
+                    }
                     if (m !== '["splashShown"]') return;
                     const entries = performance.getEntriesByType('resource');
                     const scene = entries.find((e) =>
@@ -120,7 +128,32 @@ async function run(browser, { width, height, label, day, calm }) {
     );
     await page.waitForTimeout(500);
     const sent = await page.evaluate(() => window.__sent);
+    // Day/Night for the native start screen of the next start: at once, and,
+    // after a change made in Settings (the copy), when the app is left.
+    const scenes = await page.evaluate(
+        ([key, next]) => {
+            const atStart = window.__scenes.slice();
+            localStorage.setItem(key, next);
+            Object.defineProperty(document, 'visibilityState', {
+                configurable: true,
+                get: () => 'hidden',
+            });
+            document.dispatchEvent(new Event('visibilitychange'));
+            return { atStart, afterLeaving: window.__scenes.slice() };
+        },
+        [SCENE_KEY, day ? 'night' : 'day']
+    );
     await context.close();
+    const chosen = day ? 'day' : 'night';
+    const changed = day ? 'night' : 'day';
+    check(
+        scenes.atStart.length === 1 && scenes.atStart[0] === chosen,
+        `${label}: reports the chosen scene at once (${scenes.atStart.join(', ')})`
+    );
+    check(
+        scenes.afterLeaving.join() === [chosen, changed].join(),
+        `${label}: a scene changed in Settings is reported when the app is left (${scenes.afterLeaving.join(', ')})`
+    );
 
     // The app code arrives well after the 5 sends (≈ 1 s + 4 × 200 ms).
     check(sent.length === 5, `${label}: sent 5 times (${sent.length})`);

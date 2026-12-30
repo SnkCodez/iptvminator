@@ -1,14 +1,18 @@
 /**
  * Writes the start screen scenes, apps/web/src/assets/splash/splash-day.svg
  * and splash-night.svg, from one drawing: the two differ only in colours (and
- * the night's stars). Edit the drawing here and regenerate; do not edit the
- * SVG files by hand. See docs/architecture/workspace-shell.md#start-screen.
+ * the night's stars). From the same drawing it writes the TV app's still
+ * versions (tv-shell/android/app/src/main/res/drawable/dialioplayer_start_*.xml)
+ * and their window colours (res/values/dialioplayer_start_colours.xml). Edit the
+ * drawing here and regenerate; do not edit those files by hand. See
+ * docs/architecture/workspace-shell.md#start-screen.
  *
  * Usage:
- *   node tools/splash/gen-splash.mjs [outDir]     write the two SVGs
- *   node tools/splash/gen-splash.mjs --check      fail if the saved SVGs no
+ *   node tools/splash/gen-splash.mjs [outDir]     write the files
+ *   node tools/splash/gen-splash.mjs --check      fail if the saved files no
  *                                                 longer match this drawing
- * outDir defaults to apps/web/src/assets/splash.
+ * Without outDir the SVGs go to apps/web/src/assets/splash and the Android
+ * files to tv-shell/android/app/src/main/res; with it, all go to outDir.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -190,31 +194,168 @@ function scene(c) {
     return s.join('\n') + '\n';
 }
 
+/** A rectangle as path data. */
+const box = (x, y, w, h) => `M${x},${y}h${w}v${h}h${-w}z`;
+/** A rectangle with round corners (radius r) as path data. */
+const roundBox = (x, y, w, h, r) =>
+    `M${x + r},${y}h${w - 2 * r}a${r},${r} 0,0 1,${r},${r}v${h - 2 * r}` +
+    `a${r},${r} 0,0 1,${-r},${r}h${-(w - 2 * r)}a${r},${r} 0,0 1,${-r},${-r}` +
+    `v${-(h - 2 * r)}a${r},${r} 0,0 1,${r},${-r}z`;
+
+/**
+ * The same scene as an Android VectorDrawable for the TV's native start
+ * screen (shown until the page's own start screen is drawn): the first frame
+ * of the 1280×720 middle of the SVG, so without the hero (still off screen
+ * then), the title or the message box, and with every star lit. Shapes of
+ * one colour share a path; the road dashes are boxes (no dash arrays here).
+ */
+function vector(c) {
+    const p = [];
+    const fill = (colour, d) =>
+        p.push(
+            `    <path android:fillColor="${colour}" android:pathData="${d}"/>`
+        );
+    const framed = (colour, d) =>
+        p.push(
+            `    <path android:fillColor="${colour}" android:strokeColor="${c.line}" android:strokeWidth="4" android:pathData="${d}"/>`
+        );
+    const bands = [0, 110, 220, 317, 440];
+    c.sky.forEach((colour, i) =>
+        fill(colour, box(0, bands[i], 1280, bands[i + 1] - bands[i]))
+    );
+    p.push(
+        '    <group android:translateX="544" android:translateY="268" android:scaleX="12" android:scaleY="12">',
+        `        <path android:fillColor="${c.sun}" android:pathData="M4 1h8v1h1v1h1v1h1v8h-1v1h-1v1h-1v1h-8v-1h-1v-1h-1v-1h-1v-8h1v-1h1v-1h1z"/>`,
+        '    </group>'
+    );
+    if (c.stars) {
+        fill('#FFF4EA', STARS.map(([x, y, z]) => box(x, y, z, z)).join(''));
+    }
+    fill(
+        c.cloud,
+        [
+            [160, 70, 96, 16],
+            [176, 54, 96, 16],
+            [208, 54, 96, 16],
+            [1000, 110, 128, 16],
+            [1032, 94, 128, 16],
+            [1064, 94, 128, 16],
+        ]
+            .map(([x, y, w, h]) => box(x, y, w, h))
+            .join('')
+    );
+    const chimneys = HOUSES.filter((h) => h[5] !== null).map(([, y, , , , x]) =>
+        box(x, y - 18, 12, 18)
+    );
+    fill(c.line, chimneys.join(''));
+    framed(
+        c.house,
+        HOUSES.map(([x, y, w, h]) => box(x + 2, y + 2, w - 4, h - 4)).join('')
+    );
+    for (const lit of [1, 0]) {
+        fill(
+            lit ? c.win : c.line,
+            HOUSES.flatMap(([x, y, , , wins]) =>
+                wins
+                    .map((on, i) =>
+                        on === lit ? box(x + 14 + i * 26, y + 16, 12, 12) : ''
+                    )
+                    .filter(Boolean)
+            ).join('')
+        );
+    }
+    const trees = [560, 680];
+    framed(
+        c.light,
+        trees.map((x) => roundBox(x + 2, 374, 60, 48, 12)).join('')
+    );
+    fill(c.house, trees.map((x) => roundBox(x + 12, 384, 48, 36, 8)).join(''));
+    fill(c.line, trees.map((x) => box(x + 24, 424, 16, 16)).join(''));
+    fill(c.ground, box(0, 440, 1280, 280));
+    // The pattern's dots: every 40 px from (20, 20), below the ground line.
+    const dots = [];
+    for (let y = 460; y < 720; y += 40) {
+        for (let x = 20; x < 1280; x += 40) {
+            dots.push(`M${x - 2},${y}a2,2 0,1 0,4,0a2,2 0,1 0,-4,0`);
+        }
+    }
+    fill(c.dot, dots.join(''));
+    fill(c.line, box(0, 440, 1280, 4));
+    fill(c.road, box(0, 512, 1280, 32));
+    // Dashes of 12 every 24 px from x = -640, 4 px high, centred on 510 and 546.
+    const dashes = [];
+    for (let x = 8; x < 1280; x += 24) {
+        dashes.push(box(x, 508, 12, 4), box(x, 544, 12, 4));
+    }
+    fill(c.dash, dashes.join(''));
+    return (
+        '<?xml version="1.0" encoding="utf-8"?>\n' +
+        '<!-- Generated by tools/splash/gen-splash.mjs: do not edit by hand. -->\n' +
+        '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n' +
+        '    android:width="960dp"\n' +
+        '    android:height="540dp"\n' +
+        '    android:viewportWidth="1280"\n' +
+        '    android:viewportHeight="720">\n' +
+        p.join('\n') +
+        '\n</vector>\n'
+    );
+}
+
+/**
+ * The window colours of the start screen (the same as the PC window's): the
+ * day's cream ground and the night's top sky, for the TV app's window, system
+ * splash screen and WebView before the start screen is drawn.
+ */
+const WINDOW = { day: C.day.ground, night: C.night.sky[0] };
+
+function colours() {
+    return (
+        '<?xml version="1.0" encoding="utf-8"?>\n' +
+        '<!-- Generated by tools/splash/gen-splash.mjs: do not edit by hand. -->\n' +
+        '<resources>\n' +
+        `    <color name="dialioplayer_start_day">${WINDOW.day}</color>\n` +
+        `    <color name="dialioplayer_start_night">${WINDOW.night}</color>\n` +
+        // The spinner on the cream of Day: the scene's ink (on Night it keeps the theme's).
+        `    <color name="dialioplayer_start_day_ink">${C.day.line}</color>\n` +
+        '</resources>\n'
+    );
+}
+
+const ANDROID_RES = path.join(ROOT, 'tv-shell/android/app/src/main/res');
+// With an outDir, every file goes there (to look at them without touching the repository).
+const at = (dir, name) => path.join(outArg ? out : dir, name);
 const files = {
-    'splash-day.svg': scene(C.day),
-    'splash-night.svg': scene(C.night),
+    [at(out, 'splash-day.svg')]: scene(C.day),
+    [at(out, 'splash-night.svg')]: scene(C.night),
+    [at(path.join(ANDROID_RES, 'drawable'), 'dialioplayer_start_day.xml')]:
+        vector(C.day),
+    [at(path.join(ANDROID_RES, 'drawable'), 'dialioplayer_start_night.xml')]:
+        vector(C.night),
+    [at(path.join(ANDROID_RES, 'values'), 'dialioplayer_start_colours.xml')]:
+        colours(),
 };
 if (CHECK) {
     // Line endings do not count: git may check the files out with CRLF.
-    const stale = Object.entries(files).filter(([name, text]) => {
-        const file = path.join(out, name);
+    const stale = Object.entries(files).filter(([file, text]) => {
         return (
             !existsSync(file) ||
             readFileSync(file, 'utf8').replace(/\r\n/g, '\n') !== text
         );
     });
-    for (const [name] of stale) {
-        console.error(`${name} does not match tools/splash/gen-splash.mjs`);
+    for (const [file] of stale) {
+        console.error(
+            `${path.relative(ROOT, file)} does not match tools/splash/gen-splash.mjs`
+        );
     }
     if (stale.length) {
         console.error('Run: node tools/splash/gen-splash.mjs');
         process.exit(1);
     }
-    console.log('splash SVGs match the drawing');
+    console.log('splash scenes match the drawing');
 } else {
-    mkdirSync(out, { recursive: true });
-    for (const [name, text] of Object.entries(files)) {
-        writeFileSync(path.join(out, name), text);
+    for (const [file, text] of Object.entries(files)) {
+        mkdirSync(path.dirname(file), { recursive: true });
+        writeFileSync(file, text);
     }
-    console.log('written to', out);
+    console.log('written:', Object.keys(files).length, 'files');
 }

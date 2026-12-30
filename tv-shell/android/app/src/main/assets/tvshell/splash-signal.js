@@ -9,6 +9,9 @@
  * the bridge, or if anything fails, nothing is sent and «Cargando» stays until
  * the app is ready, as before.
  *
+ * Also sends ["splashScene", "day" | "night"] so the native start screen of
+ * the next start shows the chosen scene (StartScreenScene.java).
+ *
  * Added by the shell next to tv.js (ShellSite, devserver/server.mjs), or at
  * document start on a hosted page. ES5 on purpose: the oldest WebView the
  * shell supports (Android 7.1) runs it. docs/architecture/workspace-shell.md
@@ -96,11 +99,56 @@
         );
     }
 
+    /*
+     * Day or Night, for the native start screen of the next start: the saved
+     * copy the page's head script reads (its key, in app-splash-scene.ts, ends
+     * in ".splashScene"), so a change made in Settings counts; without it, what
+     * the head script set on <html>. Night unless Day, as in the page.
+     */
+    function chosenScene() {
+        try {
+            var store = window.localStorage;
+            for (var i = 0; i < store.length; i++) {
+                var key = store.key(i);
+                if (/\.splashScene$/.test(key))
+                    return store.getItem(key) === 'day' ? 'day' : 'night';
+            }
+        } catch (e) {
+            // No storage: what the page shows.
+        }
+        return document.documentElement.getAttribute('data-splash') === 'day'
+            ? 'day'
+            : 'night';
+    }
+
+    var reported = null;
+    function reportScene() {
+        var scene = chosenScene();
+        if (scene === reported) return;
+        try {
+            bridge.postMessage(JSON.stringify(['splashScene', scene]));
+            reported = scene;
+        } catch (e) {
+            // The next start shows the last scene Android heard.
+        }
+    }
+
     try {
         if (document.readyState === 'loading')
             document.addEventListener('DOMContentLoaded', start);
         else start();
     } catch (e) {
         // Never break the page.
+    }
+    try {
+        // At once (the copy is read before the first frame), and when the app is
+        // left: a choice changed in Settings is then saved for the next start.
+        reportScene();
+        document.addEventListener('visibilitychange', function () {
+            if (document.visibilityState === 'hidden') reportScene();
+        });
+        window.addEventListener('pagehide', reportScene);
+    } catch (e) {
+        // The next start shows the last scene Android heard.
     }
 })();

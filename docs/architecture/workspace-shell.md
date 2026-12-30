@@ -116,7 +116,22 @@ Electron first show and the performance journeys wait for that removal.
   page is shown (Android gives no document id to tell them apart): then the
   new start screen may show for a moment before its scene or fonts arrive.
   Repeating the signal does not widen this gap: the old page's timers end
-  with it. Without the signal or the confirmation, «Cargando» stays
+  with it. The native screen itself is a still of the scene (its first
+  frame, without the hero or the title) with a small spinner:
+  `res/drawable/dialioplayer_start_{day,night}.xml`, generated with the SVGs
+  by `tools/splash/gen-splash.mjs` and checked by its `--check`, with the
+  window colours (`res/values/dialioplayer_start_colours.xml`: Day cream
+  `#FBE9D7`, Night `#0F0B22`). `splash-signal.js` also sends
+  `["splashScene", "day" | "night"]` at once and when the app is left (the
+  page's copy, so a change in Settings counts); Android keeps it in its
+  preferences (`ui/StartScreenScene.java`) and opens the next start with
+  that scene: the activity theme (`Theme.TvShell.Start` or `.Day`, set
+  before the window is drawn), the native screen and the WebView's
+  background, and from Android 13 the system splash screen
+  (`setSplashScreenTheme`). Before Android 13 the system's starting window,
+  drawn before the app runs, always uses the manifest's Night: with Day
+  chosen, a short Night flash remains there. Without the signal or the
+  confirmation, «Cargando» stays
   until the app is ready, as before. The file is outside the web bundles and
   adds nothing to `renderer.initialBytes`.
 - Font licences: `THIRD_PARTY_NOTICES.md`, and each font's `LICENSE` is copied

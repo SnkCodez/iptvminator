@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+: the system splash screen in the start screen scene's colour (its icon
+         stays the app icon). Same names as in values/styles.xml, with the splash colour added;
+         MainActivity hands the Day one to setSplashScreenTheme on Android 13+. -->
+    <style name="Theme.TvShell.Start">
+        <item name="android:windowBackground">@color/dialioplayer_start_night</item>
+        <item name="android:windowSplashScreenBackground">@color/dialioplayer_start_night</item>
+    </style>
+
+    <style name="Theme.TvShell.Start.Day">
+        <item name="android:windowBackground">@color/dialioplayer_start_day</item>
+        <item name="android:windowSplashScreenBackground">@color/dialioplayer_start_day</item>
+    </style>
+</resources>

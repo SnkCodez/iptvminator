@@ -6,8 +6,8 @@ import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.graphics.Bitmap;
-import android.graphics.Color;
 import android.net.Uri;
+import android.content.res.ColorStateList;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -32,6 +32,8 @@ import android.webkit.WebViewClient;
 import android.webkit.ValueCallback;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.activity.ComponentActivity;
@@ -174,8 +176,11 @@ public class MainActivity extends ComponentActivity {
     @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
         prefs = new Prefs(this);
+        // Day chosen: the window is cream from its first frame. Before Android 13 the system's
+        // own starting window, drawn before the app runs, still shows the manifest's Night.
+        if (StartScreenScene.isDay(prefs.startScreenScene())) setTheme(R.style.Theme_TvShell_Start_Day);
+        super.onCreate(savedInstanceState);
         pairing = new HostedPairingFlow(this);
         libraryQrScanner = new LibraryQrScanner(this, prefs, pairing);
         nativePlaybackCheckpoints = new NativePlaybackCheckpoints(this);
@@ -199,6 +204,7 @@ public class MainActivity extends ComponentActivity {
         tvDevice = Prefs.isTvDevice(this);
         touchWindowInsets = new TouchWindowInsets(this, root);
         splash = findViewById(R.id.splash);
+        applyStartScreenScene();
         errorPanel = findViewById(R.id.error_panel);
         errorText = findViewById(R.id.error_text);
         Button retry = findViewById(R.id.error_retry);
@@ -247,7 +253,8 @@ public class MainActivity extends ComponentActivity {
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setJavaScriptCanOpenWindowsAutomatically(false);
         s.setUserAgentString(s.getUserAgentString() + " IPTVnator/" + versionName());
-        webView.setBackgroundColor(Color.BLACK);
+        // Behind the page until it draws: the start screen's colour, not black (no dark flash on Day).
+        webView.setBackgroundColor(getColor(startScreenColour()));
         webView.setFocusable(true);
         webView.setFocusableInTouchMode(true);
         webView.setWebViewClient(new WebViewClient() {
@@ -983,6 +990,41 @@ public class MainActivity extends ComponentActivity {
                 if (earlySplash.confirmed(load)) splash.setVisibility(View.GONE);
             }
         });
+    }
+
+    /** The page's Day/Night choice (splash-signal.js): kept for the next start, shown now. */
+    void onStartScreenScene(String scene) {
+        if (scene.equals(prefs.startScreenScene())) return;
+        prefs.setStartScreenScene(scene);
+        applyStartScreenScene();
+    }
+
+    /**
+     * Day or Night, as the page last reported it, on the native start screen and the window
+     * behind it; from Android 13 also on the system splash screen of the next start (the system
+     * keeps that choice). Before the first report it is Night, as in the page.
+     */
+    private void applyStartScreenScene() {
+        boolean day = StartScreenScene.isDay(prefs.startScreenScene());
+        int colour = startScreenColour();
+        getWindow().setBackgroundDrawableResource(colour);
+        splash.setBackgroundResource(colour);
+        if (webView != null) webView.setBackgroundColor(getColor(colour));
+        ((ImageView) findViewById(R.id.splash_scene)).setImageResource(
+            day ? R.drawable.dialioplayer_start_day : R.drawable.dialioplayer_start_night);
+        // The theme's light blue barely shows on the cream: the scene's ink there.
+        ((ProgressBar) findViewById(R.id.splash_spinner)).setIndeterminateTintList(
+            day ? ColorStateList.valueOf(getColor(R.color.dialioplayer_start_day_ink)) : null);
+        if (Build.VERSION.SDK_INT >= 33) {
+            getSplashScreen().setSplashScreenTheme(
+                day ? R.style.Theme_TvShell_Start_Day : R.style.Theme_TvShell_Start);
+        }
+    }
+
+    /** The window colour of the chosen start screen scene (cream for Day, deep blue for Night). */
+    private int startScreenColour() {
+        return StartScreenScene.isDay(prefs.startScreenScene())
+            ? R.color.dialioplayer_start_day : R.color.dialioplayer_start_night;
     }
 
     void onWebAppReady() {

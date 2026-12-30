@@ -16,6 +16,8 @@ public class Prefs {
     public static final String KEY_SERVER_PORT = "serverPort";
     private static final String KEY_NATIVE_PLAYBACK = "native_playback";
     public static final String KEY_DEBUG = "webDebug";
+    /** The page's last Day/Night report, for the native start screen (ui/StartScreenScene). */
+    private static final String KEY_START_SCREEN_SCENE = "dialioplayer.startScreenScene";
 
     public static final int DEFAULT_LAYOUT_WIDTH = 1280;
 
@@ -126,5 +128,14 @@ public class Prefs {
 
     public void setWebDebug(boolean value) {
         prefs.edit().putBoolean(KEY_DEBUG, value).apply();
+    }
+
+    /** "day" or "night" as the page last reported it; null before the first report. */
+    public String startScreenScene() {
+        return prefs.getString(KEY_START_SCREEN_SCENE, null);
+    }
+
+    public void setStartScreenScene(String scene) {
+        prefs.edit().putString(KEY_START_SCREEN_SCENE, scene).apply();
     }
 }
