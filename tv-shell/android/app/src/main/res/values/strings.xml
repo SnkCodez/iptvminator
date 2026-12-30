@@ -147,6 +147,7 @@
     <string name="native_playback_picture_description">Picture: %1$s</string>
     <string name="native_playback_player">Player</string>
     <string name="native_playback_exit_hint">Press Back again to exit</string>
+    <string name="native_channel_minutes_left">%1$d min left</string>
     <string name="native_timeline_rewind">Press twice to rewind</string>
     <string name="native_timeline_forward">Press twice to fast-forward</string>
     <string name="native_timeline_jump">OK to jump · Back to cancel</string>

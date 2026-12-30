@@ -236,6 +236,51 @@ describe('RemoteControlEvents HTTP endpoints', () => {
         });
     });
 
+    it('never publishes the channel logo on the local network API', async () => {
+        jest.useFakeTimers();
+        jest.setSystemTime(new Date('2026-07-25T10:00:00.000Z'));
+        bootstrapRemoteControl();
+        const updateStatus = getIpcListener('REMOTE_CONTROL_STATUS_UPDATE');
+
+        jest.setSystemTime(new Date('2026-07-25T10:01:00.000Z'));
+        updateStatus(
+            {},
+            {
+                portal: 'xtream',
+                isLiveView: true,
+                channelName: 'News',
+                channelNumber: 4,
+                channelLogo: 'http://logos.example.test/news.png',
+                epgTitle: 'Morning',
+                epgStart: '2026-07-25T09:00:00.000Z',
+                epgEnd: '2026-07-25T11:00:00.000Z',
+                supportsVolume: false,
+            }
+        );
+        const live = await invokeHttpHandler(REMOTE_CONTROL_PATHS.STATUS, {
+            method: 'GET',
+        });
+        updateStatus({}, { channelLogo: 'http://logos.example.test/2.png' });
+        const patched = await invokeHttpHandler(REMOTE_CONTROL_PATHS.STATUS, {
+            method: 'GET',
+        });
+
+        const expected = JSON.stringify({
+            portal: 'xtream',
+            isLiveView: true,
+            supportsVolume: false,
+            updatedAt: '2026-07-25T10:01:00.000Z',
+            channelName: 'News',
+            channelNumber: 4,
+            epgTitle: 'Morning',
+            epgStart: '2026-07-25T09:00:00.000Z',
+            epgEnd: '2026-07-25T11:00:00.000Z',
+        });
+        expect(live.response?.body).toBe(expected);
+        expect(String(patched.response?.body)).not.toContain('channelLogo');
+        expect(String(patched.response?.body)).not.toContain('logos.example.test');
+    });
+
     it('clears now-playing fields when a non-live snapshot arrives', async () => {
         jest.useFakeTimers();
         jest.setSystemTime(new Date('2026-07-25T10:00:00.000Z'));

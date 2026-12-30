@@ -916,6 +916,10 @@ export class LiveStreamLayoutComponent
                 isLiveView: true,
                 channelName: selectedItem?.title ?? selectedItem?.name,
                 channelNumber: currentIndex >= 0 ? currentIndex + 1 : undefined,
+                channelLogo:
+                    selectedItem?.poster_url?.trim() ||
+                    selectedItem?.stream_icon?.trim() ||
+                    undefined,
                 epgTitle: activeProgram?.title,
                 epgStart: activeProgram?.start,
                 epgEnd: this.getProgramStop(activeProgram),

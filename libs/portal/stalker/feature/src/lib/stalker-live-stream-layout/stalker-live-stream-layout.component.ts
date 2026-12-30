@@ -969,6 +969,7 @@ export class StalkerLiveStreamLayoutComponent
                 isLiveView: true,
                 channelName: selectedItem.o_name || selectedItem.name,
                 channelNumber: currentIndex >= 0 ? currentIndex + 1 : undefined,
+                channelLogo: selectedItem.logo?.trim() || undefined,
                 epgTitle: currentProgram?.title,
                 epgStart: currentProgram?.start,
                 epgEnd: currentProgram?.stop,

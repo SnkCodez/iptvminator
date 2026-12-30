@@ -1077,6 +1077,7 @@ export class VideoPlayerComponent
                 isLiveView: true,
                 channelName: activeChannel.name ?? activeChannel.tvg?.name,
                 channelNumber: currentIndex >= 0 ? currentIndex + 1 : undefined,
+                channelLogo: activeChannel.tvg?.logo?.trim() || undefined,
                 epgTitle: currentEpgProgram?.title,
                 epgStart: currentEpgProgram?.start,
                 epgEnd: currentEpgProgram?.stop,

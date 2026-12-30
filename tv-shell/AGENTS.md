@@ -27,9 +27,11 @@ F9 for Back, F10 for Menu, and F8 for Play/Pause.
   `node tv-shell/tests/tv-card-borders.mjs`, `node tv-shell/tests/tv-settings-leave.mjs`,
   `node tv-shell/tests/tv-settings-notice-space.mjs`, `node tv-shell/tests/tv-splash.mjs`,
   `node tv-shell/tests/tv-splash-scene.mjs`, `node tv-shell/tests/tv-splash-stages.mjs`,
-  `node tv-shell/tests/tv-splash-signal.mjs` and
+  `node tv-shell/tests/tv-splash-signal.mjs`,
   `node tv-shell/tests/tv-start-scene-still.mjs` (the native still against the
-  page's scene) for Chromium remote-control and start-screen coverage.
+  page's scene) and `node tv-shell/tests/tv-channel-card-theme-contrast.mjs`
+  (Media3's channel card in every theme, 3:1) for Chromium remote-control,
+  start-screen and channel-card coverage.
 - Run `node --test tv-shell/tests/*.test.mjs` for reference server and fixture
   checks. Run `./gradlew :backend:check` from `tv-shell/android` for the Java backend.
 - For WebView and native bridge changes, follow the [Android emulator checks](README.md#developing-and-testing-on-a-pc).

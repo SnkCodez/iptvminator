@@ -84,8 +84,20 @@ describe('tvShellChannelBridge', () => {
             channelNumber: 4,
         });
         window.removeEventListener(TV_SHELL_CHANNEL_INFO_EVENT, listener);
+        // jsdom resolves no theme variables: the colours are then null.
         expect(details).toEqual([
-            { name: 'Example News', title: '4. Example News', programme: '' },
+            {
+                name: 'Example News',
+                title: '4. Example News',
+                programme: '',
+                number: 4,
+                logo: '',
+                initials: 'EN',
+                epgTitle: '',
+                epgStart: null,
+                epgEnd: null,
+                colours: null,
+            },
         ]);
     });
 
@@ -98,17 +110,30 @@ describe('tvShellChannelBridge', () => {
             isLiveView: true,
             channelName: 'Example News',
             channelNumber: 4,
+            channelLogo: 'https://logos.example.test/news.png',
             epgTitle: 'Morning show',
+            epgStart: '2026-12-06T08:00:00Z',
+            epgEnd: '2026-12-06T10:00:00Z',
         });
         bridge?.updateRemoteControlStatus?.({
             portal: 'xtream',
             isLiveView: false,
         });
         expect(postMessage).toHaveBeenCalledTimes(1);
-        expect(JSON.parse(postMessage.mock.calls[0][0])).toEqual([
-            'nativeChannelInfo',
-            { title: '4. Example News', programme: 'Morning show' },
-        ]);
+        const [command, card] = JSON.parse(postMessage.mock.calls[0][0]);
+        expect(command).toBe('nativeChannelInfo');
+        expect(card).toEqual({
+            name: 'Example News',
+            title: '4. Example News',
+            programme: expect.stringMatching(/^Morning show · /),
+            number: 4,
+            logo: 'https://logos.example.test/news.png',
+            initials: 'EN',
+            epgTitle: 'Morning show',
+            epgStart: Date.UTC(2026, 11, 6, 8),
+            epgEnd: Date.UTC(2026, 11, 6, 10),
+            colours: null,
+        });
     });
 });
 

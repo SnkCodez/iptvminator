@@ -18,7 +18,7 @@ final class NativeChannelBus {
     }
 
     interface InfoListener {
-        void info(String title, String programme);
+        void info(ChannelCard card);
     }
 
     private static StepListener stepListener;
@@ -29,9 +29,9 @@ final class NativeChannelBus {
         infoListener = listener;
     }
 
-    /** The live page's channel and current programme, for Media3's channel strip. */
-    static void info(String title, String programme) {
-        if (infoListener != null) infoListener.info(title, programme);
+    /** The live page's channel card (ChannelCard), for Media3's. */
+    static void info(ChannelCard card) {
+        if (infoListener != null) infoListener.info(card);
     }
 
     private NativeChannelBus() {

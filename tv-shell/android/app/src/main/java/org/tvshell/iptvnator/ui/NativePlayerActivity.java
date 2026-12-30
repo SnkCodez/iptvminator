@@ -106,6 +106,9 @@ public final class NativePlayerActivity extends Activity {
     };
     private final ControlsAutoHide autoHide = new ControlsAutoHide();
     private final ChannelStrip channelStrip = new ChannelStrip();
+    /** The live channel's card (banner L2): the latest the page sent, and its view. */
+    private ChannelCard channelCard;
+    private ChannelCardView channelCardView;
     private SubtitlePrefs subtitlePrefs;
     /** The key whose key-up belongs to a key that only showed the controls. */
     private int swallowKeyUp = -1;
@@ -140,10 +143,13 @@ public final class NativePlayerActivity extends Activity {
         // The TV layout's web app takes the stream back in the player picked in "Player".
         tvLayout = getIntent().getBooleanExtra("tvLayout", false);
         if (tvLayout) {
+            channelCardView = new ChannelCardView(this);
             NativeChannelBus.listenForReplacements(this::replaceLiveStream);
             NativeChannelBus.listenForInfo(this::channelInfo);
         }
         controls = new NativePlayerControls(this, view, tvLayout ? this::switchToPlayer : null);
+        // The card sits above Media3's own bottom controls while they show.
+        if (tvLayout) controls.onControllerChange(() -> view.post(this::placeChannelCard));
         // As the web player's controls with a remote: they hide 4 s after the last key, by
         // ControlsAutoHide only. Media3's own timeout is off: it kept them up indefinitely when a
         // key reached it while paused (play/pause), and never armed again on the TV box.
@@ -493,6 +499,13 @@ public final class NativePlayerActivity extends Activity {
     }
 
     @Override
+    protected void onDestroy() {
+        // Recreated (a configuration change) without finish(): the logo threads stop too.
+        if (channelCardView != null) channelCardView.close();
+        super.onDestroy();
+    }
+
+    @Override
     protected void onSaveInstanceState(Bundle outState) {
         snapshot();
         if (view != null) outState.putInt("pictureMode", view.getPictureMode());
@@ -543,23 +556,61 @@ public final class NativePlayerActivity extends Activity {
         return true;
     }
 
-    /** The live page's channel and programme (its remote-control status): the strip. */
-    private void channelInfo(String title, String programme) {
-        if (live && channelStrip.update(title, programme, SystemClock.uptimeMillis())) showChannelStrip();
+    /**
+     * The live page's channel card (its remote-control status). A new channel or programme shows
+     * it; the same one again (a logo or colours that changed) repaints it only while it shows.
+     */
+    private void channelInfo(ChannelCard card) {
+        if (!live || channelCardView == null) return;
+        channelCard = card;
+        long now = SystemClock.uptimeMillis();
+        if (channelStrip.update(card.title, card.programme, now)) showChannelStrip();
+        else if (channelStrip.visible(now)) paintChannelCard();
     }
 
     private final Runnable hideChannelStrip = () -> {
-        TextView strip = findViewById(R.id.native_channel_strip);
-        if (strip != null) strip.setVisibility(View.GONE);
+        if (channelCardView != null) channelCardView.view().setVisibility(View.GONE);
     };
 
     private void showChannelStrip() {
-        TextView strip = findViewById(R.id.native_channel_strip);
-        if (strip == null || view == null) return;
-        strip.setText(channelStrip.text());
-        strip.setVisibility(View.VISIBLE);
+        if (channelCardView == null || view == null || channelCard == null) return;
+        paintChannelCard();
+        placeChannelCard();
+        channelCardView.view().setVisibility(View.VISIBLE);
         view.removeCallbacks(hideChannelStrip);
         view.postDelayed(hideChannelStrip, ChannelStrip.SHOW_MS);
+    }
+
+    private void paintChannelCard() {
+        long wall = System.currentTimeMillis();
+        String left = String.format(java.util.Locale.ROOT, appText(R.string.native_channel_minutes_left),
+            channelCard.minutesLeft(wall));
+        channelCardView.paint(channelCard, wall, left);
+    }
+
+    /** Above Media3's bottom controls (time bar and buttons) while they show; else at the edge. */
+    private void placeChannelCard() {
+        if (channelCardView == null || view == null) return;
+        int raise = 0;
+        if (view.isControllerFullyVisible()) {
+            int top = view.getHeight();
+            for (int id : new int[] {androidx.media3.ui.R.id.exo_bottom_bar, androidx.media3.ui.R.id.exo_progress}) {
+                View part = view.findViewById(id);
+                if (part != null && part.getVisibility() == View.VISIBLE) top = Math.min(top, topIn(part, view));
+            }
+            raise = view.getHeight() - top;
+        }
+        channelCardView.place(raise);
+    }
+
+    /** {@code child}'s top inside {@code ancestor}, by layout (Media3's slide animation aside). */
+    private static int topIn(View child, View ancestor) {
+        int top = 0;
+        for (View at = child; at != null && at != ancestor; ) {
+            top += at.getTop();
+            at = at.getParent() instanceof View ? (View) at.getParent() : null;
+        }
+        return top;
     }
 
     /** Twice a second: hide the controls 4 s after the last key (TV layout). */
@@ -753,7 +804,11 @@ public final class NativePlayerActivity extends Activity {
         // The strip shows each channel at once; the page's status adds its number and programme
         // (usually just before: then the name alone keeps them, ChannelStrip.stream).
         String title = next.getStringExtra("title");
-        if (title != null && channelStrip.stream(title, SystemClock.uptimeMillis())) showChannelStrip();
+        if (title != null && channelStrip.stream(title, SystemClock.uptimeMillis())) {
+            // Another channel: its name alone, never the channel before's number, logo or bar.
+            channelCard = ChannelCard.named(title, channelCard);
+            showChannelStrip();
+        }
         int waiting = channelZapper.received(next, SystemClock.uptimeMillis());
         if (waiting != 0) {
             channelLog("more presses waiting: this channel is skipped");
@@ -899,6 +954,7 @@ public final class NativePlayerActivity extends Activity {
             NativeChannelBus.listenForReplacements(null);
             NativeChannelBus.listenForInfo(null);
         }
+        if (channelCardView != null) channelCardView.close();
         Intent result = playbackResult();
         if (ownsCheckpoint() && !isFinishing()) {
             pausedCheckpoint = result;
