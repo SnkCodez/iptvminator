@@ -2,6 +2,7 @@ import { ipcMain } from 'electron';
 import {
     normalizeEmbeddedMpvExtraOptions,
     normalizeExternalPlayerArguments,
+    normalizeSplashScene,
     normalizeStartupWindowMode,
 } from '@iptvnator/shared/interfaces';
 import { redactSensitiveData } from '@iptvnator/shared/logging';
@@ -14,6 +15,7 @@ import {
     PARENTAL_LOCK_ENABLED,
     STARTUP_WINDOW_MODE,
     PORTAL_CONNECTIVITY_GUARD,
+    START_SCREEN_SCENE,
     store,
     VLC_PLAYER_ARGUMENTS,
     VLC_REUSE_INSTANCE,
@@ -104,6 +106,11 @@ ipcMain.handle('SETTINGS_UPDATE', (_event, arg) => {
             STARTUP_WINDOW_MODE,
             normalizeStartupWindowMode(arg.startupWindowMode)
         );
+    }
+
+    // Same as above: the next launch opens its window in this scene's colour.
+    if (arg.splashScene !== undefined) {
+        store.set(START_SCREEN_SCENE, normalizeSplashScene(arg.splashScene));
     }
 
     if (arg.vlcReuseInstance !== undefined) {

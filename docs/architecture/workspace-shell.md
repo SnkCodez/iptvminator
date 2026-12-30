@@ -1018,10 +1018,14 @@ Startup window mode (`Settings.startupWindowMode`, issue #1455):
    whose startup scripts ran before its first frame gets the next one about
    a second later, so `ready-to-show` alone left the window off screen and
    the splash's animation frame waiting. At `did-finish-load` the inline
-   splash is parsed, and the window's `backgroundColor` is the splash colour
-   (`MAIN_WINDOW_BACKGROUND_COLOR`, keep it in sync with `#initial-splash`
-   in `apps/web/src/index.html`), so showing before the first paint does
-   not flash.
+   splash is parsed, and the window's `backgroundColor` is the colour the
+   chosen start screen paints first (`MAIN_WINDOW_BACKGROUND_COLORS`: Day
+   `#FBE9D7`, Night `#1E1840`, the backgrounds of `#initial-splash` in
+   `apps/web/src/index.html`; `main-window-background.spec.ts` fails when
+   they drift apart), so showing before the first paint does not flash. The
+   scene reaches the main process through `SETTINGS_UPDATE`
+   (`START_SCREEN_SCENE` in the store); until Settings are saved once,
+   the window opens in Night's colour.
 4. `iptvnator --fullscreen` (read via `app.commandLine.hasSwitch`, so it can
    sit anywhere in argv; the playlist-path extractor already skips every
    `-`-prefixed argument) forces `fullscreen` for that launch only and is

@@ -17,11 +17,12 @@ import {
     traceStartupPhase,
 } from './services/debug-trace';
 import {
-    MAIN_WINDOW_BACKGROUND_COLOR,
+    mainWindowBackgroundColor,
     showMainWindowWhenLoaded,
 } from './services/main-window-first-show';
 import { attachMainWindowPerformanceCounters } from './services/performance-counters';
 import {
+    START_SCREEN_SCENE,
     STARTUP_WINDOW_MODE,
     store,
     WINDOW_BOUNDS,
@@ -522,9 +523,11 @@ export default class App {
             width: width,
             height: height,
             show: false,
-            // The splash colour: the window can be shown before its first
-            // paint (main-window-first-show.ts).
-            backgroundColor: MAIN_WINDOW_BACKGROUND_COLOR,
+            // The chosen start screen's colour (Day or Night): the window
+            // can be shown before its first paint (main-window-first-show.ts).
+            backgroundColor: mainWindowBackgroundColor(
+                store.get(START_SCREEN_SCENE)
+            ),
             webPreferences: getMainWindowWebPreferences(),
             ...savedWindowBounds,
             // Fullscreen is a constructor option: the window is created

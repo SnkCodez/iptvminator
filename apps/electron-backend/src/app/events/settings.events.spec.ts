@@ -29,6 +29,7 @@ const STORE_KEYS = {
     MPV_PLAYER_ARGUMENTS: 'MPV_PLAYER_ARGUMENTS',
     MPV_REUSE_INSTANCE: 'MPV_REUSE_INSTANCE',
     STARTUP_WINDOW_MODE: 'STARTUP_WINDOW_MODE',
+    START_SCREEN_SCENE: 'START_SCREEN_SCENE',
     PORTAL_CONNECTIVITY_GUARD: 'PORTAL_CONNECTIVITY_GUARD',
     VLC_PLAYER_ARGUMENTS: 'VLC_PLAYER_ARGUMENTS',
     VLC_REUSE_INSTANCE: 'VLC_REUSE_INSTANCE',
@@ -59,6 +60,7 @@ jest.mock('../services/store.service', () => ({
     MPV_PLAYER_ARGUMENTS: STORE_KEYS.MPV_PLAYER_ARGUMENTS,
     MPV_REUSE_INSTANCE: STORE_KEYS.MPV_REUSE_INSTANCE,
     STARTUP_WINDOW_MODE: STORE_KEYS.STARTUP_WINDOW_MODE,
+    START_SCREEN_SCENE: STORE_KEYS.START_SCREEN_SCENE,
     PORTAL_CONNECTIVITY_GUARD: STORE_KEYS.PORTAL_CONNECTIVITY_GUARD,
     VLC_PLAYER_ARGUMENTS: STORE_KEYS.VLC_PLAYER_ARGUMENTS,
     VLC_REUSE_INSTANCE: STORE_KEYS.VLC_REUSE_INSTANCE,
@@ -256,6 +258,22 @@ describe('SETTINGS_UPDATE', () => {
         expect(mockStoreSet.mock.calls).toEqual([
             [STORE_KEYS.STARTUP_WINDOW_MODE, 'normal'],
         ]);
+    });
+
+    it('mirrors the start screen scene for the next window, Night for anything but Day', () => {
+        settingsUpdateHandler({}, { splashScene: 'day' });
+        expect(mockStoreSet.mock.calls).toEqual([
+            [STORE_KEYS.START_SCREEN_SCENE, 'day'],
+        ]);
+
+        mockStoreSet.mockClear();
+        settingsUpdateHandler({}, {
+            splashScene: 'sunset' as unknown as 'day',
+        });
+        expect(mockStoreSet.mock.calls).toEqual([
+            [STORE_KEYS.START_SCREEN_SCENE, 'night'],
+        ]);
+        expect(mockUpdateSettings).not.toHaveBeenCalled();
     });
 
     it('mirrors the update channel into the main-process store and notifies the updater', async () => {

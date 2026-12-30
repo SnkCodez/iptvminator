@@ -17,8 +17,27 @@
  * it, so showing before the first paint does not flash.
  */
 
-/** Matches `#initial-splash` in `apps/web/src/index.html`. */
-export const MAIN_WINDOW_BACKGROUND_COLOR = '#1f1f23';
+import {
+    normalizeSplashScene,
+    type SplashScene,
+} from '@iptvnator/shared/interfaces';
+
+/**
+ * The window colour for each start-screen scene: the background that
+ * `#initial-splash` in `apps/web/src/index.html` paints before its scene
+ * image, so the window opens in the same colour (Day cream, Night ink).
+ */
+export const MAIN_WINDOW_BACKGROUND_COLORS: Readonly<
+    Record<SplashScene, string>
+> = { day: '#FBE9D7', night: '#1E1840' };
+
+/**
+ * The window colour for the scene chosen in Settings, as mirrored into the
+ * main-process store; anything else (first start, junk) is Night.
+ */
+export function mainWindowBackgroundColor(scene: unknown): string {
+    return MAIN_WINDOW_BACKGROUND_COLORS[normalizeSplashScene(scene)];
+}
 
 type OnceEmitter = {
     once(event: string, listener: () => void): unknown;
