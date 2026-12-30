@@ -478,6 +478,11 @@
         return false;
     }
 
+    /** A filter for the options of the Settings page in `options` (null outside Settings). */
+    function inSettingsOptions(options, allow) {
+        return options ? function (el) { return options.contains(el) && allow(el); } : null;
+    }
+
     /** Is `el` a choice of a Settings radio group laid out in rows (not a single column)? */
     function inWrappedChoices(el) {
         return inRows(el.closest('.settings-content [role="radiogroup"]'));
@@ -931,7 +936,15 @@
                 return zoneOf(el, zones.rail, zones.header) === 'content' && !fencedFromSections(exclude, el, dir) &&
                     beamsOverlap(dir, src, el.getBoundingClientRect());
             } : null;
-            next = findNext(dir, src, scope, exclude, along || allow);
+            // In Settings, Up takes the nearest option above among the section's options (Android's
+            // own ranking), not the first one in its column: options sit in rows of different widths,
+            // and the column skipped the rows beside it (the accent colours, the System theme's pair).
+            // With none above within reach (the screen and one screen above it) it scrolls and looks
+            // again, as before, so the top is reached one row at a time instead of jumping to
+            // whatever shows there.
+            next = findNext(dir, src, scope, exclude, guided && dir === 'up'
+                ? inSettingsOptions(exclude.closest('.settings-content'), allow) || along
+                : along || allow);
             var scrollAlong = guided && !next ? scrolledAncestor(exclude, dir) : null;
             if (guided && !next && !scrollAlong && (leaving || !isListItem(exclude, dir))) {
                 // Sideways out of a list's entry (a channel row's heart): only to something level

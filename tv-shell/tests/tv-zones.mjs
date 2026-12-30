@@ -37,7 +37,7 @@ const opt = (name, def) => {
 const URL_ = opt('--url', 'http://127.0.0.1:43330');
 const PROVIDER = opt('--provider', 'http://127.0.0.1:43331');
 const SHOTS = opt('--shots', join(dirname(fileURLToPath(import.meta.url)), 'shots', 'zones'));
-// `--only open`, `--only long`, `--only settings` or `--only fast`: just that block, while working on it (CI runs everything).
+// `--only open`, `--only long`, `--only settings`, `--only fast`, `--only system` or `--only up`: just that block, while working on it (CI runs everything).
 const ONLY = opt('--only', null);
 mkdirSync(SHOTS, { recursive: true });
 
@@ -139,6 +139,10 @@ for (const [width, height] of [[1280, 720], [960, 540]]) {
     }
     if (ONLY === 'system') {
         await settingsSystemPair(width, height);
+        continue;
+    }
+    if (ONLY === 'up') {
+        await settingsUpWalk(width, height);
         continue;
     }
     const context = await browser.newContext({ viewport: { width, height }, hasTouch: false });
@@ -273,6 +277,7 @@ for (const [width, height] of [[1280, 720], [960, 540]]) {
     await settingsSectionsEnd(width, height);
     await settingsFastKeys(width, height);
     await settingsSystemPair(width, height);
+    await settingsUpWalk(width, height);
 }
 
 // ------------------------------------------------------- Settings → General
@@ -413,6 +418,37 @@ function focusFirstOption(page) {
     }, optionSelector());
 }
 
+/**
+ * Press `key` (settled) from the focused option until the focus leaves the options or stays put:
+ * the options it stopped on, start included, and where it went if it left.
+ */
+async function walkSection(page, key) {
+    const stops = [await settingsStop(page)];
+    let left = null;
+    let still = 0;
+    for (let i = 0; i < 120; i++) {
+        const s = await settledPress(page, key);
+        if (s.zone !== 'options') {
+            left = s;
+            break;
+        }
+        // The same option again: the press scrolled the page (text beside the option) or stopped.
+        const before = stops[stops.length - 1];
+        if (s.id === before.id) {
+            if (s.scroll !== before.scroll) {
+                still = 0;
+                before.scroll = s.scroll;
+            } else if (++still >= 3) {
+                break;
+            }
+            continue;
+        }
+        still = 0;
+        stops.push(s);
+    }
+    return { stops, left };
+}
+
 /** Do two stops or options share a row (offsets in the section, independent of the scroll)? */
 function overlaps(a, b) {
     return a.bottom > b.top + 1 && a.top < b.bottom - 1;
@@ -442,29 +478,7 @@ async function settingsSectionsEnd(width, height) {
             continue;
         }
         await page.waitForTimeout(200);
-        const stops = [await settingsStop(page)];
-        let left = null;
-        let still = 0;
-        for (let i = 0; i < 120; i++) {
-            const s = await settledPress(page, 'ArrowDown');
-            if (s.zone !== 'options') {
-                left = s;
-                break;
-            }
-            // The same option again: Down scrolled the page (text below the option) or stopped.
-            const before = stops[stops.length - 1];
-            if (s.id === before.id) {
-                if (s.scroll !== before.scroll) {
-                    still = 0;
-                    before.scroll = s.scroll;
-                } else if (++still >= 3) {
-                    break;
-                }
-                continue;
-            }
-            still = 0;
-            stops.push(s);
-        }
+        const { stops, left } = await walkSection(page, 'ArrowDown');
         const last = stops[stops.length - 1];
         check(!left, `${id}: Down never leaves the options` + (left ? ` (from "${last.label}" to [${left.zone}] "${left.label}")` : ''));
         const options = await sectionOptions(page);
@@ -489,6 +503,76 @@ async function settingsSectionsEnd(width, height) {
             : (up.zone === 'top bar' || up.zone === 'elsewhere') && up.top < last.top,
             `${id}: Up returns to ${previous ? `the option above ("${previous.label}")` : 'the top bar'} ([${up.zone}] "${up.label}")`);
         await page.screenshot({ path: join(SHOTS, `${width}x${height}-settings-end-${id}.png`) });
+    }
+    await context.close();
+}
+
+// ------------------------------------------------- Settings → Up from the end
+// Up from an option with nothing straight above it scrolled the page to its top and then took the
+// nearest option on screen: in Appearance, Up from the last option jumped over the accent row, the
+// light/dark pair and rows of theme cards. Up from the last option now walks back through every row
+// Down passed, in reverse, and skips none (whatever the number of rows of the section).
+
+async function settingsUpWalk(width, height) {
+    console.log('W. Settings, every section: Up from the last option walks back through every row Down passed, skipping none');
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch: false, serviceWorkers: 'block' });
+    await context.addInitScript(() => {
+        window.TvShell = { postMessage() { /* the Android shell's bridge: nothing to do in Chromium */ } };
+    });
+    const page = await context.newPage();
+    await open(page, '/workspace/settings/general');
+    const sections = await page.evaluate(() => [...document.querySelectorAll('[data-test-id^="settings-section-"]')]
+        .map((e) => e.getAttribute('data-test-id').slice('settings-section-'.length))
+        .filter((id) => !id.startsWith('matches-')));
+    check(sections.length >= 6, `the section list shows the sections (${sections.join(', ')})`);
+    // The System theme (the default) shows its light/dark pair; Appearance once more with another
+    // theme, without the pair, so both layouts of the section are walked.
+    const visiblePair = () => page.evaluate(() => [...document.querySelectorAll('.system-pair__option')]
+        .filter((e) => e.getBoundingClientRect().width > 1).length);
+    for (const id of [...sections, 'appearance (another theme)']) {
+        const other = id.endsWith('(another theme)');
+        await open(page, '/workspace/settings/' + id.split(' ')[0]);
+        if (id === 'appearance') {
+            const pair = await visiblePair();
+            check(pair >= 2, `appearance: the System theme shows its light/dark pair (${pair} choices)`);
+        }
+        if (other) {
+            const card = page.locator('.theme-palette:not(.theme-palette--system)').first();
+            await card.focus();
+            await page.keyboard.press('Enter');
+            await page.waitForTimeout(500);
+            const pair = await visiblePair();
+            check(pair === 0, `appearance: with another theme the light/dark pair is gone (${pair} choices)`);
+        }
+        if (!page.url().endsWith('/settings/' + id.split(' ')[0]) || !(await focusFirstOption(page))) {
+            console.log(`    ${id}: no options to walk on the TV`);
+            continue;
+        }
+        await page.waitForTimeout(200);
+        const down = (await walkSection(page, 'ArrowDown')).stops;
+        if (down.length < 2) {
+            console.log(`    ${id}: a single option, nothing to walk back`);
+            continue;
+        }
+        const { stops: up, left } = await walkSection(page, 'ArrowUp');
+        const path = (stops) => stops.map((s) => `"${s.label}"`).join(' > ');
+        // Rows, not elements: in a grid Up may come back through another card of the same row.
+        const skipped = down.filter((d) => !up.some((u) => overlaps(u, d)));
+        check(skipped.length === 0, `${id}: Up from "${down[down.length - 1].label}" passes every row Down passed (${down.length} down, ${up.length} up)` +
+            (skipped.length ? ` — skipped ${path(skipped.slice(0, 4))}; Up went ${path(up)}` : ''));
+        const options = await sectionOptions(page);
+        const missed = options.filter((o) => !up.some((u) => overlaps(u, o)));
+        check(missed.length === 0, `${id}: Up passes every option row` +
+            (missed.length ? ` — missed ${missed.slice(0, 4).map((o) => `"${o.label}"`).join(', ')}` : ''));
+        const backwards = up.findIndex((u, i) => i > 0 && u.top > up[i - 1].top + 1);
+        check(backwards < 0, `${id}: Up never moves down` +
+            (backwards < 0 ? '' : ` (from "${up[backwards - 1].label}" to "${up[backwards].label}")`));
+        check(overlaps(up[up.length - 1], down[0]), `${id}: Up ends on the first row ("${up[up.length - 1].label}", first is "${down[0].label}")`);
+        // Past the first option Up leaves the section upwards (the top bar or a notice above it),
+        // never into the section list, and is never stuck there.
+        check(!!left && (left.zone === 'top bar' || left.zone === 'elsewhere'),
+            `${id}: Up from the first option leaves upwards, to the top bar` +
+            (left ? ` ([${left.zone}] "${left.label}")` : ' (it stayed)'));
     }
     await context.close();
 }
