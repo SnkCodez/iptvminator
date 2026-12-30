@@ -60,7 +60,7 @@ export function buildPortalRailLinks(
                 section: 'live',
             },
             {
-                icon: 'tv',
+                icon: 'video_library',
                 tooltip: 'Series (this playlist)',
                 path: [...root, 'series'],
                 section: 'series',
@@ -115,7 +115,7 @@ export function buildPortalRailLinks(
                 section: 'radio',
             },
             {
-                icon: 'tv',
+                icon: 'video_library',
                 tooltip: 'Series (this playlist)',
                 path: [...root, 'series'],
                 section: 'series',

@@ -812,7 +812,8 @@ describe('WorkspaceShellFacade', () => {
                 exact: true,
             },
             {
-                icon: 'favorite',
+                // The rail draws the Favourites section with the outline heart.
+                icon: 'favorite_border',
                 tooltip: 'HOME.PLAYLISTS.GLOBAL_FAVORITES',
                 path: ['/workspace/global-favorites'],
                 exact: true,

@@ -91,7 +91,7 @@ export class WorkspaceShellRouteStateService {
         }
 
         links.push({
-            icon: APP_ICONS.favorite,
+            icon: APP_ICONS.favoritesSection,
             tooltip: this.translateText('HOME.PLAYLISTS.GLOBAL_FAVORITES'),
             path: ['/workspace/global-favorites'],
             exact: true,
