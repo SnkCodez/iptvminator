@@ -70,6 +70,24 @@ describe('buildPortalRailLinks', () => {
         ).toBe(false);
     });
 
+    it('draws Movies as a clapperboard, Live TV as a TV with antennas and Series as stacked screens', () => {
+        for (const provider of ['xtreams', 'stalker'] as const) {
+            const { primary, secondary } = buildPortalRailLinks({
+                provider,
+                playlistId: 'p-1',
+                supportsDownloads: false,
+                workspace: true,
+            });
+            const icon = (section: string) =>
+                [...primary, ...secondary].find((link) => link.section === section)?.icon;
+
+            expect(icon('vod')).toBe('movie');
+            expect(icon(provider === 'xtreams' ? 'live' : 'itv')).toBe('live_tv');
+            expect(icon('series')).toBe('video_library');
+            expect(icon('search')).toBe('search');
+        }
+    });
+
     it('builds M3U playlist links with scoped tooltip labels', () => {
         const links = buildPortalRailLinks({
             provider: 'playlists',

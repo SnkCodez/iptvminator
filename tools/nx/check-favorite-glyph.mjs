@@ -45,6 +45,41 @@ const KEY_FAMILIES = [
     { pattern: /^rating/i, family: STAR_GLYPHS, name: 'a star' },
 ];
 
+/**
+ * Registry keys allowed in a few files only. The rail's Favourites button uses
+ * the outline heart as the icon of the section; anywhere else (a channel row,
+ * a detail page) the outline means "not a favourite", so the key must not
+ * leak there.
+ */
+export const RESTRICTED_KEYS = new Map([
+    [
+        'favoritesSection',
+        [
+            'libs/workspace/shell/feature/src/lib/workspace-shell/services/workspace-shell-route-state.service.ts',
+        ],
+    ],
+]);
+
+/** Uses of a restricted registry key outside the files allowed to use it. */
+export function findRestrictedKeys(file, source) {
+    const findings = [];
+    for (const [key, allowed] of RESTRICTED_KEYS) {
+        if (allowed.includes(file)) continue;
+        // The bare word: a property access, a quoted index or a destructured name all count (a
+        // comment naming it too: that fails on the safe side).
+        const pattern = new RegExp(`\\b${key}\\b`, 'g');
+        for (const match of source.matchAll(pattern)) {
+            findings.push({
+                file,
+                line: source.slice(0, match.index).split('\n').length,
+                name: key,
+                reason: `only the navigation rail may use APP_ICONS.${key}; rows and details use favoriteIcon()`,
+            });
+        }
+    }
+    return findings;
+}
+
 const SCANNED_PATHSPECS = [
     'apps/web/*.html',
     'apps/web/*.ts',
@@ -190,6 +225,7 @@ if (isMain) {
     for (const file of files) {
         const source = await readFile(path.join(rootDir, file), 'utf8');
         findings.push(...findLiteralGlyphs(file, source));
+        findings.push(...findRestrictedKeys(file, source));
     }
 
     if (findings.length > 0) {

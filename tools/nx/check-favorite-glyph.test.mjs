@@ -7,8 +7,10 @@ import { fileURLToPath } from 'node:url';
 import {
     findLiteralGlyphs,
     findRegistryMismatches,
+    findRestrictedKeys,
     listScannedFiles,
     REGISTRY_FILE,
+    RESTRICTED_KEYS,
 } from './check-favorite-glyph.mjs';
 import { loadLigatures } from './check-icon-ligatures.mjs';
 
@@ -62,6 +64,48 @@ test('accepts registry references and unrelated icons', () => {
 
     assert.deepEqual(names('a.html', template), []);
     assert.deepEqual(names('a.ts', source), []);
+});
+
+test('reports the rail-only outline heart in a channel row or a detail page', () => {
+    const row = [
+        'readonly favoriteToggleIcon = computed(() =>',
+        '    this.isFavorite() ? APP_ICONS.favoritesSection : APP_ICONS.favoriteOutline',
+        ');',
+    ].join('\n');
+    const detail = '<mat-icon>{{ appIcons["favoritesSection"] }}</mat-icon>';
+
+    assert.deepEqual(
+        findRestrictedKeys(
+            'libs/ui/components/src/lib/channel-list-container/channel-list-item/channel-list-item.component.ts',
+            row
+        ).map(({ line, name }) => ({ line, name })),
+        [{ line: 2, name: 'favoritesSection' }]
+    );
+    assert.deepEqual(
+        findRestrictedKeys('libs/ui/playback/src/lib/vod-details/vod-details.component.html', detail).map(
+            ({ line }) => line
+        ),
+        [1]
+    );
+    assert.deepEqual(
+        findRestrictedKeys('a.ts', 'const { favoritesSection: heart } = APP_ICONS;').map(({ line }) => line),
+        [1]
+    );
+});
+
+test('accepts the outline heart as the icon of the rail Favourites section', () => {
+    const [railFile] = RESTRICTED_KEYS.get('favoritesSection');
+    const source = 'links.push({ icon: APP_ICONS.favoritesSection, path: [] });';
+
+    assert.deepEqual(findRestrictedKeys(railFile, source), []);
+    assert.ok(listScannedFiles(repoRoot).includes(railFile), railFile);
+});
+
+test('the shipped renderer uses the rail-only heart in the rail alone', () => {
+    for (const file of listScannedFiles(repoRoot)) {
+        const source = readFileSync(path.join(repoRoot, file), 'utf8');
+        assert.deepEqual(findRestrictedKeys(file, source), [], file);
+    }
 });
 
 test('reports a registry that maps a favourite to a star', () => {

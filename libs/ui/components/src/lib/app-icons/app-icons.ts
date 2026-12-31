@@ -10,12 +10,21 @@
  *
  * Only glyphs with a product-wide meaning belong here. Ordinary icons keep
  * their literal names.
+ *
+ * The navigation rail is the one exception to "filled = favourite": its
+ * Favourites button uses the outline heart (`favoritesSection`) as the icon of
+ * the section, like the other rail icons. Channel rows, details and every
+ * favourite toggle keep `favoriteIcon()`: filled when the item is a
+ * favourite, outline when it is not. The glyph guard only allows
+ * `favoritesSection` in the rail.
  */
 export const APP_ICONS = {
     /** A favourite item, or the favourites collection. */
     favorite: 'favorite',
     /** A favourite toggle that is off, or an empty favourites state. */
     favoriteOutline: 'favorite_border',
+    /** The Favourites section's button in the navigation rail only. */
+    favoritesSection: 'favorite_border',
     /** A rating value. */
     rating: 'star',
     /** The rating refinement before a minimum is chosen. */

@@ -119,11 +119,29 @@
             'padding:10px 18px;border-radius:10px;background:var(--app-tv-overlay-bg,rgba(0,0,0,.78));color:var(--app-tv-overlay-fg,#fff);' +
             'font:500 22px/1.3 system-ui,sans-serif;pointer-events:none;white-space:nowrap;text-align:center}' +
             '.tv-shell-timeline-note strong{display:block;font-size:30px}' +
-            // Up/Down on a live channel: the new channel's number, name and current programme.
-            '.tv-shell-channel-strip{position:absolute;left:48px;top:48px;z-index:2147483601;max-width:60%;' +
-            'padding:12px 22px;border-radius:10px;background:var(--app-tv-overlay-bg,rgba(0,0,0,.78));color:var(--app-tv-overlay-fg,#fff);' +
-            'font:500 30px/1.3 system-ui,sans-serif;pointer-events:none;overflow:hidden}' +
-            '.tv-shell-channel-strip small{display:block;font-size:20px;opacity:.85}' +
+            // Up/Down on a live channel: a card across the bottom, 20 px from the edges, in the
+            // theme's colours only (the page always declares them; paintChannelStrip draws its
+            // parts): the logo or the initials in a circle, the number and the name, the programme
+            // with what is left, and its progress.
+            '.tv-shell-channel-strip{position:absolute;left:20px;right:20px;bottom:20px;z-index:2147483601;' +
+            'display:flex;align-items:center;box-sizing:border-box;padding:16px 24px;border-radius:16px;' +
+            // Each color-mix line has one without it first: a WebView before Chrome 111 drops it.
+            'background:var(--app-widget-header-bg);' +
+            'background:color-mix(in srgb,var(--app-widget-header-bg) 94%,transparent);' +
+            'border:1px solid transparent;' +
+            'border:1px solid color-mix(in srgb,var(--app-on-surface) 18%,transparent);' +
+            'color:var(--app-on-surface);font:500 30px/1.3 system-ui,sans-serif;pointer-events:none;overflow:hidden}' +
+            // margin, not flex gap (Chrome 84).
+            '.tv-shell-channel-strip__logo{flex:none;width:72px;height:72px;margin-right:20px;border-radius:50%;overflow:hidden;display:flex;' +
+            'align-items:center;justify-content:center;background:var(--app-selection-color);' +
+            'color:var(--app-selection-on-color);font:700 28px/1 system-ui,sans-serif}' +
+            '.tv-shell-channel-strip__logo img{width:100%;height:100%;object-fit:contain}' +
+            '.tv-shell-channel-strip__text{flex:1;min-width:0}' +
+            '.tv-shell-channel-strip__title,.tv-shell-channel-strip__programme{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+            '.tv-shell-channel-strip__number{color:var(--app-accent-text);font-weight:700;margin-right:14px}' +
+            '.tv-shell-channel-strip__programme{font-size:22px;color:var(--app-body-color)}' +
+            '.tv-shell-channel-strip__rail{height:6px;margin-top:10px;border-radius:3px;overflow:hidden;background:var(--app-progress-rail)}' +
+            '.tv-shell-channel-strip__bar{height:100%;background:var(--app-progress-color)}' +
             'body.tv-shell ::-webkit-scrollbar{width:0;height:0}' +
             (fullMotion() ? '' : LITE_MOTION_CSS);
         (document.head || document.documentElement).appendChild(style);
@@ -451,11 +469,16 @@
 
     /**
      * Is `el` an entry of a list running along `dir`: a row of cards for Left/Right, a column of
-     * entries for Up/Down? Its peers share its tag and first class and line up with it.
+     * entries for Up/Down? Its peers share its tag and first class and line up with it. In
+     * Settings, a radio group whose choices wrap into rows is one option, not a column: rows that
+     * start at the same left edge only line up by chance (the theme cards, the System theme's
+     * light/dark choices). Elsewhere (the player's settings panel, in a column or in wrapped rows
+     * when the player is small) the end of a group stays the end of the list.
      */
     function isListItem(el, dir) {
         var token = el && el.classList && el.classList[0];
         if (!token || !window.CSS || !CSS.escape) return false;
+        if ((dir === 'up' || dir === 'down') && inWrappedChoices(el)) return false;
         var sel = el.tagName.toLowerCase() + '.' + CSS.escape(token);
         var r = el.getBoundingClientRect();
         var vertical = dir === 'up' || dir === 'down';
@@ -471,6 +494,29 @@
             return false;
         }
         return false;
+    }
+
+    /** A filter for the options of the Settings page in `options` (null outside Settings). */
+    function inSettingsOptions(options, allow) {
+        return options ? function (el) { return options.contains(el) && allow(el); } : null;
+    }
+
+    /** Is `el` a choice of a Settings radio group laid out in rows (not a single column)? */
+    function inWrappedChoices(el) {
+        return inRows(el.closest('.settings-content [role="radiogroup"]'));
+    }
+
+    /**
+     * Do two choices of `group` sit side by side? Asked of the whole group, so a choice left alone
+     * on the last row of a wrapped group still counts as one of its rows.
+     */
+    function inRows(group) {
+        return !!group && Array.prototype.some.call(group.querySelectorAll('[role="radio"]'), function (a, i, all) {
+            return a.getBoundingClientRect().width > 0 && Array.prototype.some.call(all, function (b, j) {
+                return j > i && b.getBoundingClientRect().width > 0 &&
+                    Math.abs(b.getBoundingClientRect().top - a.getBoundingClientRect().top) < 2;
+            });
+        });
     }
 
     function scrollInDirection(scroller, dir, item) {
@@ -784,12 +830,22 @@
     // card, and Right from the rail landed in the top bar. With the TV layout:
     //   rail     Up/Down step icon by icon in order and stop at the ends; Right enters the content
     //   content  Left may reach the rail (on the current section's icon), Up may reach the top bar;
-    //            Down and Right stay in the content
+    //            Down and Right stay in the content; in Settings, only Left reaches the section
+    //            list from a section's options
     //   top bar  Down returns to the content, Left may reach the rail, Up and Right stay in it
     // Overlays and fullscreen keep their own scope and are not affected.
     var RAIL_SELECTOR = '.app-rail';
     var HEADER_SELECTOR = 'app-workspace-shell-header';
     var lastContentFocus = null; // { el, path }: where Right from the rail returns to on this page
+
+    /**
+     * From a Settings section's options only Left reaches the list of sections beside them: Down
+     * at the last option stays there instead of falling back to the nearest entry ("About").
+     */
+    function fencedFromSections(from, el, dir) {
+        return dir !== 'left' && !!el.closest('app-workspace-settings-context-panel') &&
+            !from.closest('app-workspace-settings-context-panel');
+    }
 
     function zoneOf(el, rail, header) {
         if (!el || el === document.body) return null;
@@ -872,6 +928,7 @@
         var zone = zones ? zoneOf(exclude, zones.rail, zones.header) : null;
         if (zone === 'rail') return moveInRail(dir, exclude, zones);
         var allow = zone === 'content' || zone === 'header' ? function (el) {
+            if (zone === 'content' && fencedFromSections(exclude, el, dir)) return false;
             return zoneAllows(zone, zoneOf(el, zones.rail, zones.header), dir);
         } : null;
         // In the content a move first follows its own row or column (candidates in its beam): what
@@ -894,9 +951,18 @@
         var next;
         try {
             var along = guided ? function (el) {
-                return zoneOf(el, zones.rail, zones.header) === 'content' && beamsOverlap(dir, src, el.getBoundingClientRect());
+                return zoneOf(el, zones.rail, zones.header) === 'content' && !fencedFromSections(exclude, el, dir) &&
+                    beamsOverlap(dir, src, el.getBoundingClientRect());
             } : null;
-            next = findNext(dir, src, scope, exclude, along || allow);
+            // In Settings, Up takes the nearest option above among the section's options (Android's
+            // own ranking), not the first one in its column: options sit in rows of different widths,
+            // and the column skipped the rows beside it (the accent colours, the System theme's pair).
+            // With none above within reach (the screen and one screen above it) it scrolls and looks
+            // again, as before, so the top is reached one row at a time instead of jumping to
+            // whatever shows there.
+            next = findNext(dir, src, scope, exclude, guided && dir === 'up'
+                ? inSettingsOptions(exclude.closest('.settings-content'), allow) || along
+                : along || allow);
             var scrollAlong = guided && !next ? scrolledAncestor(exclude, dir) : null;
             if (guided && !next && !scrollAlong && (leaving || !isListItem(exclude, dir))) {
                 // Sideways out of a list's entry (a channel row's heart): only to something level
@@ -2255,13 +2321,15 @@
             failed: 'No se pudo reproducir.', back: 'Pulsa Atrás para volver.',
             rewind: 'Toca dos veces para retroceder', forward: 'Toca dos veces para adelantar',
             jump: 'OK para saltar · Atrás para cancelar',
-            exit: 'Pulsa Atrás otra vez para salir'
+            exit: 'Pulsa Atrás otra vez para salir',
+            left: 'quedan {n} min'
         },
         en: {
             failed: 'This could not be played.', back: 'Press Back to return.',
             rewind: 'Press twice to rewind', forward: 'Press twice to fast-forward',
             jump: 'OK to jump · Back to cancel',
-            exit: 'Press Back again to exit'
+            exit: 'Press Back again to exit',
+            left: '{n} min left'
         }
     };
 
@@ -2612,20 +2680,130 @@
         }
     }
 
+    /**
+     * The channel card (CSS `.tv-shell-channel-strip`). `info` is the live page's message: `name`,
+     * `title` ("4. Name"), `programme` ("Programme · 20:00–21:00"), and from the newer pages also
+     * `number`, `logo` (http/https), `initials`, `epgTitle`, `epgStart`/`epgEnd` (ms) and `colours`
+     * (only its `progressRail` is used here: the rest follows the theme's variables). An older
+     * message has only the first three: its title and programme, the initials of its name, no bar.
+     */
     function paintChannelStrip(info) {
         if (!channelStrip) {
             channelStrip = document.createElement('div');
             channelStrip.className = 'tv-shell-channel-strip';
             channelStrip.setAttribute('role', 'status');
         }
-        channelStrip.textContent = info.title || info.name;
-        if (info.programme) {
-            var programme = document.createElement('small');
-            programme.textContent = info.programme;
-            channelStrip.appendChild(programme);
+        // ES5: one declaration (each `var` statement counts in the lint).
+        var name = String(info.name || ''),
+            number = typeof info.number === 'number' && info.number > 0 && info.number % 1 === 0 ? info.number : 0,
+            text = part('div', 'text'), title = part('div', 'title'),
+            start = typeof info.epgStart === 'number' ? info.epgStart : NaN,
+            end = typeof info.epgEnd === 'number' ? info.epgEnd : NaN,
+            now = Date.now(), timed = end > start && now >= start && now < end,
+            line = String(info.programme || info.epgTitle || ''),
+            left = timed ? playbackText('left').replace('{n}', String(Math.max(1, Math.ceil((end - now) / 60000)))) : '',
+            rail = timed ? part('div', 'rail') : null,
+            host = document.fullscreenElement || (playSession && playSession.surface);
+        channelStrip.textContent = '';
+        channelStrip.setAttribute('data-title', info.title || name);
+        channelStrip.appendChild(channelLogo(info.logo, info.initials || initialsOf(name)));
+
+        if (number) {
+            title.appendChild(part('span', 'number', String(number)));
+            title.appendChild(document.createTextNode(name));
+        } else {
+            title.textContent = info.title || name;
         }
-        var host = document.fullscreenElement || (playSession && playSession.surface);
+        text.appendChild(title);
+        if (left) line = line ? line + ' · ' + left : left;
+        if (line) text.appendChild(part('div', 'programme', line));
+        if (rail) {
+            // The page's bridge sends plain #RRGGBB; anything else keeps the theme's rail.
+            if (info.colours && /^#[0-9a-f]{6}$/i.test(info.colours.progressRail)) rail.style.background = info.colours.progressRail;
+            rail.appendChild(part('div', 'bar')).style.width = Math.round((now - start) / (end - start) * 1000) / 10 + '%';
+            text.appendChild(rail);
+        }
+        channelStrip.appendChild(text);
         if (host && channelStrip.parentNode !== host) host.appendChild(channelStrip);
+    }
+
+    /** A part of the channel card: `tv-shell-channel-strip__<name>`. */
+    function part(tag, name, text) {
+        var el = document.createElement(tag);
+        el.className = 'tv-shell-channel-strip__' + name;
+        if (text) el.textContent = text;
+        return el;
+    }
+
+    /**
+     * As the page and Media3 do: two words or more → the first letter of the first two ("News 24"
+     * → "N2"); one word → its first two letters ("Sport" → "SP"). A list number in front ("4. ")
+     * does not count.
+     */
+    function initialsOf(name) {
+        var kept = name.replace(/^\s*\d+\.\s*/, '').split(/\s+/).filter(Boolean);
+        return (kept.length > 1 ? kept[0].charAt(0) + kept[1].charAt(0) : (kept[0] || '').slice(0, 2)).toUpperCase();
+    }
+
+    var LOGO_WAIT_MS = 3000,
+        channelLogoState = null; // { src, failed, loaded, timer, show }: the last logo asked for
+
+    /**
+     * The logo's circle: the logo, or the initials while it loads, when it fails or when it takes
+     * more than LOGO_WAIT_MS. Its address is never logged.
+     */
+    function channelLogo(src, initials) {
+        var letters = String(initials || '').slice(0, 2).toUpperCase(),
+            circle = part('div', 'logo', letters), img = document.createElement('img'),
+            state = channelLogoState;
+        circle.setAttribute('aria-hidden', 'true');
+        src = typeof src === 'string' && /^https?:\/\//i.test(src) ? src : '';
+        if (!src) return circle;
+        // One wait per address, from the first time it is asked for: a repaint (the guide's
+        // updates) does not give it 3 s more, and a logo later than that never replaces the initials.
+        if (!state || state.src !== src) {
+            if (state) clearTimeout(state.timer);
+            state = channelLogoState = { src: src, failed: false, loaded: false, timer: 0, show: null };
+            state.timer = setTimeout(function () {
+                if (state.loaded) return;
+                state.failed = true;
+                if (state.show) state.show(false);
+            }, LOGO_WAIT_MS);
+        }
+        if (state.failed) return circle;
+        /** On this circle: the picture (true) or the initials again (false). */
+        function show(ok) {
+            if (img.parentNode !== circle) return;
+            if (ok) {
+                circle.textContent = '';
+                img.style.display = '';
+                circle.appendChild(img);
+            } else {
+                circle.removeChild(img);
+                circle.textContent = letters;
+            }
+        }
+        state.show = show;
+        img.alt = '';
+        img.referrerPolicy = 'no-referrer';
+        img.onerror = function () {
+            if (channelLogoState !== state || state.loaded) return;
+            state.failed = true;
+            clearTimeout(state.timer);
+            show(false);
+        };
+        img.onload = function () {
+            if (channelLogoState !== state || state.failed) return;
+            state.loaded = true;
+            clearTimeout(state.timer);
+            show(true);
+        };
+        // The initials stay until the picture is there.
+        img.style.display = 'none';
+        circle.appendChild(img);
+        img.src = src;
+        if (state.loaded) show(true);
+        return circle;
     }
 
     function hideChannelStrip() {

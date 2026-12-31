@@ -14,6 +14,10 @@
  *                              section and item, even when the rows above are not drawn yet
  *   Settings → General         (Android shell) Right from the section list reaches the shell
  *                              settings button, Down from it reaches Language, never the list
+ *   Settings, every section    Down passes every option to the last one, which stays on screen;
+ *                              Down there stays, Up returns to the option above (never the list)
+ *   Settings, fast and held    Down / Up pressed fast step exactly one option per press; a held
+ *                              Down skips none and stops soon after its release
  *
  *   node tests/tv-zones.mjs [--url http://127.0.0.1:43330] [--provider http://127.0.0.1:43331] [--shots dir]
  */
@@ -33,7 +37,7 @@ const opt = (name, def) => {
 const URL_ = opt('--url', 'http://127.0.0.1:43330');
 const PROVIDER = opt('--provider', 'http://127.0.0.1:43331');
 const SHOTS = opt('--shots', join(dirname(fileURLToPath(import.meta.url)), 'shots', 'zones'));
-// `--only open`, `--only long` or `--only settings`: just that block, while working on it (CI runs everything).
+// `--only open`, `--only long`, `--only settings`, `--only fast`, `--only system` or `--only up`: just that block, while working on it (CI runs everything).
 const ONLY = opt('--only', null);
 mkdirSync(SHOTS, { recursive: true });
 
@@ -126,6 +130,19 @@ for (const [width, height] of [[1280, 720], [960, 540]]) {
     }
     if (ONLY === 'settings') {
         await settingsGeneral(width, height);
+        await settingsSectionsEnd(width, height);
+        continue;
+    }
+    if (ONLY === 'fast') {
+        await settingsFastKeys(width, height);
+        continue;
+    }
+    if (ONLY === 'system') {
+        await settingsSystemPair(width, height);
+        continue;
+    }
+    if (ONLY === 'up') {
+        await settingsUpWalk(width, height);
         continue;
     }
     const context = await browser.newContext({ viewport: { width, height }, hasTouch: false });
@@ -257,6 +274,10 @@ for (const [width, height] of [[1280, 720], [960, 540]]) {
     await longLists(width, height);
     await openAndReturn(width, height);
     await settingsGeneral(width, height);
+    await settingsSectionsEnd(width, height);
+    await settingsFastKeys(width, height);
+    await settingsSystemPair(width, height);
+    await settingsUpWalk(width, height);
 }
 
 // ------------------------------------------------------- Settings → General
@@ -296,6 +317,496 @@ async function settingsGeneral(width, height) {
     check(await focusedIs('[data-test-id="open-android-shell-settings"]') && await onScreen(),
         `Up from Language returns to the shell settings button, on screen (${say(up)})`);
     await page.screenshot({ path: join(SHOTS, `${width}x${height}-settings-general.png`) });
+    await context.close();
+}
+
+// ------------------------------------------------- Settings → the end of every section
+// Down at the end of a section's options used to fall back to the nearest element anywhere, and
+// that was the section list on the left ("About", "Connectivity"); Up then moved in that list. Down
+// now walks every option of the section to its last one, which stays on screen, and stops there.
+
+/** The focused element: a stable id, where it is (section list, options, elsewhere) and whether it shows. */
+function settingsStop(page) {
+    return page.evaluate(() => {
+        const list = 'app-workspace-settings-context-panel';
+        const a = document.activeElement;
+        if (!a || a === document.body) return { id: null, zone: 'none', label: '(nothing)' };
+        if (!a.dataset.zonesTestId) a.dataset.zonesTestId = String(Math.random()).slice(2);
+        const content = document.querySelector('.settings-content');
+        const r = a.getBoundingClientRect();
+        const base = content ? content.getBoundingClientRect().top : 0;
+        // The centre of the element shows the element itself (not the update notice or a toast).
+        const hit = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2);
+        return {
+            id: a.dataset.zonesTestId,
+            zone: a.closest(list) ? 'section list' : content && content.contains(a) ? 'options'
+                : a.closest('app-workspace-shell-header') ? 'top bar' : 'elsewhere',
+            label: (a.getAttribute('aria-label') || a.innerText || a.tagName).replace(/\s+/g, ' ').trim().slice(0, 40),
+            top: r.top - base,
+            bottom: r.bottom - base,
+            onScreen: r.width > 0 && r.top >= 0 && r.bottom <= innerHeight && !!hit && (a.contains(hit) || hit.contains(a)),
+            ring: a.classList.contains('tv-focus') || !!a.closest('.tv-focus'),
+            scroll: scrollOf(a),
+        };
+        // The scroll of the focused element's scrolling ancestors and the page.
+        function scrollOf(el) {
+            let sum = document.scrollingElement.scrollTop;
+            for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) {
+                if (n.scrollHeight > n.clientHeight) sum += n.scrollTop;
+            }
+            return Math.round(sum);
+        }
+    });
+}
+
+/** Every control of the section the remote can stop on (shared by the walk's start and its check). */
+function optionSelector() {
+    return 'a[href], button, input:not([type="hidden"]), select, textarea, [role="combobox"], [role="switch"], [role="slider"]';
+}
+
+/** The options of the section: every control the remote can stop on, top to bottom (offsets in the section). */
+function sectionOptions(page) {
+    return page.evaluate((selector) => {
+        const content = document.querySelector('.settings-content');
+        if (!content) return [];
+        const base = content.getBoundingClientRect().top;
+        return [...content.querySelectorAll(selector)]
+            .filter((e) => {
+                const r = e.getBoundingClientRect();
+                const s = getComputedStyle(e);
+                return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && !e.disabled &&
+                    e.getAttribute('aria-disabled') !== 'true' && !e.closest('[aria-hidden="true"], .cdk-visually-hidden');
+            })
+            .map((e) => {
+                const r = e.getBoundingClientRect();
+                return { label: (e.getAttribute('aria-label') || e.innerText || e.tagName).replace(/\s+/g, ' ').trim().slice(0, 40), top: r.top - base, bottom: r.bottom - base };
+            })
+            .sort((a, b) => a.top - b.top);
+    }, optionSelector());
+}
+
+/**
+ * Press `key` and wait until the focus and the scroll settle, as a person does between presses: a
+ * move that first scrolls looks again after the scroll, and a second press before that moves twice.
+ */
+async function settledPress(page, key) {
+    await page.keyboard.press(key);
+    let last = null;
+    for (let i = 0; i < 20; i++) {
+        await page.waitForTimeout(150);
+        const s = await settingsStop(page);
+        if (last && s.id === last.id && s.scroll === last.scroll) return s;
+        last = s;
+    }
+    return last;
+}
+
+/** Focus the section's first option (the entry from the section list lands level with the link). */
+function focusFirstOption(page) {
+    return page.evaluate((selector) => {
+        const content = document.querySelector('.settings-content');
+        // The same filter as sectionOptions, so the walk starts on the first option it counts.
+        const first = content && [...content.querySelectorAll(selector)]
+            .filter((e) => {
+                const r = e.getBoundingClientRect();
+                return r.width > 1 && r.height > 1 && getComputedStyle(e).visibility !== 'hidden' && !e.disabled &&
+                    e.getAttribute('aria-disabled') !== 'true' && !e.closest('[aria-hidden="true"], .cdk-visually-hidden');
+            })
+            .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
+        first?.focus();
+        return !!first;
+    }, optionSelector());
+}
+
+/**
+ * Press `key` (settled) from the focused option until the focus leaves the options or stays put:
+ * the options it stopped on, start included, and where it went if it left.
+ */
+async function walkSection(page, key) {
+    const stops = [await settingsStop(page)];
+    let left = null;
+    let still = 0;
+    for (let i = 0; i < 120; i++) {
+        const s = await settledPress(page, key);
+        if (s.zone !== 'options') {
+            left = s;
+            break;
+        }
+        // The same option again: the press scrolled the page (text beside the option) or stopped.
+        const before = stops[stops.length - 1];
+        if (s.id === before.id) {
+            if (s.scroll !== before.scroll) {
+                still = 0;
+                before.scroll = s.scroll;
+            } else if (++still >= 3) {
+                break;
+            }
+            continue;
+        }
+        still = 0;
+        stops.push(s);
+    }
+    return { stops, left };
+}
+
+/** Do two stops or options share a row (offsets in the section, independent of the scroll)? */
+function overlaps(a, b) {
+    return a.bottom > b.top + 1 && a.top < b.bottom - 1;
+}
+
+async function settingsSectionsEnd(width, height) {
+    console.log('T. Settings, every section: Down walks every option to the last one and stays; Up returns to the option above');
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch: false, serviceWorkers: 'block' });
+    await context.addInitScript(() => {
+        window.TvShell = { postMessage() { /* the Android shell's bridge: nothing to do in Chromium */ } };
+    });
+    const page = await context.newPage();
+    await open(page, '/workspace/settings/general');
+    const sections = await page.evaluate(() => [...document.querySelectorAll('[data-test-id^="settings-section-"]')]
+        .map((e) => e.getAttribute('data-test-id').slice('settings-section-'.length))
+        .filter((id) => !id.startsWith('matches-')));
+    check(sections.length >= 6, `the section list shows the sections (${sections.join(', ')})`);
+    for (const id of sections) {
+        await open(page, '/workspace/settings/' + id);
+        if (!page.url().endsWith('/settings/' + id)) {
+            console.log(`    ${id}: not offered on the TV (opens ${new URL(page.url()).pathname})`);
+            continue;
+        }
+        if (!(await focusFirstOption(page))) {
+            // About in the browser and the TV shows text only (updating is in the desktop app).
+            console.log(`    ${id}: no options to walk on the TV`);
+            continue;
+        }
+        await page.waitForTimeout(200);
+        const { stops, left } = await walkSection(page, 'ArrowDown');
+        const last = stops[stops.length - 1];
+        check(!left, `${id}: Down never leaves the options` + (left ? ` (from "${last.label}" to [${left.zone}] "${left.label}")` : ''));
+        const options = await sectionOptions(page);
+        // Scroll-independent offsets: an option is passed when a stop sits on its row.
+        const missed = options.filter((o) => !stops.some((s) => overlaps(s, o)));
+        check(missed.length === 0, `${id}: Down passes every option (${stops.length} stops)` +
+            (missed.length ? ` — skipped: ${missed.slice(0, 4).map((o) => `"${o.label}"`).join(', ')}` : ''));
+        const bottom = options.length ? options[options.length - 1] : null;
+        const lastRow = options.filter((o) => bottom && overlaps(o, bottom) || bottom && o.bottom >= bottom.bottom - 1);
+        check(!!bottom && lastRow.some((o) => overlaps(last, o)),
+            `${id}: Down ends on the last option ("${last.label}"${bottom ? `, last is "${bottom.label}"` : ''})`);
+        const end = await settingsStop(page);
+        check(end.id === last.id && end.onScreen && end.ring, `${id}: the last option is on screen with the focus ring (${end.label})`);
+        const after = await settledPress(page, 'ArrowDown');
+        check(after.id === last.id && after.scroll === end.scroll,
+            `${id}: Down once more stays on "${last.label}" ([${after.zone}] "${after.label}")`);
+        const up = await settledPress(page, 'ArrowUp');
+        const previous = stops.length > 1 ? stops[stops.length - 2] : null;
+        // With a single option there is nothing above it in the section: Up leaves it upwards, to the
+        // top bar or a notice above the sections (a library retry, a restart notice), never the list.
+        check(previous ? up.zone === 'options' && up.id !== last.id && overlaps(up, previous)
+            : (up.zone === 'top bar' || up.zone === 'elsewhere') && up.top < last.top,
+            `${id}: Up returns to ${previous ? `the option above ("${previous.label}")` : 'the top bar'} ([${up.zone}] "${up.label}")`);
+        await page.screenshot({ path: join(SHOTS, `${width}x${height}-settings-end-${id}.png`) });
+    }
+    await context.close();
+}
+
+// ------------------------------------------------- Settings → Up from the end
+// Up from an option with nothing straight above it scrolled the page to its top and then took the
+// nearest option on screen: in Appearance, Up from the last option jumped over the accent row, the
+// light/dark pair and rows of theme cards. Up from the last option now walks back through every row
+// Down passed, in reverse, and skips none (whatever the number of rows of the section).
+
+async function settingsUpWalk(width, height) {
+    console.log('W. Settings, every section: Up from the last option walks back through every row Down passed, skipping none');
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch: false, serviceWorkers: 'block' });
+    await context.addInitScript(() => {
+        window.TvShell = { postMessage() { /* the Android shell's bridge: nothing to do in Chromium */ } };
+    });
+    const page = await context.newPage();
+    await open(page, '/workspace/settings/general');
+    const sections = await page.evaluate(() => [...document.querySelectorAll('[data-test-id^="settings-section-"]')]
+        .map((e) => e.getAttribute('data-test-id').slice('settings-section-'.length))
+        .filter((id) => !id.startsWith('matches-')));
+    check(sections.length >= 6, `the section list shows the sections (${sections.join(', ')})`);
+    // The System theme (the default) shows its light/dark pair; Appearance once more with another
+    // theme, without the pair, so both layouts of the section are walked.
+    const visiblePair = () => page.evaluate(() => [...document.querySelectorAll('.system-pair__option')]
+        .filter((e) => e.getBoundingClientRect().width > 1).length);
+    for (const id of [...sections, 'appearance (another theme)']) {
+        const other = id.endsWith('(another theme)');
+        await open(page, '/workspace/settings/' + id.split(' ')[0]);
+        if (id === 'appearance') {
+            const pair = await visiblePair();
+            check(pair >= 2, `appearance: the System theme shows its light/dark pair (${pair} choices)`);
+        }
+        if (other) {
+            const card = page.locator('.theme-palette:not(.theme-palette--system)').first();
+            await card.focus();
+            await page.keyboard.press('Enter');
+            await page.waitForTimeout(500);
+            const pair = await visiblePair();
+            check(pair === 0, `appearance: with another theme the light/dark pair is gone (${pair} choices)`);
+        }
+        if (!page.url().endsWith('/settings/' + id.split(' ')[0]) || !(await focusFirstOption(page))) {
+            console.log(`    ${id}: no options to walk on the TV`);
+            continue;
+        }
+        await page.waitForTimeout(200);
+        const down = (await walkSection(page, 'ArrowDown')).stops;
+        if (down.length < 2) {
+            console.log(`    ${id}: a single option, nothing to walk back`);
+            continue;
+        }
+        const { stops: up, left } = await walkSection(page, 'ArrowUp');
+        const path = (stops) => stops.map((s) => `"${s.label}"`).join(' > ');
+        // Rows, not elements: in a grid Up may come back through another card of the same row.
+        const skipped = down.filter((d) => !up.some((u) => overlaps(u, d)));
+        check(skipped.length === 0, `${id}: Up from "${down[down.length - 1].label}" passes every row Down passed (${down.length} down, ${up.length} up)` +
+            (skipped.length ? ` — skipped ${path(skipped.slice(0, 4))}; Up went ${path(up)}` : ''));
+        const options = await sectionOptions(page);
+        const missed = options.filter((o) => !up.some((u) => overlaps(u, o)));
+        check(missed.length === 0, `${id}: Up passes every option row` +
+            (missed.length ? ` — missed ${missed.slice(0, 4).map((o) => `"${o.label}"`).join(', ')}` : ''));
+        const backwards = up.findIndex((u, i) => i > 0 && u.top > up[i - 1].top + 1);
+        check(backwards < 0, `${id}: Up never moves down` +
+            (backwards < 0 ? '' : ` (from "${up[backwards - 1].label}" to "${up[backwards].label}")`));
+        check(overlaps(up[up.length - 1], down[0]), `${id}: Up ends on the first row ("${up[up.length - 1].label}", first is "${down[0].label}")`);
+        // Past the first option Up leaves the section upwards (the top bar or a notice above it),
+        // never into the section list, and is never stuck there.
+        check(!!left && (left.zone === 'top bar' || left.zone === 'elsewhere'),
+            `${id}: Up from the first option leaves upwards, to the top bar` +
+            (left ? ` ([${left.zone}] "${left.label}")` : ' (it stayed)'));
+    }
+    await context.close();
+}
+
+// --------------------------------------------- Settings → fast and held keys
+// With nothing straight below, a move scrolls the page and looks again 60 ms later, until the next
+// option shows. A second press during that search moved too: two steps for one press, an option
+// skipped. Every press is exactly one step now, and a held key stops soon after its release.
+
+/** Start recording every focus change (with a stable id and the time) on the page. */
+function recordFocus(page) {
+    return page.evaluate(() => {
+        window.__zonesFocusLog = [];
+        if (window.__zonesFocusListener) return;
+        window.__zonesFocusListener = (e) => {
+            const a = e.target;
+            if (!a.dataset.zonesTestId) a.dataset.zonesTestId = String(Math.random()).slice(2);
+            window.__zonesFocusLog.push({
+                id: a.dataset.zonesTestId,
+                at: performance.now(),
+                label: (a.getAttribute('aria-label') || a.innerText || a.tagName).replace(/\s+/g, ' ').trim().slice(0, 40),
+            });
+        };
+        document.addEventListener('focusin', window.__zonesFocusListener);
+    });
+}
+
+function focusLog(page) {
+    return page.evaluate(() => window.__zonesFocusLog || []);
+}
+
+/**
+ * Focus a recorded element again (by its id), from the top of the page, and let the page settle:
+ * the same element always starts at the same place on screen, so a run and its reference match.
+ */
+async function refocus(page, id) {
+    await page.evaluate((id) => {
+        // Instant: the page scrolls smoothly, and a smooth scroll to the top would end after the
+        // focus, leaving a low option off screen.
+        const el = document.querySelector(`[data-zones-test-id="${id}"]`);
+        for (let n = el?.parentElement; n; n = n.parentElement) n.scrollTo({ top: 0, behavior: 'instant' });
+        document.scrollingElement.scrollTo({ top: 0, behavior: 'instant' });
+        el?.focus({ preventScroll: true });
+        el?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    }, id);
+    await page.waitForTimeout(600);
+}
+
+/** The path `count` settled presses of `key` take from the focused element (its ids, start included). */
+async function settledPath(page, key, count) {
+    let last = await settingsStop(page);
+    const path = [last.id];
+    path.presses = 0; // the presses that did something (a press may only scroll text into view)
+    path.labels = [last.label];
+    for (let i = 0; i < count; i++) {
+        const s = await settledPress(page, key);
+        if (s.id === last.id && s.scroll === last.scroll) break; // the end of the section
+        path.presses += 1;
+        if (s.id !== last.id) {
+            path.push(s.id);
+            path.labels.push(s.label);
+        }
+        last = s;
+    }
+    return path;
+}
+
+/** Wait until the focus and the scroll stay put. */
+async function settle(page) {
+    let last = await settingsStop(page);
+    for (let i = 0; i < 30; i++) {
+        await page.waitForTimeout(150);
+        const s = await settingsStop(page);
+        if (s.id === last.id && s.scroll === last.scroll) return s;
+        last = s;
+    }
+    return last;
+}
+
+async function settingsFastKeys(width, height) {
+    console.log('U. Settings: Down / Up pressed fast step exactly one option per press; a held Down skips none');
+    const PAIR_GAP_MS = 300; // the second press while the first one's page scroll is still searching
+    const TAP_GAP_MS = 110; // a quick person: about 9 presses a second, without waiting for the page
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch: false, serviceWorkers: 'block' });
+    await context.addInitScript(() => {
+        window.TvShell = { postMessage() { /* the Android shell's bridge: nothing to do in Chromium */ } };
+    });
+    const page = await context.newPage();
+
+    /**
+     * From `from`: do fast presses of `key` move exactly like `count` settled ones? Where the
+     * settled presses reached the end sooner, one more fast press checks that the focus stays.
+     */
+    async function fastMatchesSettled(from, key, count, gap) {
+        await refocus(page, from);
+        const path = await settledPath(page, key, count);
+        const want = path.slice(1);
+        const presses = path.presses + (path.presses < count ? 1 : 0);
+        await refocus(page, from);
+        await recordFocus(page);
+        for (let i = 0; i < presses; i++) {
+            await page.keyboard.press(key);
+            await page.waitForTimeout(gap);
+        }
+        await settle(page);
+        const log = await focusLog(page);
+        return { ok: log.map((f) => f.id).join(' ') === want.join(' '), want: want.length, log, wanted: path.labels.slice(1) };
+    }
+
+    for (const id of ['appearance', 'playback']) {
+        await open(page, '/workspace/settings/' + id);
+        if (!(await focusFirstOption(page))) {
+            check(false, `${id}: the section shows an option`);
+            continue;
+        }
+        await page.waitForTimeout(300);
+        const start = (await settingsStop(page)).id;
+        const all = await settledPath(page, 'ArrowDown', 60);
+        // Two presses from every option, Down and Up, the page at its top as on arrival (the
+        // last options included: there the second press must stay).
+        for (const key of ['ArrowDown', 'ArrowUp']) {
+            const name = key === 'ArrowDown' ? 'Down' : 'Up';
+            const froms = all;
+            const wrong = [];
+            for (const from of froms) {
+                const run = await fastMatchesSettled(from, key, 2, PAIR_GAP_MS);
+                if (!run.ok) wrong.push(`${run.want} presses: ${run.log.length} moves ${run.log.map((f) => f.label).join(' > ') || 'none'}`);
+            }
+            check(wrong.length === 0, `${id}: two quick ${name} presses from each of ${froms.length} options step exactly two (fewer at the end)` +
+                (wrong.length ? ` — ${wrong.length} wrong, e.g. ${wrong.slice(0, 2).join('; ')}` : ''));
+        }
+        // The whole section in quick taps, down and back up.
+        for (const [key, from] of [['ArrowDown', start], ['ArrowUp', all[all.length - 1]]]) {
+            const run = await fastMatchesSettled(from, key, 60, TAP_GAP_MS);
+            check(run.ok, `${id}: ${run.want} quick ${key === 'ArrowDown' ? 'Down' : 'Up'} taps step ${run.want} options, one each` +
+                (run.ok ? '' : ` (${run.log.length} moves: ${run.log.map((f) => f.label).join(' > ') || 'none'};` +
+                    ` one at a time: ${run.wanted.join(' > ')})`));
+        }
+        // Held: the keyboard repeats every 50 ms for 3 s, then the key is released.
+        await refocus(page, start);
+        await recordFocus(page);
+        for (let i = 0; i < 60; i++) {
+            await page.keyboard.down('ArrowDown');
+            await page.waitForTimeout(50);
+        }
+        await page.keyboard.up('ArrowDown');
+        const released = await page.evaluate(() => performance.now());
+        await settle(page);
+        const log = await focusLog(page);
+        const seen = log.map((f) => f.id);
+        const prefix = all.slice(1, seen.length + 1);
+        // 3 s of repeats cover at least five options (or the whole section): a held key that
+        // stopped after a step or two would not pass.
+        check(seen.length >= Math.min(all.length - 1, 5) && seen.join(' ') === prefix.join(' '),
+            `${id}: a held Down passes the options in order, skipping none (${seen.length} of ${all.length - 1})` +
+            (seen.join(' ') === prefix.join(' ') ? '' : ` — went ${log.map((f) => f.label).join(' > ')}`));
+        const after = log.filter((f) => f.at > released + 400);
+        check(after.length === 0, `${id}: the focus stops soon after the key is released` +
+            (after.length ? ` (${after.length} more moves after 400 ms: ${after.map((f) => f.label).join(' > ')})` : ''));
+    }
+    await context.close();
+}
+
+// ------------------------------------- Settings → Appearance, the System theme's pair
+// With the System theme, Appearance shows which theme to use in light and in dark mode: two rows of
+// choices (a radio group each) that wrap. A choice with nothing straight below it (at 1280×720 the
+// bottom-left one, the accent row sits further right) counted as the end of a list, and Down only
+// scrolled the page. Down from every choice now reaches an option below it, and Up comes back.
+
+async function settingsSystemPair(width, height) {
+    console.log('V. Settings → Appearance, System theme: Down from every light/dark choice reaches an option below, Up returns');
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch: false, serviceWorkers: 'block' });
+    await context.addInitScript(() => {
+        window.TvShell = { postMessage() { /* the Android shell's bridge: nothing to do in Chromium */ } };
+    });
+    const page = await context.newPage();
+    await open(page, '/workspace/settings/appearance');
+    const system = page.locator('.theme-palette--system');
+    if ((await system.count()) !== 1) {
+        check(false, 'Appearance shows the System theme');
+        await context.close();
+        return;
+    }
+    if (!(await system.evaluate((e) => e.classList.contains('theme-palette--selected')))) {
+        await system.focus();
+        await page.keyboard.press('Enter');
+        await page.waitForTimeout(500);
+    }
+    // Ids for every choice, whatever rows the section has around them.
+    const choices = await page.evaluate(() => [...document.querySelectorAll('.system-pair__option')]
+        .filter((e) => e.getBoundingClientRect().width > 1)
+        .map((e) => {
+            if (!e.dataset.zonesTestId) e.dataset.zonesTestId = String(Math.random()).slice(2);
+            return e.dataset.zonesTestId;
+        }));
+    check(choices.length >= 2, `the System theme shows its light and dark choices (${choices.length})`);
+    const stuck = [];
+    const noReturn = [];
+    for (const id of choices) {
+        await refocus(page, id);
+        const from = await settingsStop(page);
+        const down = await settledPress(page, 'ArrowDown');
+        if (down.zone !== 'options' || down.id === from.id || down.top < from.bottom - 1) {
+            stuck.push(`"${from.label}" to [${down.zone}] "${down.label}"`);
+            continue;
+        }
+        const up = await settledPress(page, 'ArrowUp');
+        const isChoice = await page.evaluate(() => !!document.activeElement?.matches('.system-pair__option'));
+        if (!isChoice) noReturn.push(`"${from.label}" > "${down.label}" > [${up.zone}] "${up.label}"`);
+    }
+    check(stuck.length === 0, `Down from each of ${choices.length} choices reaches an option below it` +
+        (stuck.length ? ` — not from ${stuck.join(', ')}` : ''));
+    check(noReturn.length === 0, 'Up from there returns to a light/dark choice' +
+        (noReturn.length ? ` — not ${noReturn.join(', ')}` : ''));
+    // The theme cards are a radio group that wraps too: Down from every card reaches an option
+    // below (from System, the wide card under the others: the light/dark choices).
+    const cards = await page.evaluate(() => [...document.querySelectorAll('.theme-palette')]
+        .filter((e) => e.getBoundingClientRect().width > 1)
+        .map((e) => {
+            if (!e.dataset.zonesTestId) e.dataset.zonesTestId = String(Math.random()).slice(2);
+            return e.dataset.zonesTestId;
+        }));
+    const cardStuck = [];
+    for (const id of cards) {
+        await refocus(page, id);
+        const from = await settingsStop(page);
+        const down = await settledPress(page, 'ArrowDown');
+        if (down.zone !== 'options' || down.id === from.id || down.top < from.bottom - 1) {
+            cardStuck.push(`"${from.label}" to [${down.zone}] "${down.label}"`);
+        }
+    }
+    check(cards.length > 0 && cardStuck.length === 0, `Down from each of ${cards.length} theme cards reaches an option below it` +
+        (cardStuck.length ? ` — not from ${cardStuck.join(', ')}` : ''));
+    await page.screenshot({ path: join(SHOTS, `${width}x${height}-settings-system-pair.png`) });
     await context.close();
 }
 

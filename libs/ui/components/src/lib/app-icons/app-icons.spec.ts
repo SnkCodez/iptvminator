@@ -8,6 +8,10 @@ describe('APP_ICONS', () => {
         expect(APP_ICONS.ratingOutline).toBe('star_outline');
     });
 
+    it('draws the rail Favourites section with the outline heart', () => {
+        expect(APP_ICONS.favoritesSection).toBe('favorite_border');
+    });
+
     it('fills the heart only for a favourite', () => {
         expect(favoriteIcon(true)).toBe('favorite');
         expect(favoriteIcon(false)).toBe('favorite_border');
