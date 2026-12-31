@@ -57,7 +57,8 @@ function state(page) {
         return {
             full: !!document.fullscreenElement || !!document.querySelector('.tv-shell-fill'),
             bar: !!document.querySelector('app-web-player-view .player-controls__bar--visible'),
-            strip: strip ? strip.textContent.replace(/\s+/g, ' ').trim() : '',
+            // The card's "4. Name" (its circle and programme line are tv-channel-card.mjs's).
+            strip: strip ? (strip.getAttribute('data-title') || '').replace(/\s+/g, ' ').trim() : '',
             onControls: !!a && !!a.closest('.player-controls__bar'),
             focus: a && a !== document.body ? (a.getAttribute('aria-label') || a.innerText || a.tagName).replace(/\s+/g, ' ').trim().slice(0, 60) : '(nothing)',
         };
