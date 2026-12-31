@@ -53,8 +53,30 @@ function check(cond, msg) {
  * Opens the app and records, from document start, what the start screen
  * shows at each stage: message, filled battery cells, whether the message
  * fits, whether anything animates; and whether it fades before it goes.
+ * The watcher and the main.js delay are set once per context (a second start
+ * in the same context reuses them, with the copy of the first start).
  */
+const prepared = new WeakSet();
 async function start(context, copy) {
+    if (!prepared.has(context)) {
+        prepared.add(context);
+        await prepare(context, copy);
+    }
+    const page = await context.newPage();
+    await page.goto(URL_ + '/', { waitUntil: 'commit' });
+    await page.waitForFunction(() => window.__goneFrame !== undefined, null, {
+        timeout: 30000,
+    });
+    const result = await page.evaluate(() => ({
+        stages: window.__stages,
+        faded: window.__faded,
+        afterApp: window.__goneFrame - (window.__appFrame ?? -99),
+    }));
+    await page.close();
+    return result;
+}
+
+async function prepare(context, copy) {
     await context.addInitScript(
         (c) => {
             if (c.copy !== undefined) {
@@ -123,18 +145,6 @@ async function start(context, copy) {
         await new Promise((r) => setTimeout(r, 400));
         await route.continue();
     });
-    const page = await context.newPage();
-    await page.goto(URL_ + '/', { waitUntil: 'commit' });
-    await page.waitForFunction(() => window.__goneFrame !== undefined, null, {
-        timeout: 30000,
-    });
-    const result = await page.evaluate(() => ({
-        stages: window.__stages,
-        faded: window.__faded,
-        afterApp: window.__goneFrame - (window.__appFrame ?? -99),
-    }));
-    await page.close();
-    return result;
 }
 
 /**

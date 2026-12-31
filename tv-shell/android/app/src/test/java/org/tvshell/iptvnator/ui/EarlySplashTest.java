@@ -31,6 +31,17 @@ public class EarlySplashTest {
         check(!late.confirmed(slow), "no confirmation within 1 s: «Cargando» stays until the app is ready");
         check(late.startScreenShown() < 0, "nor is it asked again for that load");
 
+        EarlySplash repeats = new EarlySplash();
+        int rep = repeats.begin();
+        check(repeats.documentVisible() < 0, "page visible, no signal yet: nothing asked");
+        check(repeats.startScreenShown() == rep, "the page's signal: asked once");
+        repeats.timedOut(rep);
+        check(repeats.startScreenShown() < 0,
+            "the page repeats its signal after the confirmation ran out: not asked again");
+        check(repeats.startScreenShown() < 0, "nor on the next repeat");
+        check(repeats.documentVisible() < 0, "nor when the page is reported visible again");
+        check(!repeats.confirmed(rep), "and «Cargando» stays until the app is ready");
+
         EarlySplash stale = new EarlySplash();
         stale.begin();
         stale.documentVisible();

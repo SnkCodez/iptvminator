@@ -333,9 +333,11 @@ public class MainActivity extends ComponentActivity {
                     pageReady = false;
                 }
                 // A new document before the app is ready: «Cargando» comes back if it went early.
+                // pageReady first, on purpose (it may have been reset above): documentStarted()
+                // begins a new load, so it must not run once the app is ready.
                 if (!pageReady && earlySplash.documentStarted()
                         && errorPanel.getVisibility() != View.VISIBLE) {
-                    splash.setVisibility(View.VISIBLE);
+                    showSplash(true);
                 }
             }
 
@@ -464,7 +466,7 @@ public class MainActivity extends ComponentActivity {
             return;
         }
         errorPanel.setVisibility(View.GONE);
-        splash.setVisibility(View.VISIBLE);
+        showSplash(true);
         earlySplash.begin();
         pageReady = false;
         nativePlaybackDocumentCurrent = false;
@@ -772,7 +774,7 @@ public class MainActivity extends ComponentActivity {
     private void showError(String message) {
         setKeepScreenOn(false);
         earlySplash.finished();
-        splash.setVisibility(View.GONE);
+        showSplash(false);
         errorText.setText(message + "\n\n" + diagnostics());
         errorPanel.setVisibility(View.VISIBLE);
         updatePresentation();
@@ -987,7 +989,7 @@ public class MainActivity extends ComponentActivity {
             public void onComplete(long requestId) {
                 handler.removeCallbacks(giveUp);
                 if (view != webView || pageReady || errorPanel.getVisibility() == View.VISIBLE) return;
-                if (earlySplash.confirmed(load)) splash.setVisibility(View.GONE);
+                if (earlySplash.confirmed(load)) showSplash(false);
             }
         });
     }
@@ -1010,8 +1012,7 @@ public class MainActivity extends ComponentActivity {
         getWindow().setBackgroundDrawableResource(colour);
         splash.setBackgroundResource(colour);
         if (webView != null) webView.setBackgroundColor(getColor(colour));
-        ((ImageView) findViewById(R.id.splash_scene)).setImageResource(
-            day ? R.drawable.dialioplayer_start_day : R.drawable.dialioplayer_start_night);
+        if (splash.getVisibility() == View.VISIBLE) showSplash(true);
         // The theme's light blue barely shows on the cream: the scene's ink there.
         ((ProgressBar) findViewById(R.id.splash_spinner)).setIndeterminateTintList(
             day ? ColorStateList.valueOf(getColor(R.color.dialioplayer_start_day_ink)) : null);
@@ -1019,6 +1020,21 @@ public class MainActivity extends ComponentActivity {
             getSplashScreen().setSplashScreenTheme(
                 day ? R.style.Theme_TvShell_Start_Day : R.style.Theme_TvShell_Start);
         }
+    }
+
+    /**
+     * Shows or hides the native start screen. Hidden, it lets go of its still (about 8 MB at
+     * 1080p); shown again (a new document before the app is ready), it draws the chosen scene.
+     */
+    private void showSplash(boolean shown) {
+        ImageView scene = findViewById(R.id.splash_scene);
+        if (shown) {
+            scene.setImageResource(StartScreenScene.isDay(prefs.startScreenScene())
+                ? R.drawable.dialioplayer_start_day : R.drawable.dialioplayer_start_night);
+        } else {
+            scene.setImageDrawable(null);
+        }
+        splash.setVisibility(shown ? View.VISIBLE : View.GONE);
     }
 
     /** The window colour of the chosen start screen scene (cream for Day, deep blue for Night). */
@@ -1036,7 +1052,7 @@ public class MainActivity extends ComponentActivity {
         setKeepScreenOn(false); // from here the page says when something plays
         handler.removeCallbacks(readyWatchdog);
         handler.removeCallbacks(loadRetry);
-        splash.setVisibility(View.GONE);
+        showSplash(false);
         errorPanel.setVisibility(View.GONE);
         updatePresentation();
         if (webView != null && loadedLayoutWidth != ShellSite.DEVICE_VIEWPORT) webView.requestFocus(View.FOCUS_DOWN);

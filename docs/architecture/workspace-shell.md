@@ -52,7 +52,8 @@ Electron first show and the performance journeys wait for that removal.
   `node tools/splash/gen-splash.mjs` from the repository root (it writes
   `apps/web/src/assets/splash`); do not edit the SVGs by hand.
   `node tools/splash/gen-splash.mjs --check` fails when the saved SVGs no
-  longer match the drawing. Under reduced
+  longer match the drawing; CI runs it («Validate the start screen scenes»).
+  Under reduced
   motion the page asks for `splash-*.svg#s`: an SVG drawn as a CSS background
   does not see the page's media query, so the scene stops its animations on
   `:target`. Animated parts must therefore not sit inside a `<use>` clone,
@@ -130,7 +131,9 @@ Electron first show and the performance journeys wait for that removal.
   background, and from Android 13 the system splash screen
   (`setSplashScreenTheme`). Before Android 13 the system's starting window,
   drawn before the app runs, always uses the manifest's Night: with Day
-  chosen, a short Night flash remains there. Without the signal or the
+  chosen, a short Night flash remains there. Once the native screen is hidden
+  its still is let go (about 8 MB at 1080p) and set again whenever it shows.
+  Without the signal or the
   confirmation, «Cargando» stays
   until the app is ready, as before. The file is outside the web bundles and
   adds nothing to `renderer.initialBytes`.

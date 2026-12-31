@@ -504,6 +504,11 @@ jobs:
             - name: Validate theme references
               run: pnpm run styles:theme-references:validate
 
+            # The start screen scenes are drawn by tools/splash/gen-splash.mjs;
+            # a hand edit or a stale saved copy fails here.
+            - name: Validate the start screen scenes
+              run: node tools/splash/gen-splash.mjs --check
+
             # Every stylesheet the push or PR changes may only write the fixed
             # colours listed as exceptions (tools/nx/check-fixed-colours.mjs).
             # Base: a PR's first parent; a push to master, the previous tip, so

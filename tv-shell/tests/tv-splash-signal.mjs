@@ -38,6 +38,13 @@ const URL_ = opt('--url', 'http://127.0.0.1:43330');
 const SCENE_DELAY_MS = 600;
 // The fonts later than the scene, so waiting for the scene alone is not enough.
 const FONT_DELAY_MS = 1000;
+// splash-signal.js sends 5 times, 200 ms apart, from when the fonts are in.
+const SENDS = 5;
+const SEND_GAP_MS = 200;
+// The app code after all the sends, with room for a slow machine: even 4 gaps
+// at the 600 ms the check below allows (1000 + 2400 ms) end 1.1 s before it,
+// which also covers the font requests starting a little after main.js.
+const MAIN_DELAY_MS = FONT_DELAY_MS + SENDS * SEND_GAP_MS + 2500;
 // The Day/Night copy's key, read from its only definition (app-splash-scene.ts).
 const SCENE_KEY = /SPLASH_SCENE_STORAGE_KEY = '([^']+)'/.exec(
     readFileSync(
@@ -115,7 +122,7 @@ async function run(browser, { width, height, label, day, calm }) {
     // And the app code later still, so the start screen is up when the scene
     // and fonts arrive (main-<hash>.js in production, main.js otherwise).
     await context.route(/\/main(-[^/]*)?\.js$/, async (route) => {
-        await new Promise((r) => setTimeout(r, FONT_DELAY_MS + 1500));
+        await new Promise((r) => setTimeout(r, MAIN_DELAY_MS));
         await route.continue();
     });
     const page = await context.newPage();
@@ -155,8 +162,8 @@ async function run(browser, { width, height, label, day, calm }) {
         `${label}: a scene changed in Settings is reported when the app is left (${scenes.afterLeaving.join(', ')})`
     );
 
-    // The app code arrives well after the 5 sends (≈ 1 s + 4 × 200 ms).
-    check(sent.length === 5, `${label}: sent 5 times (${sent.length})`);
+    // The app code arrives well after the 5 sends (MAIN_DELAY_MS).
+    check(sent.length === SENDS, `${label}: sent ${SENDS} times (${sent.length})`);
     const gaps = sent.slice(1).map((m, i) => m.at - sent[i].at);
     check(
         gaps.every((g) => g >= 150 && g <= 600),
