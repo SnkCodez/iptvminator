@@ -149,6 +149,43 @@ Electron first show and the performance journeys wait for that removal.
   and checks the signal waits for both and repeats while the start screen is
   up.
 
+## Sync scene
+
+While an Xtream source syncs or refreshes (`showXtreamImportOverlay`, on the
+TV and the desktop alike), `app-workspace-shell-import-overlay` covers the
+screen with the start screen's scene, Day or Night as chosen (the
+`splashScene` setting), and a dialog box with the title, the source badge, the
+phase line, the detail, a progress bar and Stop sync on the desktop. M3U and
+Stalker have no sync scene. The edit-time catalog dialog keeps the inline
+`app-import-progress`.
+
+- The overlay is inside `@defer (on immediate)` in the workspace shell, so its
+  code and styles load the first time a sync shows it and add nothing to
+  `renderer.initialBytes`. The scene is the start screen's SVG, set by URL
+  relative to the page (Electron opens it from a file) through
+  `--dialioplayer-sync-scene`; `#s` under reduced motion, as on the start
+  screen. Sizes use the start screen's unit (`min(1.25vw, 2.2222vh)`).
+- Every text and the bar sit on the box, never on the picture, in the theme's
+  colours: `--app-widget-header-bg` under `--app-on-surface` (title, phase,
+  bar), `--app-body-color` (detail, progress) and `--app-accent-text` (the
+  remote badge). The bar is filled with the text's colour, like the start
+  screen's battery, because the theme's `--app-progress-rail` is too close to
+  `--app-progress-color` in several themes. No `color-mix`, so an old WebView
+  reads it as a current one.
+- One phase line per real phase (`buildXtreamImportPhaseLabel`,
+  `buildXtreamRefreshPreparationPhaseLabel`), `WORKSPACE.SHELL.SYNC_SCENE_*`:
+  starting, categories, live channels, movies, series, saving, preparing,
+  reading the saved catalog, restoring favorites and recently viewed, and the
+  refresh's keeping, clearing content and clearing categories. English and
+  Spanish are written in the start screen's voice; the other languages reuse
+  their translation of the older line for the same phase. The TV keeps the
+  catalog in memory, so it shows only categories, live channels, movies and
+  series; the other phases are SQLite (desktop) only. Each new line types in
+  again (a new element per line).
+- `tv-shell/tests/tv-sync-scene.mjs` holds each provider request of a sync and
+  checks its line in English and Spanish, the scene, Day and Night, the bar and
+  the contrast (3:1) in the 13 themes at 1280×720 and 960×540.
+
 This document records the current workspace-first shell contract. It is the
 stable replacement for the older UI refactor summary.
 

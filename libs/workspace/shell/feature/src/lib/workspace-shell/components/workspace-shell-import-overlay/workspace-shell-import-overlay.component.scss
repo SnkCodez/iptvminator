@@ -1,0 +1,201 @@
+@use '../../../../../../../../ui/styles/app-controls' as controls;
+
+// The sync scene: docs/architecture/workspace-shell.md#sync-scene. The scene
+// and its sizes follow the start screen (apps/web/src/index.html); every text
+// and the bar sit on the box, in the theme's colours, never on the picture.
+
+:host {
+    display: contents;
+}
+
+.dialioplayer-sync {
+    position: fixed;
+    inset: 0;
+    z-index: var(--app-z-overlay);
+    overflow: hidden;
+    // The start screen's unit: 16px at 1280×720, 12px at 960×540.
+    font-size: min(1.25vw, 2.2222vh);
+    // The scene's own colours under the picture, set by the component
+    // (relative to the page, like index.html: Electron opens it from a file).
+    background: #1e1840 var(--dialioplayer-sync-scene) 50% / auto 100% no-repeat;
+
+    &[data-scene='day'] {
+        background-color: #fbe9d7;
+    }
+
+    // The start screen's LCD lines, over the picture only.
+    &::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background:
+            repeating-linear-gradient(
+                90deg,
+                rgba(251, 233, 215, 0.05) 0 1px,
+                transparent 1px 4px
+            ),
+            repeating-linear-gradient(
+                rgba(251, 233, 215, 0.05) 0 1px,
+                transparent 1px 4px
+            );
+    }
+}
+
+.dialioplayer-sync__box {
+    position: absolute;
+    left: 50%;
+    bottom: 2.25em;
+    width: min(53.75em, calc(100% - 2em));
+    box-sizing: border-box;
+    transform: translateX(-50%);
+    display: grid;
+    gap: 0.75em;
+    padding: 1.5em 2.25em;
+    background: var(--app-widget-header-bg);
+    color: var(--app-on-surface);
+    border: 0.375em solid var(--app-on-surface);
+    border-radius: 0.875em;
+    box-shadow:
+        inset 0 0 0 0.375em var(--app-widget-header-bg),
+        inset 0 0 0 0.625em var(--app-separator);
+    font-family: VT323, 'Inter Variable', sans-serif;
+    line-height: 1.15;
+    text-align: start;
+    animation: dialioplayer-sync-in 0.1s steps(2);
+
+    h3 {
+        margin: 0;
+        font:
+            1.125em/1.4 'Press Start 2P',
+            'Inter Variable',
+            sans-serif;
+        letter-spacing: 0.05em;
+        color: var(--app-on-surface);
+    }
+}
+
+.workspace-loading-overlay__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5em 1em;
+}
+
+.workspace-loading-overlay__badge {
+    padding: 0.125em 0.625em;
+    border: 0.125em solid currentColor;
+    color: var(--app-body-color);
+    font-size: 1.25em;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.workspace-loading-overlay__badge--remote {
+    color: var(--app-accent-text);
+}
+
+.workspace-loading-overlay__phase,
+.workspace-loading-overlay__detail,
+.workspace-loading-overlay__progress-copy {
+    margin: 0;
+}
+
+.workspace-loading-overlay__phase {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    min-height: 1.15em;
+    font-size: 2em;
+    animation: dialioplayer-sync-type 0.5s steps(12);
+}
+
+.dialioplayer-sync__next {
+    flex: none;
+    width: 0.5em;
+    height: 0.3125em;
+    background: currentColor;
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    animation: dialioplayer-sync-blink 1s steps(2, start) infinite;
+}
+
+.workspace-loading-overlay__detail,
+.workspace-loading-overlay__progress-copy {
+    font-size: 1.375em;
+    color: var(--app-body-color);
+}
+
+.workspace-loading-overlay__progress-copy {
+    font-variant-numeric: tabular-nums;
+}
+
+// A pixel bar like the start screen's battery: the fill is the text's colour
+// on the box, so it reads wherever the text does (the theme's own rail is too
+// close to its bar in several themes).
+.dialioplayer-sync__bar {
+    position: relative;
+    height: 1em;
+    overflow: hidden;
+    background: var(--app-widget-header-bg);
+    border: 0.1875em solid var(--app-on-surface);
+
+    i {
+        position: absolute;
+        inset: 0.1875em auto 0.1875em 0;
+        background: var(--app-on-surface);
+    }
+
+    // Back and forth inside the rail, so some fill always shows.
+    &[data-mode='indeterminate'] i {
+        width: 25%;
+        animation: dialioplayer-sync-run 0.8s steps(8) infinite alternate;
+    }
+}
+
+.workspace-loading-overlay__action {
+    justify-self: start;
+    min-width: 180px;
+    @include controls.secondary-button(md);
+}
+
+@keyframes dialioplayer-sync-in {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes dialioplayer-sync-type {
+    from {
+        clip-path: inset(0 100% 0 0);
+    }
+}
+
+@keyframes dialioplayer-sync-blink {
+    to {
+        visibility: hidden;
+    }
+}
+
+// The determinate fill starts from a gap the size of the rail's inner edge.
+.dialioplayer-sync__bar[data-mode='determinate'] i {
+    left: 0.1875em;
+    max-width: calc(100% - 0.375em);
+}
+
+@keyframes dialioplayer-sync-run {
+    from {
+        left: 0;
+    }
+    to {
+        left: 75%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dialioplayer-sync {
+        background-image: var(--dialioplayer-sync-still);
+    }
+
+    .dialioplayer-sync * {
+        animation: none !important;
+    }
+}

@@ -43,7 +43,7 @@ test.describe('Electron Provider Smoke Tests', () => {
             const overlay = app.mainWindow.locator(
                 'app-workspace-shell-import-overlay .workspace-loading-overlay'
             );
-            await expect(overlay).toContainText('Loading the saved catalog');
+            await expect(overlay).toContainText('Reading the saved list');
             const action = overlay.getByRole('button', { name: 'Stop sync' });
             for (const theme of ['light', 'dark', 'light'] as const) {
                 await applyTheme(app.mainWindow, theme);
@@ -259,7 +259,7 @@ async function refreshRecentXtreamSourceFromDashboard(
     ).toBeVisible();
     await expect(refreshOverlay).toContainText(/Local library/);
     await expect(refreshOverlay).toContainText(
-        /Preserving your library data|Removing cached streams|Removing cached categories/
+        /Setting your favorites and progress aside|Clearing out the old channels and titles|Clearing out the old categories/
     );
 
     await page.waitForSelector('mat-dialog-container', { state: 'detached' });

@@ -404,6 +404,9 @@ describe('WorkspaceShellComponent', () => {
 
         facade.showXtreamImportOverlay.set(true);
         fixture.detectChanges();
+        // The overlay is deferred: it renders once its chunk has loaded.
+        await fixture.whenStable();
+        fixture.detectChanges();
 
         expect(
             fixture.nativeElement.querySelector(
