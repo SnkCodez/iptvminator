@@ -29,9 +29,18 @@ final class NativeChannelBus {
         infoListener = listener;
     }
 
+    /** The latest card, for a player that opens before it listens (ChannelCardOnOpen). */
+    private static final ChannelCardOnOpen opening = new ChannelCardOnOpen();
+
     /** The live page's channel card (ChannelCard), for Media3's. */
     static void info(ChannelCard card) {
+        opening.keep(card, android.os.SystemClock.uptimeMillis());
         if (infoListener != null) infoListener.info(card);
+    }
+
+    /** The card for a player opening live channel {@code title} now: see ChannelCardOnOpen#take. */
+    static ChannelCard cardForOpening(String title, long now) {
+        return opening.take(title, now);
     }
 
     private NativeChannelBus() {

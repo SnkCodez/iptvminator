@@ -180,6 +180,7 @@ public final class NativePlayerActivity extends Activity {
         // controls up by themselves, or the next Up/Down would move between them instead of
         // changing the channel. OK, Left/Right, Back and the media keys still show them.
         if (tvLayout && live) view.setControllerAutoShow(false);
+        showCardOnOpen(savedState != null);
         hls = getIntent().getBooleanExtra("hls", false);
         seedCaptions = getIntent().getBooleanExtra("captions", false);
         position = live ? 0 : getIntent().getLongExtra("position", 0);
@@ -566,6 +567,22 @@ public final class NativePlayerActivity extends Activity {
         long now = SystemClock.uptimeMillis();
         if (channelStrip.update(card.title, card.programme, now)) showChannelStrip();
         else if (channelStrip.visible(now)) paintChannelCard();
+    }
+
+    /**
+     * A live channel opening (the first time, or back from the guide or the list) shows its card
+     * as Up/Down does: the page's, sent before this player listened, or the name alone until it
+     * arrives (ChannelCardOnOpen). Once per opening: the same card again does not bring it back.
+     */
+    private void showCardOnOpen(boolean rebuilt) {
+        String title = getIntent().getStringExtra("title");
+        if (channelCardView == null || !ChannelCardOnOpen.shows(live, tvLayout, rebuilt, title)) return;
+        long now = SystemClock.uptimeMillis();
+        channelCard = NativeChannelBus.cardForOpening(title, now);
+        if (channelStrip.update(channelCard.title, channelCard.programme, now)) {
+            // After the first layout: the card's place depends on the player's size.
+            view.post(this::showChannelStrip);
+        }
     }
 
     private final Runnable hideChannelStrip = () -> {
