@@ -1,6 +1,7 @@
 import { AsyncPipe, CommonModule } from '@angular/common';
 import {
     Component,
+    DOCUMENT,
     ElementRef,
     HostListener,
     OnDestroy,
@@ -120,6 +121,7 @@ import { M3uFavoriteFolderMenuService } from './m3u-favorite-folder-menu.service
 import {
     EpgPreferencesService,
     DataService,
+    isTvShellLayout,
     ParentalLockService,
     PlaylistsService,
     RecordingsService,
@@ -161,6 +163,7 @@ import {
     createM3uChannelPlaybackRequest,
     m3uChannelsForStep,
 } from './m3u-channel-playback-actions';
+import { m3uPlayerOverride } from './m3u-player-override';
 
 const M3U_EPG_GUIDE_HEADER_ACTION_ID = 'm3u-epg-guide';
 const M3U_SIDEBAR_STORAGE_KEY = 'm3u-sidebar-width';
@@ -401,15 +404,32 @@ export class VideoPlayerComponent
             isDashChannel(this.activeChannel())
     );
     /**
-     * Player forced for DASH channels: ArtPlayer keeps ArtPlayer (it has a
-     * Shaka source engine); every other choice — Video.js (no DASH bridge),
-     * embedded/external MPV and VLC (no KODIPROP ClearKey support) — falls
-     * back to the HTML5 player.
+     * The engine forced on the live player view (m3uPlayerOverride): DASH
+     * plays in ArtPlayer or HTML5 — Video.js has no DASH bridge, MPV and VLC
+     * no KODIPROP ClearKey support; on the Android TV the view follows the
+     * TV's own choice (tvPlayer), not the desktop `player`.
      */
-    readonly dashPlayerOverride = computed<VideoPlayer>(() =>
-        this.settingsStore.player() === VideoPlayer.ArtPlayer
-            ? VideoPlayer.ArtPlayer
-            : VideoPlayer.Html5Player
+    private readonly tvLayout = isTvShellLayout(inject(DOCUMENT).defaultView);
+    readonly inlinePlayerOverride = computed(() => {
+        const dash = this.activeChannelIsDash();
+        return m3uPlayerOverride({
+            tvLayout: this.tvLayout,
+            dash,
+            // DASH reads the stored choice directly, as it always did.
+            desktopPlayer: dash
+                ? this.settingsStore.player()
+                : this.playerSettings().player,
+            tvPlayer: this.settingsStore.tvPlayer?.(),
+        });
+    });
+    /** The same for the movie detail's player (never DASH-forced, as before). */
+    readonly vodPlayerOverride = computed(() =>
+        m3uPlayerOverride({
+            tvLayout: this.tvLayout,
+            dash: false,
+            desktopPlayer: this.playerSettings().player,
+            tvPlayer: this.settingsStore.tvPlayer?.(),
+        })
     );
     /**
      * The active channel is a movie FILE (URL-shape heuristic) and the user
