@@ -85,7 +85,7 @@
                 [playbackSessionKey]="playbackSessionKey()"
                 [inlinePlayerAvailable]="shouldShowInlinePlayer(activeChannel)"
                 [volume]="volume()"
-                [playerOverride]="vodPlayerOverride()"
+                [playerOverride]="playerOverrides.vod()"
                 (playbackStarted)="refreshVolumeFromBus()"
                 (externalFallbackRequested)="
                     handleExternalFallbackRequest($event)
@@ -121,7 +121,7 @@
                             [streamUrl]="embeddedPlayback()?.streamUrl ?? ''"
                             [title]="inlinePlayerTitle()"
                             [playback]="embeddedPlayback()"
-                            [playerOverride]="inlinePlayerOverride()"
+                            [playerOverride]="playerOverrides.inline()"
                             [volume]="volume()"
                             [timelineSegments]="catchupTimelineSegments()"
                             [recordingMetadata]="recordingMetadata()"
