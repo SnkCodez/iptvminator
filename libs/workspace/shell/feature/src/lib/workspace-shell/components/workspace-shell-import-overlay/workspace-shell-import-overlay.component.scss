@@ -42,16 +42,19 @@
     }
 }
 
+// Bottom right, beside the road: the character walks in from the left to the
+// centre and the moon and trees end 6.5em right of it, so the box starts past
+// them and the animation stays in view. It keeps the TV's 5% safe margin and
+// grows upwards over the right-hand houses only.
 .dialioplayer-sync__box {
     position: absolute;
-    left: 50%;
-    bottom: 2.25em;
-    width: min(53.75em, calc(100% - 2em));
+    left: calc(50% + #{scales.$scene-clear});
+    right: scales.$scene-safe-x;
+    bottom: scales.$scene-safe-y;
     box-sizing: border-box;
-    transform: translateX(-50%);
     display: grid;
-    gap: 0.75em;
-    padding: 1.5em 2.25em;
+    gap: 0.5em;
+    padding: 1em 1.25em;
     background: var(--app-widget-header-bg);
     color: var(--app-on-surface);
     border: 0.375em solid var(--app-on-surface);

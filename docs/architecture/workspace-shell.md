@@ -167,6 +167,12 @@ Stalker have no sync scene. The edit-time catalog dialog keeps the inline
   screen. Sizes use the start screen's unit (`min(1.25vw, 2.2222vh)`); the
   unit and its steps are the «Pixel scene» Sass values in
   `libs/ui/styles/_scales.scss`.
+- The box sits bottom right, beside the road, from 8em right of the centre
+  (14.5vh in windows narrower than 4:3, so it still clears the moon) to
+  the TV's 5% safe margin: the character's walk and hop, the moon, the trees
+  and the stars stay in view. `tv-shell/tests/tv-sync-scene.mjs` reads the
+  moving parts from the SVG and checks the box covers none of them, with a step
+  line of at least 24px at 1280×720.
 - Every text and the bar sit on the box, never on the picture, in the theme's
   colours: `--app-widget-header-bg` under `--app-on-surface` (title, phase,
   bar), `--app-body-color` (detail, progress) and `--app-accent-text` (the

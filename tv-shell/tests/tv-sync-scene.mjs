@@ -190,9 +190,32 @@ async function setScene(page, scene) {
 
 /** What the scene shows now, and the contrast of each text and of the bar. */
 function look(page) {
-    return page.evaluate(() => {
+    return page.evaluate(async () => {
         const overlay = document.querySelector('.dialioplayer-sync');
         if (!overlay) return null;
+        // The moving parts of the picture, read from the SVG itself and placed the way the
+        // background draws it (full height, centred): the character's walk and hop, and the
+        // blinking stars.
+        const animated = async (scene) => {
+            const svgText = await (await fetch(`assets/splash/splash-${scene}.svg`)).text();
+            const svg = new DOMParser().parseFromString(svgText, 'image/svg+xml');
+            const style = svg.querySelector('style').textContent;
+            const [, walk] = style.match(/@keyframes w[{]from[{]transform:translateX[(](-?[0-9.]+)px/);
+            const [, hop] = style.match(/@keyframes h[{]50%[{]transform:translateY[(](-?[0-9.]+)px/);
+            const body = svg.querySelector('.h > g');
+            const [, tx, ty, k] = body.getAttribute('transform').match(/translate[(]([0-9.-]+) ([0-9.-]+)[)] scale[(]([0-9.]+)[)]/).map(Number);
+            const size = 14 * k;
+            const [vx, , vw, vh] = svg.documentElement.getAttribute('viewBox').split(' ').map(Number);
+            const s = innerHeight / vh;
+            const left = (innerWidth - vw * s) / 2;
+            const place = (x1, y1, x2, y2) => ({ left: left + (x1 - vx) * s, top: y1 * s, right: left + (x2 - vx) * s, bottom: y2 * s });
+            const zones = [{ name: 'character', ...place(tx + Number(walk), ty + Number(hop), tx + size, ty + size) }];
+            for (const star of svg.querySelectorAll('rect.b')) {
+                const [x, y, w, h] = ['x', 'y', 'width', 'height'].map((a) => Number(star.getAttribute(a)));
+                zones.push({ name: 'star', ...place(x, y, x + w, y + h) });
+            }
+            return zones;
+        };
         const canvas = document.createElement('canvas');
         canvas.width = canvas.height = 1;
         const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -235,6 +258,10 @@ function look(page) {
         const rail = bar ? over(rgba(getComputedStyle(bar).backgroundColor), boxBg) : null;
         const o = overlay.getBoundingClientRect();
         const b = box.getBoundingClientRect();
+        const zones = await animated(overlay.dataset.scene);
+        const onScreen = (z) => z.right > 0 && z.left < innerWidth && z.bottom > 0 && z.top < innerHeight;
+        const meets = (z) => b.left < z.right && b.right > z.left && b.top < z.bottom && b.bottom > z.top;
+        const character = zones[0];
         const corners = [[2, 2], [innerWidth - 3, 2], [2, innerHeight - 3], [innerWidth - 3, innerHeight - 3], [innerWidth / 2, innerHeight / 3]];
         return {
             scene: overlay.dataset.scene,
@@ -244,6 +271,11 @@ function look(page) {
             boxInside: b.left >= 0 && b.top >= 0 && b.right <= innerWidth && b.bottom <= innerHeight,
             boxOpaque: boxBg[3] === 255 && getComputedStyle(box).opacity === '1' && getComputedStyle(box).visibility === 'visible',
             boxAtCentre: box.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)),
+            box: { left: Math.round(b.left), top: Math.round(b.top), right: Math.round(b.right), bottom: Math.round(b.bottom) },
+            character: { left: Math.round(character.left), top: Math.round(character.top), right: Math.round(character.right), bottom: Math.round(character.bottom) },
+            covered: zones.filter((z) => onScreen(z) && meets(z)).map((z) => `${z.name} ${Math.round(z.left)},${Math.round(z.top)}`),
+            zonesOnScreen: zones.filter(onScreen).length,
+            phaseSize: parseFloat(getComputedStyle(box.querySelector('.workspace-loading-overlay__phase')).fontSize),
             texts,
             bar: bar && fill ? {
                 mode: bar.dataset.mode,
@@ -251,6 +283,7 @@ function look(page) {
                 fillWidth: fill.getBoundingClientRect().width,
             } : null,
             theme: document.body.dataset.appTheme ?? '',
+            viewport: { width: innerWidth, height: innerHeight },
         };
     });
 }
@@ -286,6 +319,21 @@ function sceneChecks(label, seen, scene) {
         `${label}: the ${scene} scene (${seen.picture.slice(0, 80)})`);
     check(seen.covers && seen.onTop, `${label}: the scene covers the whole screen, nothing of the app shows`);
     check(seen.boxInside && seen.boxOpaque && seen.boxAtCentre, `${label}: the box is on screen, opaque and on top`);
+    areaChecks(label, seen);
+}
+
+/**
+ * The box leaves the moving parts of the picture in view, keeps the TV's 5% safe margin and
+ * a step line of at least 24px at 1280×720 (the same share of the screen at 960×540).
+ */
+function areaChecks(label, seen) {
+    const { box, character } = seen;
+    check(seen.zonesOnScreen > 0 && seen.covered.length === 0,
+        `${label}: the box ${box.left},${box.top}-${box.right},${box.bottom} leaves the animation in view (character ${character.left},${character.top}-${character.right},${character.bottom}${seen.covered.length ? `; covers ${seen.covered.join(', ')}` : ''})`);
+    const [w, h] = [seen.viewport.width, seen.viewport.height];
+    check(box.left >= w * 0.05 - 1 && w - box.right >= w * 0.05 - 1 && box.top >= h * 0.05 - 1 && h - box.bottom >= h * 0.05 - 1,
+        `${label}: the box keeps the 5% safe margin (${box.left}/${w - box.right} px at the sides, ${h - box.bottom} px below)`);
+    check(seen.phaseSize >= (24 * h) / 720 - 0.5, `${label}: the step line is ${seen.phaseSize.toFixed(1)}px (at least ${((24 * h) / 720).toFixed(1)})`);
 }
 
 /** One sync, phase by phase: each held request must show its own line. */
