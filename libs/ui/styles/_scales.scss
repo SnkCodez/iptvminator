@@ -8,6 +8,9 @@
 // the theme palettes (`apps/web/src/_theme-palettes.scss`) and by surfaces
 // that are always dark whatever the theme, such as the player overlays.
 //
+// The «Pocket adventure» pixel scene has a second scale in Sass variables
+// (see «Pixel scene» below): it grows with the screen, not with the root font.
+//
 // The TV app keeps its own scale in `apps/tv/src/tokens.css`; nothing here is
 // shared with it. `pnpm run styles:scales:validate` keeps the number of
 // literal sizes, radii, shadows and z-index values outside these files from
@@ -160,6 +163,23 @@
 @mixin display($line-height: null) {
     @include role(var(--app-text-display-md), 700, $line-height);
 }
+
+// ─── Pixel scene ────────────────────────────────────────────────────────────
+// The sync scene sizes everything in one unit that grows with the screen,
+// like the start screen in apps/web/src/index.html: 16px at 1280×720, 12px
+// at 960×540. Sass values, not custom properties, so only the screen that
+// reads them carries them (the sync scene loads on demand).
+$scene-unit: min(1.25vw, 2.2222vh);
+$scene-text-title: 1.125em; // the pixel-font title
+$scene-text-sm: 1.25em; // badge
+$scene-text-md: 1.375em; // detail and count
+$scene-text-lg: 2em; // the step line
+$scene-radius: 0.875em;
+// The box's inner ring (a border drawn inside, not elevation): a gap in the
+// box colour, then a separator line.
+$scene-ring:
+    inset 0 0 0 0.375em var(--app-widget-header-bg),
+    inset 0 0 0 0.625em var(--app-separator);
 
 /// URLs, keys and identifiers. JetBrains Mono ships 400 and 500 only.
 @mixin mono($weight: 400) {

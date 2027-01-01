@@ -1,4 +1,5 @@
 @use '../../../../../../../../ui/styles/app-controls' as controls;
+@use '../../../../../../../../ui/styles/scales';
 
 // The sync scene: docs/architecture/workspace-shell.md#sync-scene. The scene
 // and its sizes follow the start screen (apps/web/src/index.html); every text
@@ -14,7 +15,7 @@
     z-index: var(--app-z-overlay);
     overflow: hidden;
     // The start screen's unit: 16px at 1280×720, 12px at 960×540.
-    font-size: min(1.25vw, 2.2222vh);
+    font-size: scales.$scene-unit;
     // The scene's own colours under the picture, set by the component
     // (relative to the page, like index.html: Electron opens it from a file).
     background: #1e1840 var(--dialioplayer-sync-scene) 50% / auto 100% no-repeat;
@@ -54,10 +55,8 @@
     background: var(--app-widget-header-bg);
     color: var(--app-on-surface);
     border: 0.375em solid var(--app-on-surface);
-    border-radius: 0.875em;
-    box-shadow:
-        inset 0 0 0 0.375em var(--app-widget-header-bg),
-        inset 0 0 0 0.625em var(--app-separator);
+    border-radius: scales.$scene-radius;
+    box-shadow: scales.$scene-ring;
     font-family: VT323, 'Inter Variable', sans-serif;
     line-height: 1.15;
     text-align: start;
@@ -66,7 +65,7 @@
     h3 {
         margin: 0;
         font:
-            1.125em/1.4 'Press Start 2P',
+            #{scales.$scene-text-title}/ 1.4 'Press Start 2P',
             'Inter Variable',
             sans-serif;
         letter-spacing: 0.05em;
@@ -85,7 +84,7 @@
     padding: 0.125em 0.625em;
     border: 0.125em solid currentColor;
     color: var(--app-body-color);
-    font-size: 1.25em;
+    font-size: scales.$scene-text-sm;
     letter-spacing: 0.1em;
     text-transform: uppercase;
 }
@@ -105,7 +104,7 @@
     align-items: center;
     gap: 0.5em;
     min-height: 1.15em;
-    font-size: 2em;
+    font-size: scales.$scene-text-lg;
     animation: dialioplayer-sync-type 0.5s steps(12);
 }
 
@@ -120,7 +119,7 @@
 
 .workspace-loading-overlay__detail,
 .workspace-loading-overlay__progress-copy {
-    font-size: 1.375em;
+    font-size: scales.$scene-text-md;
     color: var(--app-body-color);
 }
 

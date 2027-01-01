@@ -164,7 +164,9 @@ Stalker have no sync scene. The edit-time catalog dialog keeps the inline
   `renderer.initialBytes`. The scene is the start screen's SVG, set by URL
   relative to the page (Electron opens it from a file) through
   `--dialioplayer-sync-scene`; `#s` under reduced motion, as on the start
-  screen. Sizes use the start screen's unit (`min(1.25vw, 2.2222vh)`).
+  screen. Sizes use the start screen's unit (`min(1.25vw, 2.2222vh)`); the
+  unit and its steps are the «Pixel scene» Sass values in
+  `libs/ui/styles/_scales.scss`.
 - Every text and the bar sit on the box, never on the picture, in the theme's
   colours: `--app-widget-header-bg` under `--app-on-surface` (title, phase,
   bar), `--app-body-color` (detail, progress) and `--app-accent-text` (the

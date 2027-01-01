@@ -147,6 +147,15 @@ export const EXCEPTIONS = {
         reason: 'The poster drop shadow, kept in --poster-shadow and read only by box-shadow: it darkens, it does not paint a theme colour.',
         colours: { 'rgba(0,0,0,0.5)': 1, 'rgba(0,0,0,0.6)': 1 },
     },
+    'libs/workspace/shell/feature/src/lib/workspace-shell/components/workspace-shell-import-overlay/workspace-shell-import-overlay.component.scss':
+        {
+            reason: 'The sync scene is the start screen drawing: the sky colour of the Night and Day pictures fills beside them, and the faint lines are the start screen Night LCD lines (the sky colours are those of #initial-splash in apps/web/src/index.html). The text box over it reads theme roles.',
+            colours: {
+                '#1e1840': 1,
+                '#fbe9d7': 1,
+                'rgba(251,233,215,0.05)': 2,
+            },
+        },
     'apps/web/src/m3-theme.scss': {
         reason: 'Outlined inputs mix 7% white into --app-widget-bg in every theme, so the field sits slightly above its surface.',
         colours: { white: 1 },
