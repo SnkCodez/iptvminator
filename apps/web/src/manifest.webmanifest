@@ -1,7 +1,7 @@
 {
-    "name": "IPTVminator",
-    "description": "IPTVminator is a tool to watch and manage your IPTV playlists.",
-    "short_name": "IPTVminator",
+    "name": "Dialio Player",
+    "description": "Dialio Player is a tool to watch and manage your IPTV playlists.",
+    "short_name": "Dialio Player",
     "theme_color": "#1b1c1c",
     "background_color": "#1b1c1c",
     "display": "standalone",

@@ -2,7 +2,7 @@
 <html lang="en">
     <head>
         <meta charset="utf-8" />
-        <title>IPTVminator</title>
+        <title>Dialio Player</title>
         <base href="/" />
 
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -11,10 +11,10 @@
             content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src https://www.youtube-nocookie.com; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' http: https: file: data: blob:; font-src 'self' data:; media-src 'self' http: https: file: data: blob:; connect-src 'self' http: https: ws: wss: blob: data:; worker-src 'self' blob:"
         />
         <meta property="og:type" content="website" />
-        <meta property="og:title" content="IPTVminator" />
+        <meta property="og:title" content="Dialio Player" />
         <meta
             property="og:description"
-            content="IPTVminator is a video player application that provides support for the playback of IPTV playlists (m3u, m3u8)"
+            content="Dialio Player is a video player application that provides support for the playback of IPTV playlists (m3u, m3u8)"
         />
         <link rel="manifest" href="manifest.webmanifest" />
         <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
@@ -33,6 +33,7 @@
 #sp-title,#sp-sub{left:0;right:0;text-align:center}
 #sp-title{top:.889em;font:4.5em 'Press Start 2P','Inter Variable',sans-serif;letter-spacing:.056em;color:#FBE9D7;--o:.056em;--n:-.056em;text-shadow:var(--o) var(--o) var(--k),var(--n) var(--n) var(--k),var(--o) var(--n) var(--k),var(--n) var(--o) var(--k),.139em .139em #C2608F,.167em .167em var(--k)}
 #sp-title span{display:inline-block;animation:sp-drop .2s steps(2) calc(.2s + var(--i)*.1s) backwards}
+#sp-title small{font:.78em VT323,'Inter Variable',sans-serif;opacity:.9;margin-left:.28em}
 #sp-sub{top:7em;font-size:1.5em;letter-spacing:.125em;animation:sp-in .1s 1.4s backwards}
 #sp-power,#sp-copy{top:1.556em;font-size:max(12px,1.125em);letter-spacing:1px;display:flex;align-items:center;gap:.556em}
 #sp-power{left:1.556em}#sp-copy{right:1.556em}
@@ -58,9 +59,9 @@ html{--m:'Powering on…'}[data-sl=es]{--m:'Encendiendo…'}
         </style>
     </head>
     <body class="mat-app-background">
-        <div id="initial-splash" role="status" aria-label="Loading IPTVminator">
+        <div id="initial-splash" role="status" aria-label="Loading Dialio Player">
             <!-- The app name: change it only here (title letters and their label). -->
-            <h1 id="sp-title" aria-label="IPTVminator"><span style="--i:0">I</span><span style="--i:1">P</span><span style="--i:2">T</span><span style="--i:3">V</span><span style="--i:4">m</span><span style="--i:5">i</span><span style="--i:6">n</span><span style="--i:7">a</span><span style="--i:8">t</span><span style="--i:9">o</span><span style="--i:10">r</span></h1>
+            <h1 id="sp-title" aria-label="Dialio Player"><span style="--i:0">d</span><span style="--i:1">i</span><span style="--i:2">a</span><span style="--i:3">l</span><span style="--i:4">i</span><span style="--i:5">o</span><small><span style="--i:6">p</span><span style="--i:7">l</span><span style="--i:8">a</span><span style="--i:9">y</span><span style="--i:10">e</span><span style="--i:11">r</span></small></h1>
             <p id="sp-sub">LIVE TV · MOVIES · SERIES</p>
             <p id="sp-power" aria-hidden="true"><i id="sp-led"></i>POWER</p>
             <p id="sp-copy" aria-hidden="true">© SNKCODEZ</p>

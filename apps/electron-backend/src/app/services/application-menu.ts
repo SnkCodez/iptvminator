@@ -8,6 +8,7 @@ import {
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+    APP_DISPLAY_NAME,
     APP_MENU_ACTION,
     APP_MENU_OPEN,
     normalizeAppLanguage,
@@ -72,7 +73,7 @@ export function applicationMenuTemplate(
         ...(mac
             ? [
                   {
-                      label: 'IPTVminator',
+                      label: APP_DISPLAY_NAME,
                       submenu: [
                           { role: 'about' },
                           { type: 'separator' },

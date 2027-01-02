@@ -121,7 +121,7 @@ async function start(
                 PORT: String(PORT),
             },
             stdio: 'ignore',
-            serviceName: 'IPTVminator Server',
+            serviceName: 'Dialio Player Server',
         });
         child = process;
         const instanceId = await new Promise<string>((resolve, reject) => {

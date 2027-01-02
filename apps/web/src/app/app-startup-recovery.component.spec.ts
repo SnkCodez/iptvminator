@@ -58,7 +58,7 @@ describe('startup recovery build identity', () => {
                 '[data-test-id="startup-version"]'
             ) as HTMLElement;
             expect(identity.textContent?.replace(/\s+/g, ' ').trim()).toBe(
-                `IPTVminator 0.25.0 · ${expected}`
+                `Dialio Player 0.25.0 · ${expected}`
             );
         }
     );

@@ -205,7 +205,7 @@ describe('SettingsAboutSectionComponent app updates', () => {
         expect(getButton(fixture, 'app-update-check')).not.toBeNull();
     });
 
-    it('shows the IPTVminator name', () => {
+    it('shows the Dialio Player name', () => {
         configureComponent(fixture, {
             currentVersion: '0.25.0',
             manualDownloadUrl: '',
@@ -220,7 +220,7 @@ describe('SettingsAboutSectionComponent app updates', () => {
             fixture.nativeElement
                 .querySelector('[data-test-id="app-name"]')
                 ?.textContent?.trim()
-        ).toBe('IPTVminator');
+        ).toBe('Dialio Player');
     });
 });
 

@@ -56,7 +56,7 @@ describe('application menu', () => {
                     'windowMenu',
                 ])
             );
-            expect(template[0].label === 'IPTVminator').toBe(
+            expect(template[0].label === 'Dialio Player').toBe(
                 platform === 'darwin'
             );
         }

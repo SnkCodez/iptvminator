@@ -116,3 +116,37 @@ DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 ```
+
+## Upstream MIT License Notice (4gray)
+
+```text
+MIT License
+
+Copyright (c) 2019-2026 4gray
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
+
+## FFmpeg (LGPL 2.1 or later)
+
+This application may bundle or dynamically link FFmpeg libraries under the GNU
+Lesser General Public License version 2.1 or later (LGPL-2.1-or-later).
+
+- Upstream project: https://ffmpeg.org/
+- Android Media3 FFmpeg audio extension source: https://ffmpeg.org/releases/ffmpeg-6.1.6.tar.xz
+
+## mpv / libmpv (LGPL 2.1 or later)
+
+Desktop packages may bundle or dynamically link libmpv built in LGPL mode under
+the GNU Lesser General Public License version 2.1 or later (LGPL-2.1-or-later).
+
+- Upstream project: https://mpv.io/
+
+## Additional Bundled Dependencies
+
+- Web application dependencies: see `/3rdpartylicenses.txt` generated during production builds.
+- Android TV shell components (NanoHTTPD BSD-3-Clause, AOSP FocusFinder Apache-2.0, AndroidX WebKit / Media3 / OkHttp Apache-2.0): see `tv-shell/android/app/src/main/assets/tvshell/THIRD-PARTY-NOTICES.txt`.

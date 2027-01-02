@@ -51,7 +51,7 @@ env:
   # The download carries no version (it is the APK's versionName / versionCode and the
   # release title). A literal here, read by both jobs: never a job output, which GitHub
   # drops when it contains a secret's text (the key alias is this very word).
-  APK_FILE: iptvminator.apk
+  APK_FILE: dialio-player.apk
 
 jobs:
   build:
@@ -262,12 +262,12 @@ jobs:
           # Latest rule to the normal release.
           FLAGS=(--prerelease --latest=false)
           if [ "$PRERELEASE" != "true" ]; then FLAGS=(); fi
-          # IPTVminator creates it as a draft: only people with write access
+          # Dialio Player creates it as a draft: only people with write access
           # see it until it is published by hand from the Releases page.
           gh release create "$TAG" "dist/${APK_FILE}" dist/ffmpeg-*.tar.xz \
             --target "$GITHUB_SHA" \
             --draft \
             "${FLAGS[@]}" \
-            --title "IPTVminator Android TV ${APK_VERSION} (build ${GITHUB_RUN_NUMBER})" \
-            --notes "IPTVminator for Fire TV / Android TV (experimental). Install with the Downloader app (APK link below) or with \`adb install -r\`. Unless the repository provides a release key, the APK is signed with the versioned debug key (tv-shell/android/app/debug.keystore), so newer builds install over older ones. See tv-shell/README.md."
+            --title "Dialio Player Android TV ${APK_VERSION} (build ${GITHUB_RUN_NUMBER})" \
+            --notes "Dialio Player for Fire TV / Android TV. Install with the Downloader app (APK link below) or with \`adb install -r\`. Unless the repository provides a release key, the APK is signed with the versioned debug key (tv-shell/android/app/debug.keystore), so newer builds install over older ones. See tv-shell/README.md."
           echo "Draft release ${TAG}: https://github.com/${GITHUB_REPOSITORY}/releases"

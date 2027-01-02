@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">IPTVminator</string>
+    <string name="app_name">Dialio Player</string>
     <string name="file_picker_unavailable">Este dispositivo no tiene un selector de documentos.</string>
-    <string name="loading">Cargando IPTVminator…</string>
+    <string name="loading">Cargando Dialio Player…</string>
     <string name="load_error_title">No se pudo cargar el reproductor</string>
     <string name="load_error">Error: %1$s (código %2$s)</string>
     <string name="server_error">El servidor interno no pudo arrancar (no hay un puerto libre).</string>
-    <string name="load_timeout">La app web no arrancó a tiempo. El WebView de este dispositivo puede ser demasiado viejo para IPTVminator (hace falta el motor Chrome 94 o más nuevo). El diagnóstico está abajo.</string>
+    <string name="load_timeout">La app web no arrancó a tiempo. El WebView de este dispositivo puede ser demasiado viejo para Dialio Player (hace falta el motor Chrome 94 o más nuevo). El diagnóstico está abajo.</string>
     <string name="webview_unavailable">El visor web del sistema no está disponible (se está actualizando o está desactivado). Prueba de nuevo en un minuto o actualiza Amazon WebView / Android System WebView.</string>
-    <string name="webview_bridge_unavailable">Actualiza Amazon WebView o Android System WebView para activar los controles seguros de IPTVminator.</string>
+    <string name="webview_bridge_unavailable">Actualiza Amazon WebView o Android System WebView para activar los controles seguros de Dialio Player.</string>
     <string name="port_fallback">Otra app usa el puerto %1$d: por ahora funciona en el puerto %2$d. Tus listas guardadas vuelven cuando regreses a la app con el puerto %1$d libre.</string>
     <string name="no_stream_to_open">No hay ningún stream para abrir</string>
     <string name="renderer_restarted">El reproductor se reinició porque se quedó sin memoria.</string>
     <string name="renderer_gone_loop">El visor web se sigue cerrando (¿falta de memoria?). Prueba con una lista más pequeña o borra los datos de la app desde los ajustes.</string>
     <string name="retry">Reintentar</string>
     <string name="device_settings_shortcut">Ajustes del dispositivo</string>
-    <string name="settings_title">Ajustes de IPTVminator</string>
+    <string name="settings_title">Ajustes de Dialio Player</string>
     <string name="done">Listo</string>
     <string name="cannot_open_link">Ninguna app puede abrir este enlace.</string>
     <string name="press_back_again">Pulsa Atrás otra vez para salir</string>
@@ -36,7 +36,7 @@
     <string name="player_system_chooser">Preguntar cada vez (selector del sistema)</string>
     <string name="setting_advanced">Avanzado</string>
     <string name="setting_web_debug">Permitir la depuración remota del visor web (chrome://inspect por ADB)</string>
-    <string name="reset_title">Borrar los datos de IPTVminator</string>
+    <string name="reset_title">Borrar los datos de Dialio Player</string>
     <string name="reset_message">Se borrarán de este dispositivo las listas, portales, favoritos y ajustes de la app web.</string>
     <string name="reset_confirm">Borrar</string>
     <string name="reset_done">Datos borrados</string>
@@ -58,15 +58,15 @@
     <string name="connection_hosted">Usando la biblioteca alojada</string>
     <string name="connection_checking">Revisando el servidor...</string>
     <string name="connection_invalid">Escribe una dirección HTTP o HTTPS del servidor sin credenciales, sin consulta y sin ruta.</string>
-    <string name="connection_failed">No se pudo verificar este servidor de IPTVminator. Revisa la dirección, la conexión y el certificado HTTPS.</string>
+    <string name="connection_failed">No se pudo verificar este servidor de Dialio Player. Revisa la dirección, la conexión y el certificado HTTPS.</string>
     <string name="connection_certificate">No se pudo verificar el certificado HTTPS. Revisa el certificado y la dirección del servidor.</string>
     <string name="connection_nas_token">Token de acceso (déjalo vacío para usar uno guardado)</string>
     <string name="connection_auth">El servidor pide autenticación antes de poder verificarlo.</string>
     <string name="connection_access">Esta dirección lleva al inicio de sesión de Cloudflare Access. El inicio de sesión en el navegador todavía no puede conectar esta app nativa.</string>
     <string name="connection_access_title">Conectar con Cloudflare Access</string>
-    <string name="connection_access_qr">En la computadora donde corre IPTVminator, elige Cloudflare Tunnel y pulsa Emparejar un dispositivo. En Android, escanea ese código QR desde Conectividad.</string>
+    <string name="connection_access_qr">En la computadora donde corre Dialio Player, elige Cloudflare Tunnel y pulsa Emparejar un dispositivo. En Android, escanea ese código QR desde Conectividad.</string>
     <string name="connection_no_browser">No hay ningún navegador. Instala uno para abrir el reproductor web.</string>
-    <string name="connection_incompatible">Esta dirección no es de un servidor de IPTVminator.</string>
+    <string name="connection_incompatible">Esta dirección no es de un servidor de Dialio Player.</string>
     <string name="hosted_webview_upgrade">Actualiza Android System WebView para usar una biblioteca alojada de forma segura.</string>
     <string name="pairing_title">Registrar este dispositivo Android</string>
     <string name="inspection_title">Revisar el servidor</string>
@@ -93,9 +93,9 @@
     <string name="scan_qr_image_no_code">No hay ningún código QR en esta imagen.</string>
     <string name="scan_qr_image_unreadable">No se pudo abrir esta imagen. Elige otra e inténtalo de nuevo.</string>
     <string name="scan_qr_camera_denied">El acceso a la cámara está apagado. Igual puedes elegir una imagen.</string>
-    <string name="scan_qr_prompt">Escanea un código QR de IPTVminator</string>
+    <string name="scan_qr_prompt">Escanea un código QR de Dialio Player</string>
     <string name="scan_qr_unavailable">No se pudo abrir la cámara. Revisa el acceso a la cámara e inténtalo de nuevo.</string>
-    <string name="scan_qr_invalid">Este no es un código QR de IPTVminator conocido.</string>
+    <string name="scan_qr_invalid">Este no es un código QR de Dialio Player conocido.</string>
     <string name="scan_tv_invalid">Este no es un código de aprobación de TV válido para esta biblioteca.</string>
     <string name="scan_tv_unpaired">Empareja este teléfono con la biblioteca antes de aprobar un TV.</string>
     <string name="scan_tv_compare">Dispositivo: %1$s\nCódigo: %2$s\n\nRevisa que el código sea el mismo que muestra tu TV antes de aprobarlo.</string>
@@ -120,7 +120,7 @@
     <string name="access_sign_in">Iniciar sesión con Cloudflare Access</string>
     <string name="access_denied">Cloudflare Access rechazó el inicio de sesión o la sesión venció.</string>
     <string name="access_cancelled">Se canceló el inicio de sesión.</string>
-    <string name="access_tunnel_unavailable">El servidor no está disponible a través de Cloudflare. Revisa que IPTVminator y el conector del túnel estén funcionando en la computadora y reintenta.</string>
+    <string name="access_tunnel_unavailable">El servidor no está disponible a través de Cloudflare. Revisa que Dialio Player y el conector del túnel estén funcionando en la computadora y reintenta.</string>
     <string name="access_wrong_library">El servidor no coincide con este código QR. Abre Emparejar un dispositivo en la computadora y escanea su código actual.</string>
     <string name="access_device_revoked">Este dispositivo fue revocado en la computadora.</string>
     <string name="access_library_title">Dispositivo registrado</string>
@@ -128,7 +128,7 @@
     <string name="access_library_unavailable">Este dispositivo está registrado, pero no se llega a la biblioteca. Revisa la computadora y el túnel y reintenta.</string>
     <string name="access_library_save_failed">Este dispositivo está registrado, pero Android no pudo guardar la conexión con la biblioteca.</string>
     <string name="access_invite_title">Emparejar otro dispositivo</string>
-    <string name="access_invite_help">Escanea este QR en IPTVminator en el otro dispositivo e inicia sesión con Cloudflare. El QR sirve una sola vez durante cinco minutos.</string>
+    <string name="access_invite_help">Escanea este QR en Dialio Player en el otro dispositivo e inicia sesión con Cloudflare. El QR sirve una sola vez durante cinco minutos.</string>
     <string name="access_invite_forbidden">Permite que este teléfono apruebe emparejamientos en Dispositivos emparejados, en la computadora.</string>
     <string name="access_invite_failed">No se pudo crear un QR de emparejamiento. Inténtalo de nuevo.</string>
     <string name="access_device_needs_invite">Abre Conectar un dispositivo en la computadora y escanea un código QR nuevo.</string>

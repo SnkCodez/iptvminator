@@ -138,6 +138,10 @@ async function buildWorker() {
                         __dirname,
                         '../../libs/shared/database/src/activity-sync.ts'
                     ),
+                    '@iptvnator/shared/interfaces/genre-search': path.join(
+                        __dirname,
+                        '../../libs/shared/interfaces/src/lib/genre-search.util.ts'
+                    ),
                     '@iptvnator/shared/interfaces/xtream-category-visibility':
                         path.join(
                             __dirname,

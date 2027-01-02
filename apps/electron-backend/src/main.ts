@@ -52,7 +52,10 @@ import {
     stopHostedServerOnQuit,
 } from './app/services/hosted-server.service';
 
-app.setName('iptvminator');
+app.setName('dialio-player');
+if (process.platform === 'win32') {
+    app.setAppUserModelId('io.github.snkcodez.dialioplayer');
+}
 
 traceStartupPhase('compile-cache', () => readCompileCacheOutcome());
 // Before anything can open the shared database connection.

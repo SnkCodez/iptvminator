@@ -7,11 +7,11 @@ import {
 describe('resolveElectronUserDataPath', () => {
     const appData = join('home', 'example-user', 'AppData', 'Roaming');
 
-    it('uses iptvminator’s own folder under the application-data directory', () => {
+    it('uses Dialio Player’s own folder under the application-data directory', () => {
         expect(resolveElectronUserDataPath(appData, null)).toBe(
-            join(appData, 'iptvminator')
+            join(appData, 'dialio-player')
         );
-        expect(IPTVMINATOR_USER_DATA_FOLDER).toBe('iptvminator');
+        expect(IPTVMINATOR_USER_DATA_FOLDER).toBe('dialio-player');
     });
 
     it('never resolves to a folder used by the official IPTVnator', () => {

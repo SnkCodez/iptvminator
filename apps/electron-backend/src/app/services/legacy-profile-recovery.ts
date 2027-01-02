@@ -81,7 +81,7 @@ export function recoverLegacyProfile(): Promise<void> {
                 type: 'error',
                 title: 'Legacy recovery could not finish',
                 message:
-                    'Your current sources are still available. Close the old IPTVminator version and restart to retry. The original data was retained.',
+                    'Your current sources are still available. Close the old Dialio Player version and restart to retry. The original data was retained.',
             })
             .then(() => undefined);
     }));
@@ -110,9 +110,9 @@ async function recover(): Promise<void> {
         return;
     const { response } = await dialog.showMessageBox({
         type: 'question',
-        title: 'Recover legacy IPTVminator sources',
-        message: 'An older IPTVminator profile was found.',
-        detail: 'Recover all missing sources from this profile? This can also restore sources you intentionally deleted after upgrading. Existing sources and current settings will be kept. The original profile will not be erased. Close the old IPTVminator version before continuing.',
+        title: 'Recover legacy Dialio Player sources',
+        message: 'An older Dialio Player profile was found.',
+        detail: 'Recover all missing sources from this profile? This can also restore sources you intentionally deleted after upgrading. Existing sources and current settings will be kept. The original profile will not be erased. Close the old Dialio Player version before continuing.',
         buttons: ['Keep current sources', 'Recover all missing sources'],
         defaultId: 0,
         cancelId: 0,

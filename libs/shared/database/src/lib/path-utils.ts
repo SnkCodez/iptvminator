@@ -14,7 +14,7 @@ export const IPTVNATOR_DATA_DIR_ENV = 'IPTVNATOR_DATA_DIR';
  * Default data folder in the home directory. iptvminator uses its own folder
  * so it never reads or writes the official IPTVnator's `~/.iptvnator`.
  */
-export const IPTVMINATOR_HOME_DATA_DIR = '.iptvminator';
+export const IPTVMINATOR_HOME_DATA_DIR = '.dialio-player';
 
 function ensureDirectory(dirPath: string): string {
     if (!existsSync(dirPath)) {

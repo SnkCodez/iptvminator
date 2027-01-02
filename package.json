@@ -1,11 +1,11 @@
 {
-    "name": "iptvminator",
-    "version": "0.3.0",
+    "name": "dialio-player",
+    "version": "1.0.0",
     "engines": {
         "node": "^22.23.4 || ^24.22.1"
     },
     "license": "MIT",
-    "description": "IPTV player application.",
+    "description": "Dialio Player — IPTV player application.",
     "homepage": "https://github.com/SnkCodez/iptvminator",
     "author": {
         "name": "SnkCodez"

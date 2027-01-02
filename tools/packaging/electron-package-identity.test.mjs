@@ -151,12 +151,19 @@ function writeWindowsHelperFixture(helperPath, importedDllName) {
 }
 
 test('Linux package identity does not expose the internal Electron backend project name', () => {
-    assert.equal(electronBuilderConfig.appId, 'com.iptvminator.app');
-    assert.equal(electronBuilderConfig.productName, 'IPTVminator');
-    assert.equal(electronBuilderConfig.extraMetadata?.name, 'iptvminator');
-    assert.equal(electronBuilderConfig.extraMetadata?.productName, 'IPTVminator');
+    assert.equal(electronBuilderConfig.appId, 'io.github.snkcodez.dialioplayer');
+    assert.equal(electronBuilderConfig.productName, 'Dialio Player');
+    assert.equal(electronBuilderConfig.extraMetadata?.name, 'dialio-player');
+    assert.equal(electronBuilderConfig.extraMetadata?.productName, 'Dialio Player');
     assert.equal(electronBuilderConfig.linux?.executableName, 'iptvnator');
     assert.equal(electronBuilderConfig.extraMetadata?.desktopName, 'iptvnator');
+    assert.equal(electronBuilderConfig.nsis?.shortcutName, 'Dialio Player');
+    assert.deepEqual(electronBuilderConfig.win?.target, [
+        {
+            target: 'nsis',
+            arch: ['x64'],
+        },
+    ]);
     assert.ok(
         electronBuilderConfig.linux?.executableArgs?.includes(
             '--ozone-platform=x11'
@@ -292,8 +299,8 @@ test('GitHub Releases auto-update metadata is generated and uploaded', () => {
     assert.deepEqual(electronBuilderConfig.publish, [
         {
             provider: 'github',
-            owner: '4gray',
-            repo: 'iptvnator',
+            owner: 'SnkCodez',
+            repo: 'dialioplayer',
         },
     ]);
     assert.deepEqual(electronBuilderConfig.mac?.target, [
@@ -385,7 +392,7 @@ test('generated Electron package metadata mirrors the root package identity', as
     });
 });
 
-test('the generated package installs as IPTVminator, never over the official IPTVnator', async () => {
+test('the generated package installs as Dialio Player, never over the official IPTVnator', async () => {
     // The generator overrides electron-builder.json with the root package
     // name, so check what it actually produces, not the parent config.
     const { buildElectronBuilderMetadata } = await import(
@@ -395,8 +402,8 @@ test('the generated package installs as IPTVminator, never over the official IPT
         packageMetadata,
         electronBuilderConfig
     );
-    assert.equal(extraMetadata.name, 'iptvminator');
-    assert.equal(extraMetadata.productName, 'IPTVminator');
+    assert.equal(extraMetadata.name, 'dialio-player');
+    assert.equal(extraMetadata.productName, 'Dialio Player');
 
     // Resolve the folder exactly as electron-builder's NSIS target does.
     const builderRequire = createRequire(require.resolve('electron-builder'));
@@ -415,12 +422,12 @@ test('the generated package installs as IPTVminator, never over the official IPT
     const useProductName = nsis.oneClick === false || nsis.perMachine === true;
     const installDir = getWindowsInstallationDirName(appInfo, useProductName);
 
-    assert.equal(installDir.toLowerCase(), 'iptvminator');
+    assert.equal(installDir.toLowerCase(), 'dialio-player');
     // %LOCALAPPDATA%\Programs\iptvnator belongs to the official app.
     assert.notEqual(installDir.toLowerCase(), 'iptvnator');
     // The installer file name comes from the same generated name, without the
-    // version: IPTVminator downloads are iptvminator-windows-x64-setup.exe and
-    // iptvminator-mac-<arch>.dmg/.zip (the version is inside the app and in the
+    // version: Dialio Player downloads are dialio-player-windows-x64-setup.exe and
+    // dialio-player-mac-<arch>.dmg/.zip (the version is inside the app and in the
     // release title).
     for (const artifactName of [
         electronBuilderConfig.win.artifactName,
@@ -433,7 +440,7 @@ test('the generated package installs as IPTVminator, never over the official IPT
         '${name}-${os}-${arch}.${ext}'
     );
     assert.equal(electronBuilderConfig.mac.artifactName, undefined);
-    assert.equal(electronBuilderConfig.extraMetadata.name, 'iptvminator');
+    assert.equal(electronBuilderConfig.extraMetadata.name, 'dialio-player');
 });
 
 test('nx-electron packaging prepares metadata before make/package', () => {
@@ -509,7 +516,7 @@ test('package layout verifier uses canonical helpers and direct dependencies', (
     );
 
     const launcherVerifier = packageLayoutVerifier.match(
-        /function verifyLinuxLauncher\([\s\S]*?\n}\n\nfunction verifyFlatpakPermissions/
+        /function verifyLinuxLauncher\([\s\S]*?\r?\n}\r?\n\r?\nfunction verifyFlatpakPermissions/
     )?.[0];
     assert.ok(launcherVerifier);
     assert.ok(

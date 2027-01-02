@@ -1,3 +1,5 @@
+import { APP_DISPLAY_NAME } from '@iptvnator/shared/interfaces';
+
 /**
  * Opens the database at startup and runs the recovery passes for downloads
  * and recordings a previous session left behind.
@@ -97,7 +99,7 @@ export function reportDatabaseStartupFailure(
     void showMessageBox({
         type: 'error',
         title: 'Library could not be opened',
-        message: 'IPTVminator could not open its library database.',
-        detail: 'Sources, favorites and downloads are unavailable for now. Close any other IPTVminator window, check that the disk has free space, then restart IPTVminator.',
+        message: `${APP_DISPLAY_NAME} could not open its library database.`,
+        detail: `Sources, favorites and downloads are unavailable for now. Close any other ${APP_DISPLAY_NAME} window, check that the disk has free space, then restart ${APP_DISPLAY_NAME}.`,
     }).catch(() => undefined);
 }

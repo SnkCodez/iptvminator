@@ -1,6 +1,6 @@
 {
-    "appId": "com.iptvminator.app",
-    "productName": "IPTVminator",
+    "appId": "io.github.snkcodez.dialioplayer",
+    "productName": "Dialio Player",
     "artifactName": "${name}-${os}-${arch}.${ext}",
     "fileAssociations": [
         {
@@ -21,8 +21,8 @@
     "publish": [
         {
             "provider": "github",
-            "owner": "4gray",
-            "repo": "iptvnator"
+            "owner": "SnkCodez",
+            "repo": "dialioplayer"
         }
     ],
     "directories": {
@@ -62,8 +62,8 @@
         "**/embedded-mpv-runtime.json"
     ],
     "extraMetadata": {
-        "name": "iptvminator",
-        "productName": "IPTVminator",
+        "name": "dialio-player",
+        "productName": "Dialio Player",
         "desktopName": "iptvnator",
         "main": "electron-backend/main.js"
     },
@@ -195,13 +195,14 @@
         "target": [
             {
                 "target": "nsis",
-                "arch": ["x64", "ia32"]
+                "arch": ["x64"]
             }
         ],
         "artifactName": "${name}-windows-${arch}-setup.${ext}",
         "icon": "apps/web/src/assets/icons/icon.png"
     },
     "nsis": {
-        "artifactName": "${name}-windows-${arch}-setup.${ext}"
+        "artifactName": "${name}-windows-${arch}-setup.${ext}",
+        "shortcutName": "Dialio Player"
     }
 }

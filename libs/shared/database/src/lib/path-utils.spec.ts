@@ -85,7 +85,7 @@ describe('path-utils', () => {
         process.env[IPTVNATOR_DATA_DIR_ENV] = '   ';
 
         expect(getIptvnatorDataRoot()).toBe(
-            join(tempRoot, 'home', '.iptvminator')
+            join(tempRoot, 'home', '.dialio-player')
         );
     });
 
@@ -97,10 +97,10 @@ describe('path-utils', () => {
         expect(existsSync(e2eDataDir)).toBe(true);
     });
 
-    it('falls back to ~/.iptvminator when the env override is blank', () => {
+    it('falls back to ~/.dialio-player when the env override is blank', () => {
         process.env[IPTVNATOR_E2E_DATA_DIR_ENV] = '   ';
 
-        const expectedRoot = join(tempRoot, 'home', '.iptvminator');
+        const expectedRoot = join(tempRoot, 'home', '.dialio-player');
 
         expect(getIptvnatorDataRoot()).toBe(expectedRoot);
         expect(existsSync(expectedRoot)).toBe(true);
@@ -110,7 +110,7 @@ describe('path-utils', () => {
         const officialRoot = join(tempRoot, 'home', '.iptvnator');
 
         expect(getIptvnatorDatabasePath()).toBe(
-            join(tempRoot, 'home', '.iptvminator', 'databases', 'iptvnator.db')
+            join(tempRoot, 'home', '.dialio-player', 'databases', 'iptvnator.db')
         );
         expect(getIptvnatorDatabasePath().startsWith(officialRoot)).toBe(
             false

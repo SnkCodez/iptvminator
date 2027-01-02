@@ -6,7 +6,7 @@ import { join } from 'path';
  * iptvminator keeps its own profile there so it never shares settings,
  * IndexedDB or the single-instance lock with the official IPTVnator.
  */
-export const IPTVMINATOR_USER_DATA_FOLDER = 'iptvminator';
+export const IPTVMINATOR_USER_DATA_FOLDER = 'dialio-player';
 
 /**
  * The Electron `userData` directory for this run: the E2E override when one

@@ -1,5 +1,6 @@
 import { app, BrowserWindow, Menu, screen, session, shell } from 'electron';
 import {
+    APP_DISPLAY_NAME,
     ElectronBridgeWindowState,
     MACOS_TRAFFIC_LIGHTS_POSITION,
     WINDOW_STATE_CHANGED,
@@ -519,7 +520,7 @@ export default class App {
 
         // Create the browser window.
         App.mainWindow = new BrowserWindow({
-            title: 'IPTVminator',
+            title: APP_DISPLAY_NAME,
             width: width,
             height: height,
             show: false,

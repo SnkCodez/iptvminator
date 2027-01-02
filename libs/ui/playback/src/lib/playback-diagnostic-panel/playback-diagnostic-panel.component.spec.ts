@@ -544,7 +544,7 @@ describe('PlaybackDiagnosticPanelComponent', () => {
         expect(button).not.toBeNull();
         const copy = button.injector.get(CdkCopyToClipboard);
         expect(JSON.parse(copy.text)).toMatchObject({
-            app: 'IPTVminator',
+            app: 'Dialio Player',
             code: DIAGNOSTIC.code,
         });
         expect(copy.text).not.toContain('example.com');

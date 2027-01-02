@@ -5,4 +5,4 @@
  * Internal identifiers (`@iptvnator/*`, `iptvnator://`, `X-IPTVnator-*`
  * headers, IndexedDB names) are protocol and data names and do not use it.
  */
-export const APP_DISPLAY_NAME = 'IPTVminator';
+export const APP_DISPLAY_NAME = 'Dialio Player';
