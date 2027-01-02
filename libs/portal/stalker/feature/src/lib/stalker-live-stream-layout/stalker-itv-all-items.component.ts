@@ -23,10 +23,11 @@ import {
     InfiniteScrollDirective,
 } from '@iptvnator/portal/shared/ui';
 import {
+    filterStalkerLocalItems,
     StalkerItvChannel,
     StalkerItvLoadProgress,
 } from '@iptvnator/portal/stalker/data-access';
-import { EpgProgram, foldSearchText } from '@iptvnator/shared/interfaces';
+import { EpgProgram } from '@iptvnator/shared/interfaces';
 import {
     ChannelListItemComponent,
     ChannelListSkeletonComponent,
@@ -81,6 +82,7 @@ export class StalkerItvAllItemsComponent {
     readonly loading = input(false);
     readonly progress = input<StalkerItvLoadProgress | null>(null);
     readonly searchTerm = input('');
+    readonly categoryNames = input<ReadonlyMap<string, string>>(new Map());
     readonly sidebarCollapsed = input(false);
     /** The categories rail is folded and this header carries the way back. */
     readonly categoriesFolded = input(false);
@@ -133,19 +135,13 @@ export class StalkerItvAllItemsComponent {
         computation: () => RENDER_CHUNK,
     });
 
-    readonly filteredChannels = computed(() => {
-        const term = foldSearchText(this.searchTerm().trim());
-        const channels = this.channels();
-        if (!term) {
-            return channels;
-        }
-
-        return channels.filter((channel) =>
-            foldSearchText(
-                `${channel.o_name ?? ''} ${channel.name ?? ''}`
-            ).includes(term)
-        );
-    });
+    readonly filteredChannels = computed(() =>
+        filterStalkerLocalItems(
+            this.channels(),
+            this.searchTerm(),
+            this.categoryNames()
+        )
+    );
 
     readonly hasMoreItems = computed(
         () => this.filteredChannels().length > this.renderLimit()

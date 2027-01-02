@@ -16,9 +16,14 @@ import { NotificationService } from '@iptvnator/services/notifications';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import {
+    buildStalkerCategoryNameMap,
+    filterStalkerLocalItems,
+    findMatchingStalkerCategories,
+    resolveSearchWithheldCategoryIds,
     StalkerPortalRepairService,
     type StalkerSearchContentType,
     StalkerSessionService,
+    withoutWithheldStalkerItems,
 } from '@iptvnator/portal/stalker/data-access';
 import {
     DataService,
@@ -70,6 +75,7 @@ import { StalkerVodPlaybackController } from '../stalker-vod-playback-controller
 import { createPlaybackSessionKey } from '@iptvnator/playback/util';
 import { createStalkerVodDetailActions } from '../stalker-vod-detail-actions';
 import { StalkerSearchPagingController } from './stalker-search-paging.controller';
+import { dedupeSearchResults } from './stalker-search-results.util';
 import { StalkerWorkspaceRouteSession } from '../stalker-workspace-route-session.service';
 
 interface StalkerFilter {
@@ -232,7 +238,83 @@ export class StalkerSearchComponent {
         closeWithheldDetail: (withheldCategoryIds) =>
             this.closeWithheldDetail(withheldCategoryIds),
     });
-    readonly searchResults = this.paging.searchResults;
+    private readonly visibleLocalCategories = computed(() => {
+        const playlist = this.currentPlaylist();
+        const type = this.selectedFilterType();
+        if (!playlist) {
+            return [];
+        }
+        const categories =
+            type === 'series'
+                ? (this.stalkerStore.seriesCategories?.() ?? [])
+                : (this.stalkerStore.vodCategories?.() ?? []);
+        const withheld = resolveSearchWithheldCategoryIds(
+            this.parentalLock,
+            playlist._id,
+            type,
+            playlist.hiddenStalkerCategories?.[type]
+        );
+        return withheld.size === 0
+            ? categories
+            : categories.filter(
+                  (category) => !withheld.has(String(category.category_id))
+              );
+    });
+    private readonly localCategoryNameMap = computed(() =>
+        buildStalkerCategoryNameMap(this.visibleLocalCategories())
+    );
+    readonly matchingLocalCategories = computed(() => {
+        const term = this.searchTerm().trim();
+        if (term.length < this.minSearchLength) {
+            return [];
+        }
+        return findMatchingStalkerCategories(
+            this.visibleLocalCategories(),
+            term
+        );
+    });
+    private readonly localLoadedSearchMatches = computed<StalkerVodSource[]>(
+        () => {
+            const term = this.searchTerm().trim();
+            const playlist = this.currentPlaylist();
+            const type = this.selectedFilterType();
+            if (
+                term.length < this.minSearchLength ||
+                !playlist ||
+                this.stalkerStore.selectedContentType?.() !== type
+            ) {
+                return [];
+            }
+            const loaded = this.stalkerStore.paginatedContent?.() ?? [];
+            if (!loaded.length) {
+                return [];
+            }
+            const withheld = resolveSearchWithheldCategoryIds(
+                this.parentalLock,
+                playlist._id,
+                type,
+                playlist.hiddenStalkerCategories?.[type]
+            );
+            const visible = withoutWithheldStalkerItems(
+                loaded,
+                type,
+                withheld
+            );
+            return filterStalkerLocalItems(
+                visible,
+                term,
+                this.localCategoryNameMap()
+            );
+        }
+    );
+    readonly searchResults = computed(() => {
+        const remote = this.paging.searchResults();
+        const local = this.localLoadedSearchMatches();
+        if (local.length === 0) {
+            return remote;
+        }
+        return dedupeSearchResults([...remote, ...local]);
+    });
     readonly searchHasMore = this.paging.searchHasMore;
     readonly searchAppendError = this.paging.searchAppendError;
     readonly searchScrollResetKey = this.paging.searchScrollResetKey;

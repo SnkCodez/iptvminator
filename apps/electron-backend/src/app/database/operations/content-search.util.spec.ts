@@ -9,6 +9,8 @@ import {
     getSearchWordPlans,
     getSqlSearchTokenGroups,
     getCompoundSearchWords,
+    scoreCatalogCandidateMatch,
+    scoreM3uChannelMatch,
     scoreSearchTextMatch,
     shouldUseContentTitlePrefixIndex,
 } from './content-search.util';
@@ -228,6 +230,77 @@ describe('content-search.util', () => {
         it('keeps single short tokens anchored to the title start', () => {
             expect(scoreSearchTextMatch('TV Sport News', 'tv')).toBe(10);
             expect(scoreSearchTextMatch('Test TV', 'tv')).toBeNull();
+        });
+    });
+
+    describe('scoreCatalogCandidateMatch and scoreM3uChannelMatch', () => {
+        it('ranks direct title above genre and category matches across ES/EN synonyms', () => {
+            const titleMatch = scoreCatalogCandidateMatch(
+                { title: 'Terror en la Noche', category_name: 'Movies' },
+                'terror'
+            );
+            const genreMatch = scoreCatalogCandidateMatch(
+                { title: 'Hereditary', genre: 'Drama, Horror' },
+                'terror'
+            );
+            const categoryMatch = scoreCatalogCandidateMatch(
+                { title: 'The Shining', category_name: 'US | Horror 4K' },
+                'terror'
+            );
+
+            expect(titleMatch).not.toBeNull();
+            expect(genreMatch).toBe(60);
+            expect(categoryMatch).toBe(70);
+            expect(titleMatch!).toBeLessThan(genreMatch!);
+            expect(genreMatch!).toBeLessThan(categoryMatch!);
+        });
+
+        it('rejects whole-word false positives such as Star Wars for guerra and Doctor for documentales', () => {
+            expect(
+                scoreCatalogCandidateMatch(
+                    {
+                        title: 'Star Wars',
+                        category_name: 'Sci-Fi',
+                        genre: 'Adventure',
+                    },
+                    'guerra'
+                )
+            ).toBeNull();
+
+            expect(
+                scoreCatalogCandidateMatch(
+                    {
+                        title: 'Doctor Strange',
+                        category_name: 'Fantasy',
+                        genre: 'Action',
+                    },
+                    'documentales'
+                )
+            ).toBeNull();
+        });
+
+        it('matches M3U group.title with ES/EN genre synonyms', () => {
+            expect(
+                scoreM3uChannelMatch(
+                    {
+                        name: 'Planet HD',
+                        tvg: { name: 'Planet HD' },
+                        group: { title: 'UK Documentaries' },
+                    },
+                    'documentales'
+                )
+            ).toBe(70);
+
+            expect(
+                scoreM3uChannelMatch(
+                    {
+                        name: 'Star Wars 24/7',
+                        tvg: { name: 'Star Wars 24/7' },
+                        group: { title: 'Movies' },
+                    },
+                    'guerra'
+                )
+            ).toBeNull();
         });
     });
 });

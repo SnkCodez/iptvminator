@@ -71,6 +71,7 @@ import {
     StalkerPortalItem,
     toRecordingProgramSnapshot,
 } from '@iptvnator/shared/interfaces';
+import { prepareLocalSearchQuery } from '@iptvnator/shared/interfaces/genre-search';
 import {
     EpgDateNavigationDirection,
     EpgListViewComponent,
@@ -110,6 +111,7 @@ import { FavoriteChannelFoldersService } from '@iptvnator/portal/shared/data-acc
 import {
     ACTIVE_EPG_FALLBACK_SIZE,
     firstNonBlankStalkerIdText,
+    matchesStalkerLocalItem,
     StalkerFavoriteItem,
     StalkerItvChannel,
     StalkerStore,
@@ -149,15 +151,6 @@ interface StalkerPlaybackResolutionOwner {
 
 /** Channels rendered per "page" when the full list is served from the cache. */
 const FULL_LIST_RENDER_CHUNK = 100;
-
-function matchesStalkerChannelTerm(
-    item: StalkerItvChannel,
-    term: string
-): boolean {
-    return foldSearchText(`${item.o_name ?? ''} ${item.name ?? ''}`).includes(
-        term
-    );
-}
 
 import { StalkerLiveNavigation } from './stalker-live-navigation';
 import { StalkerLiveAutoOpen } from './stalker-live-auto-open';
@@ -243,7 +236,10 @@ export class StalkerLiveStreamLayoutComponent
         this.isRadioMode() ? this.radioChannels() : this.itvChannels()
     );
     readonly searchTerm = computed(() =>
-        foldSearchText(this.stalkerStore.searchPhrase().trim())
+        this.stalkerStore.searchPhrase().trim()
+    );
+    readonly itvCategoryNameMap = computed(
+        () => this.stalkerStore.itvCategoryNameMap?.() ?? new Map<string, string>()
     );
     /** Full-list mode: the complete channel list is cached, so search covers everything. */
     readonly isFullListMode = computed(
@@ -267,13 +263,14 @@ export class StalkerLiveStreamLayoutComponent
         this.showItvAllItems() ? this.itvFullChannelList() : this.channels()
     );
     readonly filteredChannels = computed(() => {
-        const term = this.searchTerm();
-        if (!term) {
+        const query = prepareLocalSearchQuery(this.searchTerm());
+        if (!query.folded) {
             return this.channels();
         }
 
+        const categoryNames = this.itvCategoryNameMap();
         return this.searchableChannels().filter((item) =>
-            matchesStalkerChannelTerm(item, term)
+            matchesStalkerLocalItem(item, query, categoryNames)
         );
     });
     /**
@@ -284,7 +281,12 @@ export class StalkerLiveStreamLayoutComponent
      */
     private readonly panelSearch = new PanelSearchWindow<StalkerItvChannel>(
         FULL_LIST_RENDER_CHUNK,
-        matchesStalkerChannelTerm
+        (item, term) =>
+            matchesStalkerLocalItem(
+                item,
+                prepareLocalSearchQuery(term),
+                this.itvCategoryNameMap()
+            )
     );
     readonly isFullListLoading = computed(
         () => !this.isRadioMode() && this.stalkerStore.itvFullListLoading()
@@ -2023,16 +2025,22 @@ export class StalkerLiveStreamLayoutComponent
     }
 
     private navigationRows(term?: Signal<string>): StalkerItvChannel[] {
-        if (!term)
-            return this.showItvAllItems()
+        const categoryNames = this.itvCategoryNameMap();
+        if (!term) {
+            if (!this.showItvAllItems()) {
+                return this.filteredChannels();
+            }
+            const query = prepareLocalSearchQuery(this.searchTerm());
+            return query.folded
                 ? this.itvFullChannelList().filter((item) =>
-                      matchesStalkerChannelTerm(item, this.searchTerm())
+                      matchesStalkerLocalItem(item, query, categoryNames)
                   )
-                : this.filteredChannels();
-        const query = foldSearchText(term().trim());
-        return query
+                : this.itvFullChannelList();
+        }
+        const query = prepareLocalSearchQuery(term());
+        return query.folded
             ? this.searchableChannels().filter((item) =>
-                  matchesStalkerChannelTerm(item, query)
+                  matchesStalkerLocalItem(item, query, categoryNames)
               )
             : this.panelIdleSource();
     }

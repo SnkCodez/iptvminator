@@ -1,7 +1,6 @@
 import { inject, Injectable, Injector } from '@angular/core';
 import {
     ALL_CATEGORIES_WITHHELD,
-    foldSearchText,
     ContentMetadataPatch,
     Playlist,
     PlaybackPositionData,
@@ -580,10 +579,18 @@ export class PwaXtreamDataSource implements IXtreamDataSource {
         excludeHidden?: boolean
     ): Promise<XtreamContentItem[]> {
         const results: XtreamCachedContentItem[] = [];
-        const searchLower = foldSearchText(searchTerm);
+        const { buildPwaCategoryNameMap, filterPwaCatalogContent } =
+            await import('./pwa-search-matcher');
 
         for (const type of types) {
             const cacheKey = `${playlistId}-${type}-content`;
+            const categoryType: CategoryType =
+                type === 'movie' ? 'vod' : (type as CategoryType);
+            const categoryNames = buildPwaCategoryNameMap(
+                this.categoryCache.get(
+                    `${playlistId}-${categoryType}-categories`
+                )
+            );
             // Same lock boundary as the catalog read: a search must not
             // surface rows the category list withholds.
             const content = this.visibleCatalogRows(
@@ -593,13 +600,9 @@ export class PwaXtreamDataSource implements IXtreamDataSource {
                 excludeHidden
             );
 
-            const filtered = content.filter((item) => {
-                const title =
-                    item.name || item.title || item.stream_display_name || '';
-                return foldSearchText(title).includes(searchLower);
-            });
-
-            results.push(...filtered);
+            results.push(
+                ...filterPwaCatalogContent(content, searchTerm, categoryNames)
+            );
         }
 
         return results as XtreamContentItem[];

@@ -76,7 +76,9 @@ export interface XtreamContentItem {
     // Core DB fields
     id: number;
     category_id: number | string; // Can be number (DB) or string (API)
+    category_name?: string | null;
     title: string;
+    genre?: string | null;
     rating: string;
     added: string;
     poster_url: string;

@@ -8,11 +8,16 @@ import { AllChannelsViewComponent } from './all-channels-view.component';
 
 const ALL_CHANNELS_SORT_STORAGE_KEY = 'm3u-all-channels-sort-mode';
 
-function createChannel(id: string, name: string, url: string): Channel {
+function createChannel(
+    id: string,
+    name: string,
+    url: string,
+    groupTitle = 'News'
+): Channel {
     return {
         epgParams: '',
         group: {
-            title: 'News',
+            title: groupTitle,
         },
         http: {
             origin: '',
@@ -95,7 +100,8 @@ describe('AllChannelsViewComponent', () => {
         const turkishChannel = createChannel(
             'channel-2',
             'İnşaat Kanalı',
-            'https://example.com/insaat.m3u8'
+            'https://example.com/insaat.m3u8',
+            'Construction'
         );
         fixture.componentRef.setInput('channels', [
             primaryChannel,
@@ -113,6 +119,46 @@ describe('AllChannelsViewComponent', () => {
         fixture.componentRef.setInput('searchTerm', 'news');
         fixture.detectChanges();
         expect(component.filteredChannels()).toEqual([primaryChannel]);
+    });
+
+    it('matches M3U group-title with ES/EN genre synonyms and avoids substring false positives', () => {
+        const docChannel = createChannel(
+            'channel-doc',
+            'Planet HD',
+            'https://example.com/planet.m3u8',
+            'UK | Documentaries'
+        );
+        const starWarsChannel = createChannel(
+            'channel-sw',
+            'Star Wars 24/7',
+            'https://example.com/sw.m3u8',
+            'Sci-Fi'
+        );
+        const doctorChannel = createChannel(
+            'channel-dr',
+            'Doctor TV',
+            'https://example.com/dr.m3u8',
+            'Drama'
+        );
+
+        fixture.componentRef.setInput('channels', [
+            primaryChannel,
+            docChannel,
+            starWarsChannel,
+            doctorChannel,
+        ]);
+
+        fixture.componentRef.setInput('searchTerm', 'documentales');
+        fixture.detectChanges();
+        expect(component.filteredChannels()).toEqual([docChannel]);
+
+        fixture.componentRef.setInput('searchTerm', 'noticias');
+        fixture.detectChanges();
+        expect(component.filteredChannels()).toEqual([primaryChannel]);
+
+        fixture.componentRef.setInput('searchTerm', 'guerra');
+        fixture.detectChanges();
+        expect(component.filteredChannels()).toEqual([]);
     });
 
     it('defaults to playlist order when no saved sort mode exists', () => {

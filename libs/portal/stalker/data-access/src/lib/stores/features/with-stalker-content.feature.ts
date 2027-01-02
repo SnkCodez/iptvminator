@@ -35,8 +35,10 @@ import {
     StalkerContentType,
 } from '../stalker-store.contracts';
 import {
+    buildStalkerCategoryNameMap,
     executeStalkerRequest,
     filterItvChannelsByGenre,
+    findMatchingStalkerCategories,
     findStalkerHandoffChannel,
     toStalkerContentItem,
     toStalkerItvChannel,
@@ -1137,7 +1139,38 @@ export function withStalkerContent() {
                 );
             });
 
+            const itvCategoryNameMap = computed(() =>
+                buildStalkerCategoryNameMap(
+                    getCategoriesByType(
+                        store,
+                        'itv',
+                        stalkerPlaylistKey(storeContext.currentPlaylist())
+                    )
+                )
+            );
+            const vodCategoryNameMap = computed(() =>
+                buildStalkerCategoryNameMap(
+                    getCategoriesByType(
+                        store,
+                        'vod',
+                        stalkerPlaylistKey(storeContext.currentPlaylist())
+                    )
+                )
+            );
+            const seriesCategoryNameMap = computed(() =>
+                buildStalkerCategoryNameMap(
+                    getCategoriesByType(
+                        store,
+                        'series',
+                        stalkerPlaylistKey(storeContext.currentPlaylist())
+                    )
+                )
+            );
+
             return {
+                itvCategoryNameMap,
+                vodCategoryNameMap,
+                seriesCategoryNameMap,
                 /** True when the complete ITV channel list is cached, so local search covers all channels. */
                 itvFullListActive: computed(() =>
                     itvCache.isReady(storeContext.currentPlaylist())
@@ -1350,6 +1383,29 @@ export function withStalkerContent() {
                 },
                 async refreshItvChannels(): Promise<void> {
                     await itvCache.refresh(storeContext.currentPlaylist());
+                },
+                matchingLocalCategories(
+                    type: StalkerContentType,
+                    searchTerm: string
+                ): StalkerCategoryItem[] {
+                    const playlist = storeContext.currentPlaylist();
+                    const withheld = withheldStalkerCategoryIds(
+                        parentalLock,
+                        playlist,
+                        type
+                    );
+                    const categories = getCategoriesByType(
+                        store,
+                        type,
+                        stalkerPlaylistKey(playlist)
+                    ).filter(
+                        (category) =>
+                            !withheld.has(String(category.category_id))
+                    );
+                    return findMatchingStalkerCategories(
+                        categories,
+                        searchTerm
+                    );
                 },
                 setCategories(
                     type: StalkerContentType,

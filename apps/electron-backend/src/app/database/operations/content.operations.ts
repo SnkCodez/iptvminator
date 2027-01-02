@@ -19,6 +19,7 @@ import {
     toXtreamRecentlyAddedEpochSeconds,
     XtreamGlobalSearchResult,
 } from '@iptvnator/shared/interfaces';
+import { expandGenreSearchTerms } from '@iptvnator/shared/interfaces/genre-search';
 import type { AppDatabase } from '../database.types';
 import {
     unlockedCategoryCondition,
@@ -35,11 +36,13 @@ import {
     buildGlobPrefixPatterns,
     buildLikePatterns,
     getCompoundResidualTokenGroups,
+    getCompoundSearchWords,
     getSearchWordPlans,
     getSqlSearchTokenGroups,
     isShortSearchTokenGroup,
     normalizeSearchMatchText,
-    scoreSearchTextMatch,
+    scoreCatalogCandidateMatch,
+    scoreM3uChannelMatch,
     shouldUseContentTitleFts,
     shouldUseContentTitlePrefixIndex,
 } from './content-search.util';
@@ -78,7 +81,9 @@ interface ScoredGlobalSearchResult<
 interface XtreamGlobalSearchCandidate {
     id: number;
     category_id: number;
+    category_name?: string | null;
     title: string;
+    genre?: string | null;
     rating: string | null;
     added: string | null;
     poster_url: string | null;
@@ -294,7 +299,9 @@ async function selectXtreamGlobalSearchCandidatesWithTitleIndex(
         SELECT
             c.id AS id,
             c.category_id AS category_id,
+            cat.name AS category_name,
             c.title AS title,
+            c.genre AS genre,
             c.rating AS rating,
             c.added AS added,
             c.poster_url AS poster_url,
@@ -338,7 +345,9 @@ async function selectXtreamGlobalSearchCandidatesWithFts(
         SELECT
             c.id AS id,
             c.category_id AS category_id,
+            cat.name AS category_name,
             c.title AS title,
+            c.genre AS genre,
             c.rating AS rating,
             c.added AS added,
             c.poster_url AS poster_url,
@@ -399,6 +408,7 @@ async function selectXtreamGlobalSearchCandidatesWithContentScan(
     return db
         .select({
             ...selectContentFields(),
+            category_name: schema.categories.name,
             playlist_id: schema.categories.playlistId,
             playlist_name: schema.playlists.name,
         })
@@ -501,13 +511,7 @@ function getM3uPayloadChannels(payload: ParsedM3uPlaylistPayload): Channel[] {
 }
 
 function scoreM3uChannel(channel: Channel, searchTerm: string): number | null {
-    const scores = [
-        scoreSearchTextMatch(channel.name, searchTerm),
-        scoreSearchTextMatch(channel.tvg.name, searchTerm),
-        scoreSearchTextMatch(channel.group.title, searchTerm),
-    ].filter((score): score is number => score !== null);
-
-    return scores.length > 0 ? Math.min(...scores) : null;
+    return scoreM3uChannelMatch(channel, searchTerm);
 }
 
 function toM3uGlobalSearchResult(
@@ -762,6 +766,7 @@ function getGlobalRecentlyAddedByType(
 
 type XtreamContentSource = Record<string, unknown> & {
     category_id?: string | number;
+    genre?: string;
     rating?: string | number;
     rating_imdb?: string;
     last_modified?: string;
@@ -807,6 +812,10 @@ function toXtreamContentValue(
     return {
         categoryId,
         title,
+        genre:
+            typeof source.genre === 'string'
+                ? source.genre.trim() || null
+                : null,
         rating: String(source.rating || source.rating_imdb || ''),
         added: toXtreamRecentlyAddedEpochSeconds(
             type === 'series'
@@ -987,6 +996,140 @@ export async function clearXtreamImportCache(
         : deleteXtreamCacheRows(db, contentRowCounts, categoryIds);
 }
 
+async function selectXtreamGlobalSearchCandidatesByGenre(
+    db: AppDatabase,
+    expandedGenreTerms: readonly string[],
+    types: string[],
+    excludeHidden: boolean,
+    candidateLimit: number
+): Promise<XtreamGlobalSearchCandidate[]> {
+    if (expandedGenreTerms.length === 0 || types.length === 0) {
+        return [];
+    }
+
+    const patterns = [
+        ...new Set(
+            expandedGenreTerms.flatMap((term) =>
+                buildLikePatterns(term, 'contains')
+            )
+        ),
+    ];
+    const matchClauses = patterns.flatMap((pattern) => [
+        sql`c.genre LIKE ${pattern} ESCAPE '\\'`,
+        sql`cat.name LIKE ${pattern} ESCAPE '\\'`,
+        sql`c.title LIKE ${pattern} ESCAPE '\\'`,
+    ]);
+
+    return (await db.all(sql`
+        SELECT
+            c.id AS id,
+            c.category_id AS category_id,
+            cat.name AS category_name,
+            c.title AS title,
+            c.genre AS genre,
+            c.rating AS rating,
+            c.added AS added,
+            c.poster_url AS poster_url,
+            c.epg_channel_id AS epg_channel_id,
+            c.tv_archive AS tv_archive,
+            c.tv_archive_duration AS tv_archive_duration,
+            c.direct_source AS direct_source,
+            c.xtream_id AS xtream_id,
+            c.type AS type,
+            cat.playlist_id AS playlist_id,
+            p.name AS playlist_name
+        FROM content AS c
+        INNER JOIN categories AS cat ON c.category_id = cat.id
+        INNER JOIN playlists AS p ON cat.playlist_id = p.id
+        WHERE c.type IN (${sql.join(
+            types.map((type) => sql`${type}`),
+            sql`, `
+        )})
+        AND ${enabledXtreamCatalogCondition(sql`cat.playlist_id`, sql`c.type`)}
+        AND (${sql.join(matchClauses, sql` OR `)})
+        ${excludeHidden ? sql`AND cat.hidden = 0` : sql``}
+        ${unlockedCategorySql()}
+        ORDER BY c.title
+        LIMIT ${candidateLimit}
+    `)) as XtreamGlobalSearchCandidate[];
+}
+
+function buildContentColumnSearchConditions(
+    column: typeof schema.categories.name | typeof schema.content.genre,
+    searchTerm: string
+) {
+    return getSqlSearchTokenGroups(searchTerm)
+        .map((tokens) => {
+            const likeConditions = tokens.flatMap((token) =>
+                buildLikePatterns(token, 'contains').map(
+                    (pattern) => sql`${column} LIKE ${pattern} ESCAPE '\\'`
+                )
+            );
+            return or(...likeConditions);
+        })
+        .filter((condition) => condition !== undefined);
+}
+
+function buildContentGenreLikeConditions(
+    expandedGenreTerms: readonly string[]
+) {
+    const patterns = [
+        ...new Set(
+            expandedGenreTerms.flatMap((term) =>
+                buildLikePatterns(term, 'contains')
+            )
+        ),
+    ];
+
+    return patterns.flatMap((pattern) => [
+        sql`${schema.content.title} LIKE ${pattern} ESCAPE '\\'`,
+        sql`${schema.content.genre} LIKE ${pattern} ESCAPE '\\'`,
+        sql`${schema.categories.name} LIKE ${pattern} ESCAPE '\\'`,
+    ]);
+}
+
+function buildPlaylistSearchConditions(searchTerm: string) {
+    const titleConditions = buildContentTitleSearchConditions(searchTerm);
+    const expandedGenreTerms = expandGenreSearchTerms(searchTerm);
+
+    if (expandedGenreTerms.length > 0) {
+        const genreConditions =
+            buildContentGenreLikeConditions(expandedGenreTerms);
+        const titleArm =
+            titleConditions.length > 0 ? and(...titleConditions) : undefined;
+        const combined =
+            titleArm !== undefined
+                ? or(titleArm, ...genreConditions)
+                : or(...genreConditions);
+        return combined ? [combined] : [];
+    }
+
+    if (getCompoundSearchWords(searchTerm).length > 0) {
+        return titleConditions;
+    }
+
+    const categoryConditions = buildContentColumnSearchConditions(
+        schema.categories.name,
+        searchTerm
+    );
+    const genreConditions = buildContentColumnSearchConditions(
+        schema.content.genre,
+        searchTerm
+    );
+    const arms = [
+        titleConditions.length > 0 ? and(...titleConditions) : undefined,
+        categoryConditions.length > 0 ? and(...categoryConditions) : undefined,
+        genreConditions.length > 0 ? and(...genreConditions) : undefined,
+    ].filter((arm) => arm !== undefined);
+
+    if (arms.length === 0) {
+        return [];
+    }
+
+    const combined = or(...arms);
+    return combined ? [combined] : [];
+}
+
 export async function searchContent(
     db: AppDatabase,
     playlistId: string,
@@ -1006,7 +1149,7 @@ export async function searchContent(
             schema.content.type,
             types as Array<'live' | 'movie' | 'series'>
         ),
-        ...buildContentTitleSearchConditions(searchTerm),
+        ...buildPlaylistSearchConditions(searchTerm),
     ];
 
     if (excludeHidden) {
@@ -1018,7 +1161,10 @@ export async function searchContent(
     }
 
     const query = db
-        .select(selectContentFields())
+        .select({
+            ...selectContentFields(),
+            category_name: schema.categories.name,
+        })
         .from(schema.content)
         .innerJoin(
             schema.categories,
@@ -1135,14 +1281,30 @@ export async function globalSearch(
                 );
         }
 
+        const expandedGenreTerms = expandGenreSearchTerms(searchTerm);
+        if (expandedGenreTerms.length > 0) {
+            const genreCandidates =
+                await selectXtreamGlobalSearchCandidatesByGenre(
+                    db,
+                    expandedGenreTerms,
+                    types,
+                    excludeHidden,
+                    candidateLimit
+                );
+            candidates = dedupeXtreamCandidatesById([
+                ...candidates,
+                ...genreCandidates,
+            ]);
+        }
+
         results.push(
             ...candidates
                 .map(
                     (
                         item
                     ): ScoredGlobalSearchResult<XtreamGlobalSearchResult> | null => {
-                        const score = scoreSearchTextMatch(
-                            item.title ?? '',
+                        const score = scoreCatalogCandidateMatch(
+                            item,
                             searchTerm
                         );
                         if (score === null) {

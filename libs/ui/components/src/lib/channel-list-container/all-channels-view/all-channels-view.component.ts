@@ -21,11 +21,14 @@ import { EpgRuntimeBridgeService } from '@iptvnator/epg/data-access';
 import { EpgPreferencesService, SettingsStore } from '@iptvnator/services';
 import { resolveChannelEpgLookupKey } from '@iptvnator/m3u-state';
 import {
-    foldSearchText,
     Channel,
     EpgProgram,
     epgProviderClockMs,
 } from '@iptvnator/shared/interfaces';
+import {
+    matchesLocalSearchFields,
+    prepareLocalSearchQuery,
+} from '@iptvnator/shared/interfaces/genre-search';
 import { ChannelContextMenuComponent } from '../channel-context-menu/channel-context-menu.component';
 import { M3U_FAVORITE_FOLDER_MENU } from '../channel-context-menu/m3u-favorite-folder-menu';
 import {
@@ -142,11 +145,14 @@ export class AllChannelsViewComponent {
      * reference when there is no search term, so large lists avoid cloning.
      */
     readonly filteredChannels = computed(() => {
-        const term = foldSearchText(this.searchTerm().trim());
+        const query = prepareLocalSearchQuery(this.searchTerm());
         const channels = this.channels();
-        const filteredChannels = term
+        const filteredChannels = query.folded
             ? channels.filter((ch) =>
-                  foldSearchText(ch.name ?? '').includes(term)
+                  matchesLocalSearchFields(query, {
+                      title: ch.name ?? '',
+                      categoryName: ch.group?.title ?? '',
+                  })
               )
             : channels;
 

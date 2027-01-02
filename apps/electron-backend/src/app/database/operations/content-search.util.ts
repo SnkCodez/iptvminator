@@ -6,6 +6,13 @@
  * helpers live in `content.operations.ts`.
  */
 
+import {
+    expandGenreSearchTerms,
+    hasWholeWordPhrase,
+    matchesGenreTerms,
+    normalizeGenreSearchText,
+} from '@iptvnator/shared/interfaces/genre-search';
+
 /** Minimum length the trigram FTS index can match (trigram = 3 chars). */
 const MIN_COMPOUND_WORD_LENGTH = 3;
 
@@ -408,4 +415,120 @@ export function scoreSearchTextMatch(
     }
 
     return null;
+}
+
+function scoreDirectMetadataField(
+    value: string | null | undefined,
+    searchTerm: string,
+    baseScore: number
+): number | null {
+    if (!value) {
+        return null;
+    }
+
+    const normalizedQuery = normalizeGenreSearchText(searchTerm);
+    if (!normalizedQuery) {
+        return null;
+    }
+
+    if (normalizedQuery.length <= 3) {
+        return hasWholeWordPhrase(
+            normalizeGenreSearchText(value),
+            normalizedQuery
+        )
+            ? baseScore
+            : null;
+    }
+
+    return scoreSearchTextMatch(value, searchTerm) !== null ? baseScore : null;
+}
+
+export interface SearchCandidateMetadata {
+    readonly title?: string | null;
+    readonly genre?: string | null;
+    readonly category_name?: string | null;
+}
+
+/**
+ * Scores a catalog candidate across title, local genre, and category name.
+ * Direct title matches keep the 0..50 range; whole-word ES/EN genre synonyms
+ * and metadata matches rank right behind them (55..70).
+ */
+export function scoreCatalogCandidateMatch(
+    candidate: SearchCandidateMetadata,
+    searchTerm: string
+): number | null {
+    const scores: number[] = [];
+    const titleScore = scoreSearchTextMatch(candidate.title ?? '', searchTerm);
+    if (titleScore !== null) {
+        scores.push(titleScore);
+    }
+
+    const expandedGenreTerms = expandGenreSearchTerms(searchTerm);
+    if (expandedGenreTerms.length > 0) {
+        if (matchesGenreTerms(candidate.title, expandedGenreTerms)) {
+            scores.push(55);
+        }
+        if (matchesGenreTerms(candidate.genre, expandedGenreTerms)) {
+            scores.push(60);
+        }
+        if (matchesGenreTerms(candidate.category_name, expandedGenreTerms)) {
+            scores.push(70);
+        }
+    }
+
+    const genreDirect = scoreDirectMetadataField(
+        candidate.genre,
+        searchTerm,
+        60
+    );
+    if (genreDirect !== null) {
+        scores.push(genreDirect);
+    }
+
+    const categoryDirect = scoreDirectMetadataField(
+        candidate.category_name,
+        searchTerm,
+        70
+    );
+    if (categoryDirect !== null) {
+        scores.push(categoryDirect);
+    }
+
+    return scores.length > 0 ? Math.min(...scores) : null;
+}
+
+export function scoreM3uChannelMatch(
+    channel: {
+        readonly name: string;
+        readonly tvg: { readonly name: string };
+        readonly group: { readonly title: string };
+    },
+    searchTerm: string
+): number | null {
+    const scores: number[] = [];
+    for (const directScore of [
+        scoreSearchTextMatch(channel.name, searchTerm),
+        scoreSearchTextMatch(channel.tvg.name, searchTerm),
+        scoreSearchTextMatch(channel.group.title, searchTerm),
+    ]) {
+        if (directScore !== null) {
+            scores.push(directScore);
+        }
+    }
+
+    const expandedGenreTerms = expandGenreSearchTerms(searchTerm);
+    if (expandedGenreTerms.length > 0) {
+        if (
+            matchesGenreTerms(channel.name, expandedGenreTerms) ||
+            matchesGenreTerms(channel.tvg.name, expandedGenreTerms)
+        ) {
+            scores.push(55);
+        }
+        if (matchesGenreTerms(channel.group.title, expandedGenreTerms)) {
+            scores.push(70);
+        }
+    }
+
+    return scores.length > 0 ? Math.min(...scores) : null;
 }

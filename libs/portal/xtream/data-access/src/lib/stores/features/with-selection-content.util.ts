@@ -1,8 +1,12 @@
+import { signal } from '@angular/core';
 import { foldSearchText } from '@iptvnator/shared/interfaces';
+import type { LocalSearchCandidateFields } from '@iptvnator/shared/interfaces/genre-search';
 import { ContentType } from '../../xtream-state';
 import {
     XtreamCategorySortMode,
+    XtreamSelectionCategory,
     XtreamSelectionItem,
+    type ParentSelectionStoreLike,
 } from './with-selection.models';
 const COLLATOR = new Intl.Collator(undefined, {
     numeric: true,
@@ -112,18 +116,107 @@ export const sortByMode = (
     });
 };
 
+type SelectionGenreMatcherFactory = (
+    searchTerm: string
+) => (fields: LocalSearchCandidateFields) => boolean;
+
+let loadedGenreMatcherFactory: SelectionGenreMatcherFactory | null = null;
+let loadingGenreMatcher: Promise<void> | null = null;
+
+/** Increments once the lazy ES/EN genre matcher chunk finishes loading. */
+export const selectionGenreSearchVersion = signal(0);
+
+/** Loads the ES/EN genre synonym matcher on demand off the startup bundle. */
+export function preloadSelectionGenreSearch(): void {
+    if (loadedGenreMatcherFactory || loadingGenreMatcher) {
+        return;
+    }
+
+    loadingGenreMatcher = import('./selection-genre-search.lazy')
+        .then(({ createSelectionGenreMatcher }) => {
+            loadedGenreMatcherFactory = createSelectionGenreMatcher;
+            selectionGenreSearchVersion.update((value) => value + 1);
+        })
+        .catch(() => {
+            loadingGenreMatcher = null;
+        });
+}
+
+function readItemGenre(item: XtreamSelectionItem): string | null {
+    if (typeof item.genre === 'string' && item.genre.trim()) {
+        return item.genre;
+    }
+
+    const info =
+        item.info && !Array.isArray(item.info)
+            ? (item.info as { genre?: unknown })
+            : null;
+    return typeof info?.genre === 'string' && info.genre.trim()
+        ? info.genre
+        : null;
+}
+
+export const buildCategoryNameMapForType = (
+    store: ParentSelectionStoreLike,
+    contentType: ContentType
+): Map<number, string> =>
+    buildCategoryNameMap(
+        contentType === 'live'
+            ? store.liveCategories?.()
+            : contentType === 'vod'
+              ? store.vodCategories?.()
+              : store.serialCategories?.()
+    );
+
+export const buildCategoryNameMap = (
+    categories: readonly XtreamSelectionCategory[] | undefined
+): Map<number, string> => {
+    const names = new Map<number, string>();
+    if (!categories) {
+        return names;
+    }
+
+    for (const category of categories) {
+        const id = Number(category.category_id ?? category.id);
+        const name = (category.category_name ?? category.name ?? '').trim();
+        if (!Number.isNaN(id) && name) {
+            names.set(id, name);
+        }
+    }
+
+    return names;
+};
+
 export const filterBySearchTerm = (
     items: XtreamSelectionItem[],
-    searchTerm: string
+    searchTerm: string,
+    categoryNames?: ReadonlyMap<number, string>
 ): XtreamSelectionItem[] => {
-    const normalized = foldSearchText(searchTerm.trim());
-    if (!normalized) {
+    const folded = foldSearchText(searchTerm.trim());
+    if (!folded) {
         return items;
     }
 
+    const lazyMatcher = loadedGenreMatcherFactory?.(searchTerm);
     return items.filter((item) => {
         const title = (item.title ?? item.name ?? '').toString();
-        return foldSearchText(title).includes(normalized);
+        const categoryId = Number(item.category_id);
+        const categoryName =
+            item.category_name ??
+            (!Number.isNaN(categoryId)
+                ? categoryNames?.get(categoryId)
+                : undefined);
+        const genre = readItemGenre(item);
+
+        if (lazyMatcher) {
+            return lazyMatcher({ title, categoryName, genre });
+        }
+
+        return (
+            foldSearchText(title).includes(folded) ||
+            (!!genre && foldSearchText(genre).includes(folded)) ||
+            (!!categoryName && foldSearchText(categoryName).includes(folded))
+        );
     });
 };
 

@@ -5,6 +5,7 @@ export function selectContentFields() {
         id: schema.content.id,
         category_id: schema.content.categoryId,
         title: schema.content.title,
+        genre: schema.content.genre,
         rating: schema.content.rating,
         added: schema.content.added,
         poster_url: schema.content.posterUrl,

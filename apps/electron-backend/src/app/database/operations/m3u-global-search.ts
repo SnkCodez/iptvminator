@@ -1,5 +1,6 @@
 import { and, inArray, or, sql } from 'drizzle-orm';
 import { playlists } from '@iptvnator/shared/database/schema';
+import { expandGenreSearchTerms } from '@iptvnator/shared/interfaces/genre-search';
 import type { AppDatabase } from '../database.types';
 import {
     buildCompoundLikePatterns,
@@ -26,7 +27,7 @@ export interface M3uPlaylistSearchRow {
 function buildM3uPayloadSearchConditions(searchTerm: string, broad: boolean) {
     let groupIndex = 0;
 
-    return getSearchWordPlans(searchTerm)
+    const wordConditions = getSearchWordPlans(searchTerm)
         .map((plan) => {
             const tokenArm = and(
                 ...plan.tokenGroups.map((tokens) => {
@@ -62,6 +63,32 @@ function buildM3uPayloadSearchConditions(searchTerm: string, broad: boolean) {
             return or(tokenArm, ...compoundConditions);
         })
         .filter((condition) => condition !== undefined);
+
+    const expandedGenreTerms = expandGenreSearchTerms(searchTerm);
+    if (expandedGenreTerms.length === 0) {
+        return wordConditions;
+    }
+
+    const genrePatterns = [
+        ...new Set(
+            expandedGenreTerms.flatMap((term) =>
+                broad
+                    ? buildLikePatterns(term, 'contains')
+                    : buildM3uPayloadTextFieldPatterns(term, 'contains')
+            )
+        ),
+    ];
+    const genreConditions = genrePatterns.map(
+        (pattern) => sql`${playlists.payload} LIKE ${pattern} ESCAPE '\\'`
+    );
+    const directArm =
+        wordConditions.length > 0 ? and(...wordConditions) : undefined;
+    const combined =
+        directArm !== undefined
+            ? or(directArm, ...genreConditions)
+            : or(...genreConditions);
+
+    return combined ? [combined] : [];
 }
 
 /**

@@ -104,7 +104,9 @@ export interface XtreamSelectionItem {
     readonly [key: string]: unknown;
     readonly added?: string;
     readonly category_id?: string | number;
+    readonly category_name?: string | null;
     readonly episodes?: unknown;
+    readonly genre?: string | null;
     readonly id?: string | number;
     readonly info?:
         | {

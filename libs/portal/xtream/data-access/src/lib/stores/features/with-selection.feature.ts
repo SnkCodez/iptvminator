@@ -19,7 +19,6 @@ import {
     CatalogScrollState,
     SelectionState,
     XtreamCategorySortMode,
-    XtreamSelectionCategory,
     XtreamSelectionItem,
     ParentSelectionStoreLike,
     initialSelectionState,
@@ -30,21 +29,14 @@ import {
     sortByMode,
     filterBySearchTerm,
     filterByMinRating,
+    buildCategoryNameMapForType,
     buildCountMap,
+    preloadSelectionGenreSearch,
+    selectionGenreSearchVersion,
 } from './with-selection-content.util';
-export {
-    CATALOG_INITIAL_WINDOW,
-    CATALOG_WINDOW_CHUNK,
-} from './with-selection.models';
-export type {
-    SelectionState,
-    CatalogScrollState,
-    XtreamCategorySortMode,
-} from './with-selection.models';
-export {
-    getNumericRating,
-    filterByMinRating,
-} from './with-selection-content.util';
+export { CATALOG_INITIAL_WINDOW, CATALOG_WINDOW_CHUNK } from './with-selection.models';
+export type { SelectionState, CatalogScrollState, XtreamCategorySortMode } from './with-selection.models';
+export { getNumericRating, filterByMinRating } from './with-selection-content.util';
 
 /**
  * Selection feature store for managing UI selection and the infinite-scroll
@@ -158,16 +150,25 @@ export function withSelection() {
                 selectedTypeContentReady()
             );
 
+            const selectedTypeCategoryNameMap = computed(() =>
+                buildCategoryNameMapForType(
+                    store as ParentSelectionStoreLike,
+                    store.selectedContentType()
+                )
+            );
+
             // ---------------------------------------------------------------------------
             // Stable filter + sort intermediate.
             // Depends on category / search / sort — but NOT on page or limit.
             // This prevents re-sorting the full array on every page-navigation.
             // ---------------------------------------------------------------------------
             const filteredAndSortedContent = computed(() => {
+                selectionGenreSearchVersion();
                 const categoryId = store.selectedCategoryId();
                 const categoryType = store.selectedContentType();
                 const sortMode = store.contentSortMode();
                 const searchTerm = store.categorySearchTerm();
+                const categoryNames = selectedTypeCategoryNameMap();
 
                 if (categoryType === 'vod' || categoryType === 'series') {
                     const minRating = store.minRating();
@@ -177,7 +178,7 @@ export function withSelection() {
                           )
                         : sortedContent();
 
-                    filtered = filterBySearchTerm(filtered, searchTerm);
+                    filtered = filterBySearchTerm(filtered, searchTerm, categoryNames);
                     filtered = filterByMinRating(filtered, minRating);
                     return categoryId || searchTerm || minRating
                         ? sortByMode(filtered, sortMode, categoryType)
@@ -185,13 +186,13 @@ export function withSelection() {
                 }
 
                 if (!categoryId) {
-                    return filterBySearchTerm(sortedContent(), searchTerm);
+                    return filterBySearchTerm(sortedContent(), searchTerm, categoryNames);
                 }
 
                 const filtered = getVisibleContentForType(categoryType).filter(
                     (item) => Number(item.category_id) === categoryId
                 );
-                return filterBySearchTerm(filtered, searchTerm);
+                return filterBySearchTerm(filtered, searchTerm, categoryNames);
             });
 
             const watchFilteredContent = computed(() => {
@@ -536,6 +537,7 @@ export function withSelection() {
                 if (store.categorySearchTerm() === term) {
                     return;
                 }
+                if (term.trim()) preloadSelectionGenreSearch();
 
                 patchState(store, {
                     categorySearchTerm: term,

@@ -5,6 +5,7 @@ export interface XtreamCachedContentItem {
     readonly category_id?: string | number;
     readonly cover?: string;
     readonly cover_big?: string;
+    readonly genre?: string | null;
     readonly id?: number | string;
     readonly last_modified?: string;
     readonly movie_image?: string;

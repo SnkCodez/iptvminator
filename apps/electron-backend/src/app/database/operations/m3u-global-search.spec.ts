@@ -116,4 +116,49 @@ describe('M3U global search on SQLite', () => {
 
         expect(results.map(({ title }) => title)).toEqual(['Aurora 4999']);
     });
+
+    it('matches M3U group.title via ES/EN genre synonyms without substring false positives', async () => {
+        insertPlaylist(
+            'synthetic-genres',
+            JSON.stringify({
+                playlist: {
+                    items: [
+                        {
+                            name: 'Planet HD',
+                            group: { title: 'UK Documentaries' },
+                            url: 'https://streams.invalid/planet',
+                        },
+                        {
+                            name: 'Doctor TV',
+                            group: { title: 'Drama' },
+                            url: 'https://streams.invalid/doctor',
+                        },
+                        {
+                            name: 'Star Wars 24/7',
+                            group: { title: 'Sci-Fi' },
+                            url: 'https://streams.invalid/starwars',
+                        },
+                    ],
+                },
+            })
+        );
+
+        const docResults = await globalSearch(
+            db,
+            'documentales',
+            ['live'],
+            false,
+            ['m3u']
+        );
+        expect(docResults.map(({ title }) => title)).toEqual(['Planet HD']);
+
+        const warResults = await globalSearch(
+            db,
+            'guerra',
+            ['live'],
+            false,
+            ['m3u']
+        );
+        expect(warResults).toEqual([]);
+    });
 });

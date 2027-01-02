@@ -80,6 +80,10 @@ export * from './lib/theme-accent';
 export * from './lib/theme-presets';
 export * from './lib/season-marker.util';
 export * from './lib/search-text-fold.util';
+export type {
+    LocalSearchCandidateFields,
+    PreparedLocalSearchQuery,
+} from './lib/genre-search.util';
 export * from './lib/stalker-account-info-dialog-data.interface';
 export * from './lib/title-normalization.util';
 export * from './lib/tmdb.interface';

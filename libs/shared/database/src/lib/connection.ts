@@ -165,6 +165,7 @@ const CREATE_TABLE_STATEMENTS = [
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       category_id INTEGER NOT NULL,
       title TEXT NOT NULL,
+      genre TEXT,
       rating TEXT,
       added TEXT,
       poster_url TEXT,
@@ -371,6 +372,8 @@ const COLUMN_MIGRATION_STATEMENTS = [
     `ALTER TABLE content ADD COLUMN tmdb_id INTEGER`,
     `ALTER TABLE content ADD COLUMN release_year INTEGER`,
     `ALTER TABLE content ADD COLUMN original_title TEXT`,
+    // Local genre metadata (e.g. Xtream series genre) for local genre search
+    `ALTER TABLE content ADD COLUMN genre TEXT`,
     // v1.7.1: Scope XMLTV programs to their source URL for playlist-local EPG lookup
     `ALTER TABLE epg_programs ADD COLUMN source_url TEXT`,
     // Preserve writer order independently of wall-clock precision or changes.

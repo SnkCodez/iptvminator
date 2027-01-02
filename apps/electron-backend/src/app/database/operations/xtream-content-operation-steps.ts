@@ -7,7 +7,7 @@ import {
     deleteCategoriesWhere,
     deleteContentByCategoryGroups,
 } from './catalog-deletion';
-import { scoreSearchTextMatch } from './content-search.util';
+import { scoreCatalogCandidateMatch } from './content-search.util';
 import {
     checkpointOperation,
     chunkValues,
@@ -30,6 +30,7 @@ const INSERT_STATEMENTS_PER_TRANSACTION = Math.max(
 export type XtreamContentValue = {
     categoryId: number;
     title: string;
+    genre?: string | null;
     rating: string;
     added: string;
     posterUrl: string;
@@ -129,12 +130,22 @@ export async function deleteXtreamCacheRows(
 }
 
 export function rankSearchCandidates<
-    TCandidate extends { title: string | null },
+    TCandidate extends {
+        title: string | null;
+        genre?: string | null;
+        category_name?: string | null;
+    },
 >(candidates: TCandidate[], searchTerm: string): TCandidate[] {
     return candidates
+        .map((item) => ({
+            item,
+            score: scoreCatalogCandidateMatch(item, searchTerm),
+        }))
         .filter(
-            (item) =>
-                scoreSearchTextMatch(item.title ?? '', searchTerm) !== null
+            (entry): entry is { item: TCandidate; score: number } =>
+                entry.score !== null
         )
-        .slice(0, 50);
+        .sort((left, right) => left.score - right.score)
+        .slice(0, 50)
+        .map((entry) => entry.item);
 }
