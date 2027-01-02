@@ -13,8 +13,8 @@
 @use 'sass:map';
 @use '@angular/material' as mat;
 
-$radius: var(--app-radius-lg);
-$radius-sm: var(--app-radius-md);
+$radius: var(--app-layout-radius-control);
+$radius-sm: var(--app-layout-radius-control-sm);
 
 $_sizes: (
     md: (
@@ -256,7 +256,7 @@ $_sizes: (
     min-width: 240px;
     max-width: min(360px, calc(100vw - 24px));
     max-height: min(480px, calc(100vh - 32px));
-    border: 1px solid var(--app-line-strong);
+    border: var(--app-layout-border-width) solid var(--app-line-strong);
     box-shadow: var(--app-elev-4);
 
     .mat-mdc-menu-content {
@@ -334,7 +334,7 @@ $_segment-text-size: var(--app-text-sm);
     max-width: 100%;
     gap: 1px;
     padding: var(--app-space-0-5);
-    border: 1px solid var(--app-line-strong);
+    border: var(--app-layout-border-width) solid var(--app-line-strong);
     border-radius: $radius;
     background: var(--app-content-bg);
 }
@@ -452,8 +452,8 @@ $_segment-text-size: var(--app-text-sm);
 /// anchor, width, z-index and entrance.
 @mixin floating-panel {
     overflow: hidden;
-    border: 1px solid var(--app-line-strong);
-    border-radius: var(--app-radius-xl);
+    border: var(--app-layout-border-width) solid var(--app-line-strong);
+    border-radius: var(--app-layout-radius-card);
     background: var(--app-widget-bg);
     box-shadow: var(--app-popover-shadow);
     color: var(--app-body-color);

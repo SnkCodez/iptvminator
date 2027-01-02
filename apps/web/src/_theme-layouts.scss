@@ -1,9 +1,10 @@
 // Theme layout tokens (`--app-layout-*`).
 //
-// Declared once on `html` with today's exact geometry so existing themes
-// keep their pixel-identical appearance. Layout profiles (`[data-app-layout]`)
-// override only geometry, typography and shape tokens — never fixed colours,
-// which stay on `--app-*` palette roles in `_theme-palettes.scss`.
+// Declared on `html, body` with today's exact geometry so existing themes
+// keep their pixel-identical appearance and theme-dependent tokens resolve
+// against the active preset on `body`. Layout profiles (`[data-app-layout]`)
+// override only geometry, typography, shadow and blur tokens — never fixed
+// colours, which stay on `--app-*` palette roles in `_theme-palettes.scss`.
 //
 // Each token is written literally so `styles:theme-references` sees its
 // declaration.
@@ -18,10 +19,61 @@
 
     // Surface, control & heading geometry
     --app-layout-radius-card: var(--app-radius-lg);
+    --app-layout-radius-rail-card: var(--app-radius-xl);
     --app-layout-radius-control: var(--app-radius-lg);
     --app-layout-radius-control-sm: var(--app-radius-md);
     --app-layout-radius-rail-item: var(--app-radius-2xl);
+    --app-layout-radius-dialog: var(--app-radius-3xl);
     --app-layout-border-width: 1px;
+    --app-layout-card-border-color: var(--app-widget-header-border);
     --app-layout-card-shadow: var(--app-widget-shadow);
+    --app-layout-section-gap: 32px;
     --app-layout-heading-font: var(--app-font-family);
+    --app-layout-heading-weight: 600;
+    --app-layout-overlay-blur: blur(6px);
+    --app-layout-control-blur: blur(12px);
+    --app-layout-control-blur-sm: blur(8px);
+}
+
+// Retro pixel profile (Pocket, Dungeon): sharp corners, thick high-contrast
+// borders (`--app-muted-color` clears >= 5:1 on both Pocket and Dungeon),
+// hard displaced shadows without blur (`--app-separator` clears >= 10:1 on
+// Pocket and adds block depth on Dungeon), and pixel headings via VT323
+// (already bundled and declared in index.html, with latin-ext and Inter
+// fallback).
+@mixin pixel {
+    --app-layout-content-radius: 0px;
+    --app-layout-radius-card: 0px;
+    --app-layout-radius-rail-card: 0px;
+    --app-layout-radius-control: 0px;
+    --app-layout-radius-control-sm: 0px;
+    --app-layout-radius-rail-item: 0px;
+    --app-layout-radius-dialog: 0px;
+    --app-layout-border-width: 2px;
+    --app-layout-card-border-color: var(--app-muted-color);
+    --app-layout-card-shadow: 4px 4px 0 var(--app-separator);
+    --app-layout-heading-font: VT323, var(--app-font-family);
+    --app-layout-heading-weight: 400;
+}
+
+// Modern profile (Neon, Blaugrana, Purple and Gold): generously rounded
+// corners, soft static shadows, more breathing room, and zero backdrop-filter
+// (slow on Android TV boxes).
+@mixin modern {
+    --app-layout-rail-width: 64px;
+    --app-layout-rail-width-compact: 60px;
+    --app-layout-header-height: 60px;
+    --app-layout-content-radius: 20px;
+    --app-layout-context-width: 312px;
+    --app-layout-radius-card: var(--app-radius-3xl);
+    --app-layout-radius-rail-card: var(--app-radius-3xl);
+    --app-layout-radius-control: var(--app-radius-2xl);
+    --app-layout-radius-control-sm: var(--app-radius-xl);
+    --app-layout-radius-rail-item: var(--app-radius-3xl);
+    --app-layout-radius-dialog: var(--app-radius-4xl);
+    --app-layout-card-shadow: var(--app-elev-2);
+    --app-layout-section-gap: 40px;
+    --app-layout-overlay-blur: none;
+    --app-layout-control-blur: none;
+    --app-layout-control-blur-sm: none;
 }

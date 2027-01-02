@@ -4,8 +4,10 @@
  *
  *   Dark and the five step B presets     the card draws no border (transparent, as in Dark);
  *                                        the theme's separator lines keep their colour
- *   Home, the same themes                the source tile's outline is soft but drawn (above 0
- *                                        and at most 10% opaque; Dark's is 5%)
+ *   Home, the same themes                default and modern layouts draw a soft outline
+ *                                        (above 0 and at most 10% opaque; Dark's is 5%);
+ *                                        pixel layouts (Pocket, Dungeon) draw their thick
+ *                                        2px opaque border
  *
  * Usage: node tests/tv-card-borders.mjs [--url http://127.0.0.1:43330] [--provider http://127.0.0.1:43331]
  */
@@ -117,52 +119,76 @@ function look(page) {
 
 const transparent = (color) => color === 'rgba(0, 0, 0, 0)' || color === 'transparent';
 
-/** The opacity of the Home source tile's outline, as drawn (0 to 1). */
+/** The Home source tile's outline, width and active layout profile. */
 async function homeOutline(page) {
     await open(page, '/workspace/dashboard');
     const tile = page.locator('.rail__art').locator('visible=true').first();
     await tile.waitFor({ timeout: 20000 });
     return page.evaluate(() => {
         const tile = [...document.querySelectorAll('.rail__art')].find((el) => el.getBoundingClientRect().width > 0);
-        const color = getComputedStyle(tile).borderTopColor;
+        const cs = getComputedStyle(tile);
+        const color = cs.borderTopColor;
         // Resolve any colour syntax (rgba, color(srgb ...)) through a canvas pixel.
         const c = document.createElement('canvas').getContext('2d');
         c.fillStyle = color;
         c.fillRect(0, 0, 1, 1);
-        return { color, alpha: c.getImageData(0, 0, 1, 1).data[3] / 255 };
+        return {
+            layout: document.body.dataset.appLayout ?? '',
+            width: cs.borderTopWidth,
+            color,
+            alpha: c.getImageData(0, 0, 1, 1).data[3] / 255,
+        };
     });
 }
 
 const browser = await chromium.launch();
-for (const [width, height] of [
-    [1280, 720],
-    [960, 540],
-]) {
-    console.log(`\n######## ${width}×${height}`);
-    const context = await browser.newContext({ viewport: { width, height }, hasTouch: false });
-    await context.addInitScript(() => {
-        window.TvShell = { postMessage: () => {} };
-        window.iptvnatorAndroidPlaybackEnabled = false;
-    });
-    const page = await context.newPage();
-    const source = await addXtream(page);
-    await streams();
-    for (const [id, name, separator] of THEMES) {
-        await setTheme(page, id);
-        await openAllItems(page, source);
+try {
+    for (const [width, height] of [
+        [1280, 720],
+        [960, 540],
+    ]) {
+        console.log(`\n######## ${width}×${height}`);
+        const context = await browser.newContext({ viewport: { width, height }, hasTouch: false });
+        await context.addInitScript(() => {
+            window.TvShell = { postMessage: () => {} };
+            window.iptvnatorAndroidPlaybackEnabled = false;
+        });
+        const page = await context.newPage();
+        const source = await addXtream(page);
         await streams();
-        const s = await look(page);
-        check(s.theme === name, `${name}: the theme is applied (${s.theme})`);
-        check(transparent(s.border), `${name}: the channel card draws no border (${s.border})`);
-        if (separator) {
-            check(s.separator === separator, `${name}: the separator keeps its colour (${s.separator})`);
+        for (const [id, name, separator] of THEMES) {
+            await setTheme(page, id);
+            await openAllItems(page, source);
+            await streams();
+            const s = await look(page);
+            check(s.theme === name, `${name}: the theme is applied (${s.theme})`);
+            check(transparent(s.border), `${name}: the channel card draws no border (${s.border})`);
+            if (separator) {
+                check(s.separator === separator, `${name}: the separator keeps its colour (${s.separator})`);
+            }
+            const home = await homeOutline(page);
+            const expectsPixel = name === 'pocket' || name === 'dungeon';
+            if (expectsPixel) {
+                check(
+                    home.layout === 'pixel' &&
+                        home.width === '2px' &&
+                        home.alpha === 1,
+                    `${name}: the Home tile draws the thick opaque pixel border (${home.width} ${home.color}, layout "${home.layout}")`
+                );
+            } else {
+                check(
+                    home.layout !== 'pixel' &&
+                        home.alpha > 0 &&
+                        home.alpha <= 0.1,
+                    `${name}: the Home tile outline is soft but drawn (${home.color}, ${home.alpha.toFixed(2)} opaque, layout "${home.layout}")`
+                );
+            }
         }
-        const home = await homeOutline(page);
-        check(home.alpha > 0 && home.alpha <= 0.1, `${name}: the Home tile outline is soft but drawn (${home.color}, ${home.alpha.toFixed(2)} opaque)`);
+        await context.close();
     }
-    await context.close();
+} finally {
+    await browser.close();
 }
-await browser.close();
 await streams();
 check(maxLive <= 1, `never more than one provider connection at once (max ${maxLive})`);
 console.log(failures ? `\n${failures} check(s) failed` : '\nall checks passed');

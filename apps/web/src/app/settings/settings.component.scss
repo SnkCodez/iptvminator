@@ -77,8 +77,9 @@
 .settings-group__header {
     h2 {
         margin: 0;
+        font-family: var(--app-layout-heading-font);
         font-size: 26px;
-        font-weight: 600;
+        font-weight: var(--app-layout-heading-weight);
         letter-spacing: -0.3px;
         line-height: 1.2;
         color: var(--app-heading-color);
@@ -138,8 +139,9 @@
 
 .settings-card {
     background: var(--settings-card-bg);
-    border: 1px solid var(--settings-card-border);
-    border-radius: 12px;
+    border: var(--app-layout-border-width) solid var(--settings-card-border);
+    border-radius: var(--app-layout-radius-card);
+    box-shadow: var(--app-layout-card-shadow);
 }
 
 .settings-card--danger {

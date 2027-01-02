@@ -20,8 +20,9 @@
 
 @mixin content-card {
     cursor: pointer;
-    border-radius: var(--app-radius-lg);
+    border-radius: var(--app-layout-radius-card);
     overflow: hidden;
+    box-shadow: var(--app-layout-card-shadow);
     transition: transform 0.2s ease, box-shadow 0.2s ease;
 
     &:hover {
@@ -32,7 +33,7 @@
 
 @mixin thumbnail-wrapper {
     position: relative;
-    border-radius: var(--app-radius-lg);
+    border-radius: var(--app-layout-radius-card);
     overflow: hidden;
 
     .poster {

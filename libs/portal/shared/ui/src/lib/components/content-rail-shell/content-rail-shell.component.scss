@@ -52,8 +52,9 @@
     display: inline-flex;
     align-items: baseline;
     gap: 8px;
+    font-family: var(--app-layout-heading-font);
     font-size: var(--app-text-xl);
-    font-weight: 600;
+    font-weight: var(--app-layout-heading-weight);
     line-height: 1.2;
     letter-spacing: -0.012em;
     color: var(--app-heading-color, #1a1d23);
@@ -185,8 +186,8 @@
     border: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: 50%;
     background: rgba(0, 0, 0, 0.72);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: var(--app-layout-control-blur);
+    -webkit-backdrop-filter: var(--app-layout-control-blur);
     color: #fff;
     cursor: pointer;
     opacity: 0;

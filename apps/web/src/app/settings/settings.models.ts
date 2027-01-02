@@ -7,6 +7,7 @@ import {
     StartupWindowMode,
     Theme,
     ThemeAccent,
+    ThemeLayoutId,
     ThemePreset,
     VideoPlayer,
 } from '@iptvnator/shared/interfaces';
@@ -25,6 +26,7 @@ export interface SettingsSection {
 export interface ThemeOption {
     value: Theme;
     presetId?: ThemePreset['id'];
+    layout?: ThemeLayoutId;
     labelKey: string;
 }
 

@@ -213,6 +213,14 @@ html {
         @include more-presets.purple-gold;
         @include palettes.purple-gold;
     }
+
+    [data-app-layout='pixel'] {
+        @include layouts.pixel;
+    }
+
+    [data-app-layout='modern'] {
+        @include layouts.modern;
+    }
 }
 
 // ─── Global refined outlined inputs ──────────────────────────────────────────
@@ -244,7 +252,7 @@ html {
         @include mat.form-field-overrides(
             (
                 outlined-focus-outline-color: var(--app-accent-text),
-                outlined-container-shape: var(--app-radius-lg),
+                outlined-container-shape: var(--app-layout-radius-control),
                 outlined-label-text-color: var(--app-muted-color),
                 outlined-hover-label-text-color: var(--app-muted-color),
                 outlined-focus-label-text-color: var(--app-selection-text-color),
@@ -260,7 +268,7 @@ html {
     // locked to the light-mode value at html-level inheritance.
     .mat-form-field-appearance-outline .mat-mdc-text-field-wrapper {
         background: color-mix(in srgb, var(--app-widget-bg) 85%, white 7%);
-        border-radius: var(--app-radius-lg);
+        border-radius: var(--app-layout-radius-control);
     }
 
     .mat-mdc-form-field .mat-mdc-input-element,
@@ -303,13 +311,13 @@ html {
             )
         );
         padding: 6px;
-        border: 1px solid var(--app-line-strong);
-        border-radius: var(--app-radius-lg);
+        border: var(--app-layout-border-width) solid var(--app-line-strong);
+        border-radius: var(--app-layout-radius-control);
 
         .mat-mdc-option {
             min-height: 36px;
             padding: 0 10px;
-            border-radius: var(--app-radius-sm);
+            border-radius: var(--app-layout-radius-control-sm);
         }
     }
 
@@ -321,7 +329,7 @@ html {
     .mat-mdc-dialog-container {
         @include mat.dialog-overrides(
             (
-                container-shape: var(--app-radius-3xl),
+                container-shape: var(--app-layout-radius-dialog),
                 container-color: var(--app-widget-bg),
                 container-elevation-shadow: var(--app-popover-shadow),
                 subhead-color: var(--app-heading-color),
@@ -331,7 +339,7 @@ html {
     }
 
     .mat-mdc-dialog-surface {
-        border: 1px solid var(--app-line-strong);
+        border: var(--app-layout-border-width) solid var(--app-line-strong);
     }
 
     // ─── Destructive actions ───────────────────────────────────────────────

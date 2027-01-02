@@ -264,7 +264,8 @@ body.dark-theme {
 // plain layer without a filter of its own.
 .cdk-overlay-dark-backdrop {
     background: var(--app-popover-backdrop);
-    backdrop-filter: blur(6px);
+    backdrop-filter: var(--app-layout-overlay-blur);
+    -webkit-backdrop-filter: var(--app-layout-overlay-blur);
 }
 
 .second-stream-picker-backdrop {
@@ -292,7 +293,7 @@ body.dark-theme {
     @include mat.snack-bar-overrides(
         (
             container-color: var(--app-widget-bg),
-            container-shape: var(--app-radius-lg),
+            container-shape: var(--app-layout-radius-control),
             supporting-text-color: var(--app-heading-color),
             supporting-text-size: var(--app-text-sm),
             supporting-text-line-height: 20px,
@@ -302,7 +303,7 @@ body.dark-theme {
     );
 
     .mat-mdc-snackbar-surface {
-        border: 1px solid var(--app-line-strong);
+        border: var(--app-layout-border-width) solid var(--app-line-strong);
         box-shadow: var(--app-popover-shadow);
     }
 

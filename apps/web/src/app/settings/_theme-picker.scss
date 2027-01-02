@@ -55,8 +55,8 @@ html {
     gap: 9px 5px;
     min-width: 0;
     padding: 7px;
-    border: 1px solid var(--app-line-strong);
-    border-radius: 12px;
+    border: var(--app-layout-border-width) solid var(--app-line-strong);
+    border-radius: var(--app-layout-radius-card);
     background: transparent;
     color: var(--app-heading-color);
     font: inherit;
@@ -173,6 +173,32 @@ html {
             height: 18px;
             font-size: 18px;
         }
+    }
+}
+
+// Miniatures mirror each preset's layout shape without touching the 7 colour
+// tokens inside `[data-theme-preview]` guarded by `m3-theme.spec.ts`.
+.theme-palette__preview[data-layout-preview='pixel'] {
+    padding: 5px;
+    border-radius: 0;
+    border: 2px solid var(--app-heading-color);
+
+    .theme-palette__page,
+    .theme-palette__rail i,
+    .theme-palette__tiles i {
+        border-radius: 0;
+    }
+}
+
+.theme-palette__preview[data-layout-preview='modern'] {
+    border-radius: var(--app-radius-lg);
+
+    .theme-palette__page {
+        border-radius: var(--app-radius-sm);
+    }
+
+    .theme-palette__tiles i {
+        border-radius: var(--app-radius-xs);
     }
 }
 

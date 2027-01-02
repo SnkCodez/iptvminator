@@ -13,9 +13,12 @@
     // zoom does not scale: zoomed out, it stays tall enough to contain them
     // (`TrafficLightsClearanceDirective` publishes the clearance), so no
     // content starts beside them. The macOS rail starts its first link here.
-    --workspace-header-band: max(56px, var(--traffic-lights-clear-y, 0px));
+    --workspace-header-band: max(
+        var(--app-layout-header-height),
+        var(--traffic-lights-clear-y, 0px)
+    );
     display: grid;
-    grid-template-columns: 60px 1fr;
+    grid-template-columns: var(--app-layout-rail-width) 1fr;
     grid-template-rows: var(--workspace-header-band) minmax(0, 1fr) auto;
     width: 100%;
     height: 100%;
@@ -39,7 +42,7 @@ app-workspace-shell-header {
     // traffic lights: their clearance minus the rail column. It equals the
     // header's 24px padding at 100 % zoom and is negative off macOS.
     --workspace-header-lights-inset: calc(
-        var(--traffic-lights-clear-x, 0px) - 60px
+        var(--traffic-lights-clear-x, 0px) - var(--app-layout-rail-width)
     );
 }
 
@@ -92,7 +95,7 @@ app-workspace-shell-context-sidebar {
 // 16px notch in the body colour. The scroller is a stacking context, so nothing
 // scrolled under the corner can paint over the piece.
 .workspace-content-frame {
-    --workspace-content-radius: 16px;
+    --workspace-content-radius: var(--app-layout-content-radius);
 
     position: relative;
     display: grid;
@@ -203,13 +206,14 @@ app-workspace-shell-context-sidebar {
 
 @media (max-width: 780px) {
     .workspace-shell {
-        grid-template-columns: 56px 1fr;
+        grid-template-columns: var(--app-layout-rail-width-compact) 1fr;
         grid-template-rows: var(--workspace-header-band) 1fr auto;
     }
 
     app-workspace-shell-header {
         --workspace-header-lights-inset: calc(
-            var(--traffic-lights-clear-x, 0px) - 56px
+            var(--traffic-lights-clear-x, 0px) -
+                var(--app-layout-rail-width-compact)
         );
     }
 }
@@ -249,7 +253,7 @@ app-workspace-shell-context-sidebar {
         // Paired with the drawer's 951: above the settings action bar (100)
         // and the root EPG/update panels (900/901), below CDK overlays.
         z-index: var(--app-z-drawer);
-        background: rgba(0, 0, 0, 0.4);
+        background: var(--app-popover-backdrop);
     }
 
     .workspace-content-frame {

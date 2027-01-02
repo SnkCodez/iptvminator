@@ -782,6 +782,25 @@ describe('m3-theme accent boundary', () => {
 });
 
 describe('m3-theme layout tokens', () => {
+    function layoutDeclarations(layout: 'pixel' | 'modern'): string {
+        themeContexts();
+        const css = compiledThemes.get(THEME) ?? '';
+        const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+        return rules
+            .filter(([, ruleSelectors]) =>
+                ruleSelectors
+                    .split(',')
+                    .some(
+                        (value) =>
+                            value.trim() === `html [data-app-layout=${layout}]`
+                    )
+            )
+            .flatMap(
+                ([, , body]) => body.match(/--app-[\w-]+:\s*[^;]+;/g) ?? []
+            )
+            .join('\n');
+    }
+
     it('declares the default --app-layout-* geometry tokens on html and body', () => {
         const context = themeContexts()['light'];
         for (const [token, value] of [
@@ -791,12 +810,20 @@ describe('m3-theme layout tokens', () => {
             ['--app-layout-content-radius', '16px'],
             ['--app-layout-context-width', '300px'],
             ['--app-layout-radius-card', 'var(--app-radius-lg)'],
+            ['--app-layout-radius-rail-card', 'var(--app-radius-xl)'],
             ['--app-layout-radius-control', 'var(--app-radius-lg)'],
             ['--app-layout-radius-control-sm', 'var(--app-radius-md)'],
             ['--app-layout-radius-rail-item', 'var(--app-radius-2xl)'],
+            ['--app-layout-radius-dialog', 'var(--app-radius-3xl)'],
             ['--app-layout-border-width', '1px'],
+            ['--app-layout-card-border-color', 'var(--app-widget-header-border)'],
             ['--app-layout-card-shadow', 'var(--app-widget-shadow)'],
+            ['--app-layout-section-gap', '32px'],
             ['--app-layout-heading-font', 'var(--app-font-family)'],
+            ['--app-layout-heading-weight', '600'],
+            ['--app-layout-overlay-blur', 'blur(6px)'],
+            ['--app-layout-control-blur', 'blur(12px)'],
+            ['--app-layout-control-blur-sm', 'blur(8px)'],
         ] as const) {
             expect({ token, value: lastToken(context, token) }).toEqual({
                 token,
@@ -810,8 +837,91 @@ describe('m3-theme layout tokens', () => {
         const bodyRule = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(
             ([, selectors, body]) =>
                 selectors.split(',').some((value) => value.trim() === 'body') &&
-                body.includes('--app-layout-card-shadow:')
+                body.includes('--app-layout-card-shadow:') &&
+                body.includes('--app-layout-card-border-color:')
         );
         expect(bodyRule).toBeDefined();
+    });
+
+    it('declares sharp borders, hard shadows and VT323 headings for pixel layout', () => {
+        const pixel = layoutDeclarations('pixel');
+        for (const [token, value] of [
+            ['--app-layout-content-radius', '0px'],
+            ['--app-layout-radius-card', '0px'],
+            ['--app-layout-radius-rail-card', '0px'],
+            ['--app-layout-radius-control', '0px'],
+            ['--app-layout-radius-control-sm', '0px'],
+            ['--app-layout-radius-rail-item', '0px'],
+            ['--app-layout-radius-dialog', '0px'],
+            ['--app-layout-border-width', '2px'],
+            ['--app-layout-card-border-color', 'var(--app-muted-color)'],
+            ['--app-layout-card-shadow', '4px 4px 0 var(--app-separator)'],
+            ['--app-layout-heading-font', 'vt323, var(--app-font-family)'],
+            ['--app-layout-heading-weight', '400'],
+        ] as const) {
+            expect({ token, value: lastToken(pixel, token) }).toEqual({
+                token,
+                value,
+            });
+        }
+    });
+
+    it('declares soft shadows, rounded geometry and zero backdrop-filter for modern layout', () => {
+        const modern = layoutDeclarations('modern');
+        for (const [token, value] of [
+            ['--app-layout-rail-width', '64px'],
+            ['--app-layout-rail-width-compact', '60px'],
+            ['--app-layout-header-height', '60px'],
+            ['--app-layout-content-radius', '20px'],
+            ['--app-layout-context-width', '312px'],
+            ['--app-layout-radius-card', 'var(--app-radius-3xl)'],
+            ['--app-layout-radius-rail-card', 'var(--app-radius-3xl)'],
+            ['--app-layout-radius-control', 'var(--app-radius-2xl)'],
+            ['--app-layout-radius-control-sm', 'var(--app-radius-xl)'],
+            ['--app-layout-radius-rail-item', 'var(--app-radius-3xl)'],
+            ['--app-layout-radius-dialog', 'var(--app-radius-4xl)'],
+            ['--app-layout-card-shadow', 'var(--app-elev-2)'],
+            ['--app-layout-section-gap', '40px'],
+            ['--app-layout-overlay-blur', 'none'],
+            ['--app-layout-control-blur', 'none'],
+            ['--app-layout-control-blur-sm', 'none'],
+        ] as const) {
+            expect({ token, value: lastToken(modern, token) }).toEqual({
+                token,
+                value,
+            });
+        }
+    });
+
+    it('keeps pixel card border and Pocket hard shadow at >= 3:1 contrast on every surface', () => {
+        const contexts = themeContexts();
+        const surfaces = [
+            '--app-content-bg',
+            '--app-widget-bg',
+            '--app-card-hover-bg',
+        ] as const;
+
+        for (const name of ['pocket', 'dungeon'] as const) {
+            const context = contexts[name];
+            // `--app-layout-card-border-color` resolves to `--app-muted-color` in pixel.
+            const border = hexToken(context, '--app-muted-color');
+            for (const surface of surfaces) {
+                expect({
+                    name,
+                    surface,
+                    ok: contrast(border, hexToken(context, surface)) >= 3,
+                }).toEqual({ name, surface, ok: true });
+            }
+        }
+
+        // In Pocket (light theme), the hard shadow `--app-separator` must also clear 3:1.
+        const pocket = contexts['pocket'];
+        const shadow = hexToken(pocket, '--app-separator');
+        for (const surface of surfaces) {
+            expect({
+                surface,
+                ok: contrast(shadow, hexToken(pocket, surface)) >= 3,
+            }).toEqual({ surface, ok: true });
+        }
     });
 });

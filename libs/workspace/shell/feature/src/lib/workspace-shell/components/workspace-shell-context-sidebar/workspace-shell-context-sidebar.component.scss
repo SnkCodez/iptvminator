@@ -31,7 +31,7 @@
     // its bottom padding past the window edge and items sat on it.
     flex: 1 1 auto;
     padding: 12px;
-    width: 300px;
+    width: var(--app-layout-context-width);
     min-width: 0;
     min-height: 0;
     overflow: hidden;

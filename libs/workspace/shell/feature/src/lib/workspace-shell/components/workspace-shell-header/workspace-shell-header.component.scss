@@ -17,7 +17,8 @@
     // macOS: app zoom does not scale the traffic lights, so zoomed out the
     // leading controls keep their 100 % distance from them (see the shell).
     padding-inline-start: max(24px, var(--workspace-header-lights-inset, 0px));
-    border-bottom: 1px solid var(--mat-sys-outline-variant);
+    border-bottom: var(--app-layout-border-width) solid
+        var(--mat-sys-outline-variant);
     background: var(--app-header-bg, var(--mat-sys-surface-container-low));
     app-region: drag;
 }
@@ -34,7 +35,7 @@
 .header-back {
     @include mat.icon-button-overrides(
         (
-            container-shape: 8px,
+            container-shape: var(--app-layout-radius-control-sm),
         )
     );
     flex-shrink: 0;
@@ -67,8 +68,9 @@
     min-width: 160px;
     max-width: 560px;
     height: 36px;
-    border-radius: 10px;
-    border: 1px solid var(--app-search-border, var(--mat-sys-outline-variant));
+    border-radius: var(--app-layout-radius-control);
+    border: var(--app-layout-border-width) solid
+        var(--app-search-border, var(--mat-sys-outline-variant));
     background: var(--app-search-bg, var(--mat-sys-surface-container));
     display: flex;
     align-items: center;
@@ -279,11 +281,11 @@
     a {
         @include mat.icon-button-overrides(
             (
-                container-shape: 8px,
+                container-shape: var(--app-layout-radius-control-sm),
             )
         );
         color: var(--mat-sys-on-surface-variant);
-        border-radius: 8px;
+        border-radius: var(--app-layout-radius-control-sm);
         transition:
             color 0.15s ease,
             background 0.15s ease;

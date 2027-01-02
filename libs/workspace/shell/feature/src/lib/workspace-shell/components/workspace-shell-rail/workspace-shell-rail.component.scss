@@ -13,7 +13,7 @@
     height: 100%;
     box-sizing: border-box;
     padding: 10px 8px;
-    border-right: 1px solid
+    border-right: var(--app-layout-border-width) solid
         var(--app-rail-border, var(--mat-sys-outline-variant));
     background: var(--app-rail-bg, var(--mat-sys-surface-container-low));
     app-region: drag;
@@ -46,7 +46,7 @@
 .app-rail a {
     width: 44px;
     height: 44px;
-    border-radius: 14px;
+    border-radius: var(--app-layout-radius-rail-item);
     position: relative;
     display: inline-flex;
     align-items: center;
@@ -100,9 +100,10 @@
     max-width: 48px;
     padding: 5px 2px;
     margin: 4px 0;
-    border-radius: 14px;
+    border-radius: var(--app-layout-radius-rail-item);
     background: color-mix(in srgb, var(--app-on-surface) 3%, transparent);
-    border: 1px solid color-mix(in srgb, var(--app-on-surface) 4%, transparent);
+    border: var(--app-layout-border-width) solid
+        color-mix(in srgb, var(--app-on-surface) 4%, transparent);
     position: relative;
     animation: region-enter 0.25s ease-out both;
 
@@ -126,15 +127,15 @@
 }
 
 .rail-context-region--xtreams {
-    --region-accent: #7c8cf5;
+    --region-accent: var(--app-provider-xtream);
 }
 
 .rail-context-region--stalker {
-    --region-accent: #4ecdc4;
+    --region-accent: var(--app-provider-stalker);
 }
 
 .rail-context-region--playlists {
-    --region-accent: #f5a623;
+    --region-accent: var(--app-provider-m3u);
 }
 
 @keyframes region-enter {
@@ -164,7 +165,7 @@
         height: 44px;
         padding: 0;
         gap: 0;
-        border-radius: 14px;
+        border-radius: var(--app-layout-radius-rail-item);
         position: relative;
         display: inline-flex;
         align-items: center;

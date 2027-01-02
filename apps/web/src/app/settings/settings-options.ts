@@ -29,6 +29,7 @@ export const SETTINGS_THEME_OPTIONS: ThemeOption[] = [
     ...THEME_PRESETS.map((preset) => ({
         value: preset.value,
         presetId: preset.id,
+        layout: preset.layout,
         labelKey: `THEMES.${preset.value}`,
     })),
     {

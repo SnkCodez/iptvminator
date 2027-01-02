@@ -324,8 +324,9 @@
 
 .hero__title {
     margin: 0;
+    font-family: var(--app-layout-heading-font);
     font-size: clamp(28px, 3.4vw, 44px);
-    font-weight: 700;
+    font-weight: var(--app-layout-heading-weight);
     line-height: 1.05;
     letter-spacing: -0.5px;
     color: var(--hero-heading);
@@ -425,7 +426,7 @@
     height: 38px;
     padding: 0 18px 0 14px;
     box-sizing: border-box;
-    border-radius: 10px;
+    border-radius: var(--app-layout-radius-control);
     // A long label (or translation) ends in an ellipsis instead of pushing
     // the button past a narrow slide; the icon keeps its size.
     max-width: 100%;
@@ -480,8 +481,8 @@
         color: var(--hero-heading);
         border: 1px solid
             color-mix(in srgb, var(--app-on-surface, #e6e1e5) 14%, transparent);
-        -webkit-backdrop-filter: blur(8px);
-        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: var(--app-layout-control-blur-sm);
+        backdrop-filter: var(--app-layout-control-blur-sm);
 
         &:hover {
             background: color-mix(
@@ -511,8 +512,8 @@
     border-radius: 999px;
     // Keeps the dots legible over bright key art in both themes.
     background: color-mix(in srgb, var(--hero-scrim) 55%, transparent);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: var(--app-layout-control-blur);
+    backdrop-filter: var(--app-layout-control-blur);
 }
 
 .hero__pause {
