@@ -47,21 +47,22 @@ export function buildXtreamImportPhaseTone(
     }
 }
 
+/**
+ * The phase lines of the sync scene, written in the start screen's voice
+ * (docs/architecture/workspace-shell.md#sync-scene): one per real phase, so
+ * the line still says what the sync is doing.
+ */
 export function buildXtreamRefreshPreparationPhaseLabel(
     phase: XtreamRefreshPreparationPhase,
     translate: TranslateFn
 ): string {
     switch (phase) {
-        case 'collecting-user-data':
-            return translate('WORKSPACE.SHELL.XTREAM_REFRESH_COLLECTING_DATA');
         case 'deleting-content':
-            return translate('WORKSPACE.SHELL.XTREAM_REFRESH_DELETING_CONTENT');
+            return translate('WORKSPACE.SHELL.SYNC_SCENE_CLEARING_CONTENT');
         case 'deleting-categories':
-            return translate(
-                'WORKSPACE.SHELL.XTREAM_REFRESH_DELETING_CATEGORIES'
-            );
+            return translate('WORKSPACE.SHELL.SYNC_SCENE_CLEARING_CATEGORIES');
         default:
-            return translate('WORKSPACE.SHELL.XTREAM_REFRESH_COLLECTING_DATA');
+            return translate('WORKSPACE.SHELL.SYNC_SCENE_KEEPING');
     }
 }
 
@@ -84,25 +85,27 @@ export function buildXtreamImportPhaseLabel(
 ): string {
     switch (phase) {
         case 'loading-cached':
-            return translate('WORKSPACE.SHELL.XTREAM_IMPORT_LOADING_CACHED');
+            return translate('WORKSPACE.SHELL.SYNC_SCENE_CACHED');
         case 'preparing-content':
-            return translate('WORKSPACE.SHELL.XTREAM_IMPORT_PREPARING');
+            return translate('WORKSPACE.SHELL.SYNC_SCENE_PREPARING');
         case 'loading-categories':
+            return translate('WORKSPACE.SHELL.SYNC_SCENE_CATEGORIES');
         case 'loading-live':
+            return translate('WORKSPACE.SHELL.SYNC_SCENE_LIVE');
         case 'loading-movies':
+            return translate('WORKSPACE.SHELL.SYNC_SCENE_MOVIES');
         case 'loading-series':
-            return translate('WORKSPACE.SHELL.XTREAM_IMPORT_LOADING');
+            return translate('WORKSPACE.SHELL.SYNC_SCENE_SERIES');
         case 'saving-categories':
         case 'saving-content':
-            return translate('WORKSPACE.SHELL.XTREAM_IMPORT_SAVING');
+            return translate('WORKSPACE.SHELL.SYNC_SCENE_SAVING');
         case 'restoring-favorites':
-            return translate(
-                'WORKSPACE.SHELL.XTREAM_IMPORT_RESTORING_FAVORITES'
-            );
+            return translate('WORKSPACE.SHELL.SYNC_SCENE_FAVORITES');
         case 'restoring-recently-viewed':
-            return translate('WORKSPACE.SHELL.XTREAM_IMPORT_RESTORING_RECENT');
+            return translate('WORKSPACE.SHELL.SYNC_SCENE_RECENT');
         default:
-            return '';
+            // Before the first phase arrives the scene still has a line.
+            return translate('WORKSPACE.SHELL.SYNC_SCENE_STARTING');
     }
 }
 

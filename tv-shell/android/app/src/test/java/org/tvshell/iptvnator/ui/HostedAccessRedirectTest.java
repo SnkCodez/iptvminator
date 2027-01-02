@@ -25,6 +25,11 @@ public class HostedAccessRedirectTest {
         LiveErrorLogTest.main(args);
         LiveReconnectTest.main(args);
         AppLanguageTest.main(args);
+        EarlySplashTest.main(args);
+        StartScreenSceneTest.main(args);
+        ChannelCardTest.main(args);
+        ChannelCardOnOpenTest.main(args);
+        ChannelLogoWorkTest.main(args);
         for (int status : new int[] {301, 302, 303, 307, 308}) {
             check(true, status, "https://team.cloudflareaccess.com/cdn-cgi/access/login/server.example?redirect_url=%2F");
         }

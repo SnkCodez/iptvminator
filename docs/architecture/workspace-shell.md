@@ -36,6 +36,164 @@ subject to their existing runtime capabilities. `startup-recovery.e2e.ts`
 exercises screen and native-menu recovery through a real Electron source-read
 failure, including light/dark rendering.
 
+## Start screen
+
+`#initial-splash` in `apps/web/src/index.html` is the start screen shown while
+the bundles load; `main.ts` removes it after bootstrap, and `tv.js`, the
+Electron first show and the performance journeys wait for that removal.
+
+- The scene (sky, town, sun or moon, the walking hero) is an SVG background:
+  `assets/splash/splash-night.svg` by default, `splash-day.svg` when
+  `<html data-splash="day">`. Its colours are the scene's own, not the theme's.
+  The SVG is 2560×720 with the town repeated to both sides and is fitted to the
+  height, so a narrower screen crops the sides around the hero and a wider one
+  still has town. Image files do not count toward initial bytes. Both SVGs are
+  generated from one drawing: change `tools/splash/gen-splash.mjs` and run
+  `node tools/splash/gen-splash.mjs` from the repository root (it writes
+  `apps/web/src/assets/splash`); do not edit the SVGs by hand.
+  `node tools/splash/gen-splash.mjs --check` fails when the saved SVGs no
+  longer match the drawing; CI runs it («Validate the start screen scenes»).
+  Under reduced
+  motion the page asks for `splash-*.svg#s`: an SVG drawn as a CSS background
+  does not see the page's media query, so the scene stops its animations on
+  `:target`. Animated parts must therefore not sit inside a `<use>` clone,
+  which `:target *` does not reach.
+- The title, the subtitle, POWER, © and the dialog box are HTML over the scene.
+  1em of `#initial-splash` is 16 px of the 1280×720 design
+  (`min(1.25vw, 2.2222vh)`), so every text fits any screen; inside a text, em is
+  its own size. The fine LCD lines are drawn in CSS pixels, not in the SVG, so
+  they do not alias when the scene is scaled. The app name is only in the title
+  line of `index.html`.
+- Fonts are bundled, never fetched from the network: Press Start 2P (latin; it
+  draws only the app name) and VT323 (latin, plus latin-ext through
+  `unicode-range` for Polish, Hungarian and Turkish), copied from `@fontsource`
+  by `apps/web/project.json`. Cyrillic and Greek fall back to Inter Variable
+  (in `styles.css`), Arabic and CJK to the system font.
+- Stages: the dialog box message and the battery follow real start-up events.
+  `main.ts` sets `data-st` on `#initial-splash`: none when the page appears
+  («Powering on…», one cell), 1 when the app code runs («Reading the
+  cartridge…», two cells), 2 when Angular starts («Loading your settings…»,
+  three cells). The messages are CSS (`--m` on `#sp-msg::before`), so a stage
+  is one attribute change (it counts once in `domMutationsToFirstCard`: two in
+  all) and no text node changes. A stage is marked when its event happens; a
+  fast one (stage 1 in English on the desktop) may pass before a frame paints
+  it. Once Angular has bootstrapped, the start screen goes in the next frame,
+  before that frame paints, as before. There is no «ready» stage and no fade:
+  a stage set then would never paint, and a 250 ms fade kept the first cards
+  hidden longer (it doubled `domMutationsToFirstCard` and
+  `cdTicksToFirstCard`).
+- Languages, by decision: the start screen's texts exist in Spanish and English
+  only, inside the page (it shows before the app's translation files load).
+  The head script reads the language chosen in the app from its own copy
+  (`iptvnator:preferred-language`, saved as the plain code, e.g. `es`) and
+  sets `<html data-sl="es">` when it starts with `es`. Without a copy it is
+  English, like the app, which does not follow the device language. The other
+  UI languages show the start screen in English on purpose; the rest of the
+  app stays in the chosen language.
+- Day or Night is the `splashScene` setting (Settings › Appearance, «Start
+  screen», next to Theme; Night by default), not the theme. The settings load
+  asynchronously, so the Appearance section copies the saved choice to
+  `localStorage` (`iptvminator.splashScene`, `app-splash-scene.ts`), and
+  `assets/splash-scene.js`, loaded without `defer` in the `<head>`, sets
+  `data-splash="day"` from that copy before the first frame: only the chosen
+  scene is downloaded and the other is never shown. Without a copy it is Night.
+  The copy lives in the Settings code, not the app shell, so only the head
+  script counts toward initial bytes; keep that file without comments. Its
+  select is wider than the other rows' so that, on the TV, Down and Up reach it
+  from the theme picker, the accent row and the cover size.
+- Reduced motion stops every animation, in the page and inside the SVG.
+- On Android TV the native «Cargando» screen covers the WebView until the page
+  can be seen. `tv-shell/android/app/src/main/assets/tvshell/splash-signal.js`
+  (ES5, its own file so `tv.js` stays untouched; added next to `tv.js` by
+  `ShellSite` and `devserver/server.mjs`, at document start on a hosted page)
+  sends `["splashShown"]` once `#initial-splash` is in the page, its scene is
+  decoded and both fonts are loaded, 5 times 200 ms apart while the start
+  screen is up. `ui/EarlySplash.java` keeps the state per load and takes only
+  a signal that comes after `onPageCommitVisible` (one before it may be the
+  replaced page's); `MainActivity` then asks the WebView for a drawn frame
+  (`postVisualStateCallback`) and hides «Cargando» only if that frame is
+  confirmed within 1 s. A navigation before the app is ready brings
+  «Cargando» back. Not covered: an old page's message delivered after the new
+  page is shown (Android gives no document id to tell them apart): then the
+  new start screen may show for a moment before its scene or fonts arrive.
+  Repeating the signal does not widen this gap: the old page's timers end
+  with it. The native screen itself is a still of the scene (its first
+  frame, without the hero or the title) with a small spinner:
+  `res/drawable/dialioplayer_start_{day,night}.xml`, generated with the SVGs
+  by `tools/splash/gen-splash.mjs` and checked by its `--check`, with the
+  window colours (`res/values/dialioplayer_start_colours.xml`: Day cream
+  `#FBE9D7`, Night `#0F0B22`). `splash-signal.js` also sends
+  `["splashScene", "day" | "night"]` at once and when the app is left (the
+  page's copy, so a change in Settings counts); Android keeps it in its
+  preferences (`ui/StartScreenScene.java`) and opens the next start with
+  that scene: the activity theme (`Theme.TvShell.Start` or `.Day`, set
+  before the window is drawn), the native screen and the WebView's
+  background, and from Android 13 the system splash screen
+  (`setSplashScreenTheme`). Before Android 13 the system's starting window,
+  drawn before the app runs, always uses the manifest's Night: with Day
+  chosen, a short Night flash remains there. Once the native screen is hidden
+  its still is let go (about 8 MB at 1080p) and set again whenever it shows.
+  Without the signal or the
+  confirmation, «Cargando» stays
+  until the app is ready, as before. The file is outside the web bundles and
+  adds nothing to `renderer.initialBytes`.
+- Font licences: `THIRD_PARTY_NOTICES.md`, and each font's `LICENSE` is copied
+  next to its files in `assets/fonts/`.
+- The inline CSS counts toward `renderer.initialBytes`: keep it compact.
+- `tv-shell/tests/tv-splash.mjs` holds the bundle back and checks the scene,
+  fonts, fit at 1280×720 and 960×540 and reduced motion;
+  `tv-splash-scene.mjs` chooses Day and Night with the remote and checks every
+  frame of the next start; `tv-splash-stages.mjs` checks each stage's message,
+  battery and language (also chosen in Settings), and that the start screen
+  goes without a fade; `tv-splash-signal.mjs` holds the scene and fonts back
+  and checks the signal waits for both and repeats while the start screen is
+  up.
+
+## Sync scene
+
+While an Xtream source syncs or refreshes (`showXtreamImportOverlay`, on the
+TV and the desktop alike), `app-workspace-shell-import-overlay` covers the
+screen with the start screen's scene, Day or Night as chosen (the
+`splashScene` setting), and a dialog box with the title, the source badge, the
+phase line, the detail, a progress bar and Stop sync on the desktop. M3U and
+Stalker have no sync scene. The edit-time catalog dialog keeps the inline
+`app-import-progress`.
+
+- The overlay is inside `@defer (on immediate)` in the workspace shell, so its
+  code and styles load the first time a sync shows it and add nothing to
+  `renderer.initialBytes`. The scene is the start screen's SVG, set by URL
+  relative to the page (Electron opens it from a file) through
+  `--dialioplayer-sync-scene`; `#s` under reduced motion, as on the start
+  screen. Sizes use the start screen's unit (`min(1.25vw, 2.2222vh)`); the
+  unit and its steps are the «Pixel scene» Sass values in
+  `libs/ui/styles/_scales.scss`.
+- The box sits bottom right, beside the road, from 8em right of the centre
+  (14.5vh in windows narrower than 4:3, so it still clears the moon) to
+  the TV's 5% safe margin: the character's walk and hop, the moon, the trees
+  and the stars stay in view. `tv-shell/tests/tv-sync-scene.mjs` reads the
+  moving parts from the SVG and checks the box covers none of them, with a step
+  line of at least 24px at 1280×720.
+- Every text and the bar sit on the box, never on the picture, in the theme's
+  colours: `--app-widget-header-bg` under `--app-on-surface` (title, phase,
+  bar), `--app-body-color` (detail, progress) and `--app-accent-text` (the
+  remote badge). The bar is filled with the text's colour, like the start
+  screen's battery, because the theme's `--app-progress-rail` is too close to
+  `--app-progress-color` in several themes. No `color-mix`, so an old WebView
+  reads it as a current one.
+- One phase line per real phase (`buildXtreamImportPhaseLabel`,
+  `buildXtreamRefreshPreparationPhaseLabel`), `WORKSPACE.SHELL.SYNC_SCENE_*`:
+  starting, categories, live channels, movies, series, saving, preparing,
+  reading the saved catalog, restoring favorites and recently viewed, and the
+  refresh's keeping, clearing content and clearing categories. English and
+  Spanish are written in the start screen's voice; the other languages reuse
+  their translation of the older line for the same phase. The TV keeps the
+  catalog in memory, so it shows only categories, live channels, movies and
+  series; the other phases are SQLite (desktop) only. Each new line types in
+  again (a new element per line).
+- `tv-shell/tests/tv-sync-scene.mjs` holds each provider request of a sync and
+  checks its line in English and Spanish, the scene, Day and Night, the bar and
+  the contrast (3:1) in the 13 themes at 1280×720 and 960×540.
+
 This document records the current workspace-first shell contract. It is the
 stable replacement for the older UI refactor summary.
 
@@ -908,10 +1066,14 @@ Startup window mode (`Settings.startupWindowMode`, issue #1455):
    whose startup scripts ran before its first frame gets the next one about
    a second later, so `ready-to-show` alone left the window off screen and
    the splash's animation frame waiting. At `did-finish-load` the inline
-   splash is parsed, and the window's `backgroundColor` is the splash colour
-   (`MAIN_WINDOW_BACKGROUND_COLOR`, keep it in sync with `#initial-splash`
-   in `apps/web/src/index.html`), so showing before the first paint does
-   not flash.
+   splash is parsed, and the window's `backgroundColor` is the colour the
+   chosen start screen paints first (`MAIN_WINDOW_BACKGROUND_COLORS`: Day
+   `#FBE9D7`, Night `#1E1840`, the backgrounds of `#initial-splash` in
+   `apps/web/src/index.html`; `main-window-background.spec.ts` fails when
+   they drift apart), so showing before the first paint does not flash. The
+   scene reaches the main process through `SETTINGS_UPDATE`
+   (`START_SCREEN_SCENE` in the store); until Settings are saved once,
+   the window opens in Night's colour.
 4. `iptvnator --fullscreen` (read via `app.commandLine.hasSwitch`, so it can
    sit anywhere in argv; the playlist-path extractor already skips every
    `-`-prefixed argument) forces `fullscreen` for that launch only and is

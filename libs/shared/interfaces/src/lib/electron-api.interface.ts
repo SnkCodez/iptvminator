@@ -651,6 +651,8 @@ export interface ElectronBridgeRemoteControlStatus {
     isLiveView: boolean;
     channelName?: string;
     channelNumber?: number;
+    /** The channel's logo address, for the Android TV channel card. */
+    channelLogo?: string;
     epgTitle?: string;
     epgStart?: string;
     epgEnd?: string;

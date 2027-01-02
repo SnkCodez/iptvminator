@@ -37,6 +37,7 @@ jest.mock('./services/store.service', () => ({
         set: jest.fn(),
     },
     STARTUP_WINDOW_MODE: 'startupWindowMode',
+    START_SCREEN_SCENE: 'startScreenScene',
     WINDOW_BOUNDS: 'windowBounds',
     ZOOM_LEVEL: 'zoomLevel',
 }));
@@ -420,10 +421,11 @@ describe('Electron app security helpers', () => {
             storeStartupWindowMode('maximized');
             const mainWindow = createWindowViaOnReady();
 
+            // No scene stored yet: the Night start screen's colour.
             expect(BrowserWindow).toHaveBeenCalledWith(
                 expect.objectContaining({
                     show: false,
-                    backgroundColor: '#1f1f23',
+                    backgroundColor: '#1E1840',
                 })
             );
             const [loadHandler] = mainWindow.webContents.once.mock.calls
@@ -438,6 +440,18 @@ describe('Electron app security helpers', () => {
             fireReadyToShow(mainWindow);
             expect(mainWindow.show).toHaveBeenCalledTimes(1);
             expect(mainWindow.maximize).toHaveBeenCalledTimes(1);
+        });
+
+        it('opens the window in the Day start screen colour when Day is stored', () => {
+            (store.get as jest.Mock).mockImplementation((key: string) =>
+                key === 'startScreenScene' ? 'day' : undefined
+            );
+
+            createWindowViaOnReady();
+
+            expect(BrowserWindow).toHaveBeenCalledWith(
+                expect.objectContaining({ backgroundColor: '#FBE9D7' })
+            );
         });
 
         it('creates the window fullscreen when the stored mode says so', () => {

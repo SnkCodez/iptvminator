@@ -286,6 +286,7 @@
                 "{workspaceRoot}/tools/embedded-mpv/linux-source-archive-contract.d.cts",
                 "{workspaceRoot}/tools/embedded-mpv/runtime-probe-contract.cjs",
                 "{workspaceRoot}/tools/embedded-mpv/runtime-probe-contract.d.cts",
+                "{workspaceRoot}/apps/web/src/index.html",
                 {
                     "externalDependencies": ["jest", "@nx/jest", "ts-jest"]
                 }

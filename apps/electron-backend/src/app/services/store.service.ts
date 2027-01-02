@@ -4,6 +4,7 @@ import type {
     AppUpdateChannel,
     HostedServerMode,
     HostedServerStatus,
+    SplashScene,
     StartupWindowMode,
 } from '@iptvnator/shared/interfaces';
 
@@ -31,6 +32,13 @@ export const EMBEDDED_MPV_FRAME_COPY = 'EMBEDDED_MPV_FRAME_COPY';
  * synchronously, before any renderer exists to ask.
  */
 export const STARTUP_WINDOW_MODE = 'STARTUP_WINDOW_MODE';
+
+/**
+ * Start screen scene (`day` / `night`), mirrored here from the renderer's
+ * settings by the SETTINGS_UPDATE handler: `initMainWindow` opens the window
+ * in that scene's colour before any renderer exists. Absent means `night`.
+ */
+export const START_SCREEN_SCENE = 'START_SCREEN_SCENE';
 
 /** Desktop portal request cooldown; absent means enabled. */
 export const PORTAL_CONNECTIVITY_GUARD = 'PORTAL_CONNECTIVITY_GUARD';
@@ -101,6 +109,7 @@ export type StoreType = {
     [EMBEDDED_MPV_EXTRA_OPTIONS]: string;
     [EMBEDDED_MPV_AUTO_RECONNECT]: boolean;
     [STARTUP_WINDOW_MODE]: StartupWindowMode;
+    [START_SCREEN_SCENE]: SplashScene;
     [PORTAL_CONNECTIVITY_GUARD]: boolean;
     [PARENTAL_LOCK_ENABLED]: boolean;
     [APP_UPDATE_CHANNEL]: AppUpdateChannel;

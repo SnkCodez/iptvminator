@@ -256,6 +256,41 @@
                     </div>
                 </div>
             }
+            <div class="setting-item" data-setting-id="splash-scene">
+                <div class="setting-item__meta">
+                    <h4 id="splash-scene-label">
+                        {{ 'SETTINGS.SPLASH_SCENE' | translate }}
+                    </h4>
+                    <p>{{ 'SETTINGS.SPLASH_SCENE_DESCRIPTION' | translate }}</p>
+                </div>
+                <div class="setting-item__control">
+                    <mat-form-field
+                        class="settings-select splash-scene-select"
+                        appearance="outline"
+                        subscriptSizing="dynamic"
+                    >
+                        <mat-select
+                            formControlName="splashScene"
+                            aria-labelledby="splash-scene-label"
+                            data-test-id="select-splash-scene"
+                        >
+                            @for (
+                                option of splashSceneOptions;
+                                track option.value
+                            ) {
+                                <mat-option
+                                    [value]="option.value"
+                                    [attr.data-test-id]="
+                                        'splash-scene-' + option.value
+                                    "
+                                >
+                                    {{ option.labelKey | translate }}
+                                </mat-option>
+                            }
+                        </mat-select>
+                    </mat-form-field>
+                </div>
+            </div>
         </div>
     </section>
 

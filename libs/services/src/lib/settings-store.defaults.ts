@@ -9,6 +9,7 @@ import {
     normalizeEpgOffsetMinutes,
     normalizeParentalLockRelockMinutes,
     normalizeTheme,
+    normalizeSplashScene,
     normalizeStartupWindowMode,
     Settings,
     StartupBehavior,
@@ -67,6 +68,7 @@ export const DEFAULT_SETTINGS = {
     embeddedMpvAutoReconnect: true,
     portalConnectivityGuard: true,
     coverSize: 'medium',
+    splashScene: 'night',
     showCoverTitles: true,
     epgViewMode: 'timeline',
     epgOffsetMinutes: 0,
@@ -205,6 +207,7 @@ export function snapshotSettings(current: Settings) {
                 current.startupWindowMode
             ),
             updateChannel: normalizeAppUpdateChannel(current.updateChannel),
+            splashScene: normalizeSplashScene(current.splashScene),
             epgOffsetMinutes: normalizeEpgOffsetMinutes(
                 current.epgOffsetMinutes
             ),

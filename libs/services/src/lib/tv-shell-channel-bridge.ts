@@ -2,6 +2,10 @@ import type {
     ElectronBridgeApi,
     ElectronBridgeRemoteControlStatus,
 } from '@iptvnator/shared/interfaces';
+import {
+    tvShellChannelCard,
+    tvShellChannelCardColours,
+} from './tv-shell-channel-card';
 import { isTvShellLayout } from './tv-shell-layout';
 
 /** What the live pages use of a remote control: channel up/down, commands, status. */
@@ -16,7 +20,10 @@ export type RemoteControlBridge = Pick<
  * it; with `probe: true` it only answers that it would change the channel.
  */
 export const TV_SHELL_CHANNEL_STEP_EVENT = 'iptvnator:android-channel-step';
-/** The live channel and its programme, for tv.js's strip: `{ name, title, programme }`. */
+/**
+ * The live channel and its programme, for tv.js's channel card: a
+ * `TvShellChannelCard` (`{ name, title, programme, number, logo, … }`).
+ */
 export const TV_SHELL_CHANNEL_INFO_EVENT = 'iptvnator:tv-channel-info';
 /**
  * Back on a live channel, from the web player in fullscreen or from Media3
@@ -102,14 +109,18 @@ export function tvShellChannelBridge(
         updateRemoteControlStatus: (status) => {
             const strip = channelStripText(status);
             if (!strip) return;
+            // The channel card of tv.js and Media3 (banner L2): tv-shell-channel-card.ts.
+            const card = tvShellChannelCard(
+                status,
+                strip,
+                tvShellChannelCardColours(view.document?.body)
+            );
             view.dispatchEvent(
-                new CustomEvent(TV_SHELL_CHANNEL_INFO_EVENT, {
-                    detail: { name: status.channelName, ...strip },
-                })
+                new CustomEvent(TV_SHELL_CHANNEL_INFO_EVENT, { detail: card })
             );
             try {
                 shell.TvShell?.postMessage(
-                    JSON.stringify(['nativeChannelInfo', strip])
+                    JSON.stringify(['nativeChannelInfo', card])
                 );
             } catch {
                 // A detached document has no bridge left; the strip is only a hint.

@@ -48,6 +48,7 @@ final class NativePlayerControls {
     private final Button player;
     private Dialog dialog;
     private boolean failed;
+    private Runnable controllerChange;
 
     NativePlayerControls(Activity activity, NativePlayerView playerView, PlayerSwitch playerSwitch) {
         this.activity = activity;
@@ -81,9 +82,17 @@ final class NativePlayerControls {
         quality.setOnClickListener(button -> showQuality());
         picture.setOnClickListener(button -> showPicture());
         playerView.setControllerVisibilityListener((PlayerView.ControllerVisibilityListener)
-            visibility -> bar.setVisibility(failed ? View.VISIBLE : visibility));
+            visibility -> {
+                bar.setVisibility(failed ? View.VISIBLE : visibility);
+                if (controllerChange != null) controllerChange.run();
+            });
         updateTracks(Tracks.EMPTY);
         updatePicture();
+    }
+
+    /** Runs each time Media3's controller shows or hides (the channel card moves with it). */
+    void onControllerChange(Runnable listener) {
+        controllerChange = listener;
     }
 
     void updateTracks(Tracks tracks) {

@@ -6,8 +6,8 @@ import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.graphics.Bitmap;
-import android.graphics.Color;
 import android.net.Uri;
+import android.content.res.ColorStateList;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -32,6 +32,8 @@ import android.webkit.WebViewClient;
 import android.webkit.ValueCallback;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.activity.ComponentActivity;
@@ -145,6 +147,8 @@ public class MainActivity extends ComponentActivity {
     private boolean backLongPressFired;
     private String lastConsoleError;
     private final Handler handler = new Handler(Looper.getMainLooper());
+    /** Whether «Cargando» may go before the app is ready (the page's start screen is drawn). */
+    private final EarlySplash earlySplash = new EarlySplash();
     /** Fires when the page never reported itself ready: a too-old WebView fails to parse the bundle silently. */
     private final Runnable readyWatchdog = new Runnable() {
         @Override
@@ -172,8 +176,11 @@ public class MainActivity extends ComponentActivity {
     @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
         prefs = new Prefs(this);
+        // Day chosen: the window is cream from its first frame. Before Android 13 the system's
+        // own starting window, drawn before the app runs, still shows the manifest's Night.
+        if (StartScreenScene.isDay(prefs.startScreenScene())) setTheme(R.style.Theme_TvShell_Start_Day);
+        super.onCreate(savedInstanceState);
         pairing = new HostedPairingFlow(this);
         libraryQrScanner = new LibraryQrScanner(this, prefs, pairing);
         nativePlaybackCheckpoints = new NativePlaybackCheckpoints(this);
@@ -197,6 +204,7 @@ public class MainActivity extends ComponentActivity {
         tvDevice = Prefs.isTvDevice(this);
         touchWindowInsets = new TouchWindowInsets(this, root);
         splash = findViewById(R.id.splash);
+        applyStartScreenScene();
         errorPanel = findViewById(R.id.error_panel);
         errorText = findViewById(R.id.error_text);
         Button retry = findViewById(R.id.error_retry);
@@ -245,7 +253,8 @@ public class MainActivity extends ComponentActivity {
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setJavaScriptCanOpenWindowsAutomatically(false);
         s.setUserAgentString(s.getUserAgentString() + " IPTVnator/" + versionName());
-        webView.setBackgroundColor(Color.BLACK);
+        // Behind the page until it draws: the start screen's colour, not black (no dark flash on Day).
+        webView.setBackgroundColor(getColor(startScreenColour()));
         webView.setFocusable(true);
         webView.setFocusableInTouchMode(true);
         webView.setWebViewClient(new WebViewClient() {
@@ -323,6 +332,19 @@ public class MainActivity extends ComponentActivity {
                     nativePlaybackDocumentCurrent = false;
                     pageReady = false;
                 }
+                // A new document before the app is ready: «Cargando» comes back if it went early.
+                // pageReady first, on purpose (it may have been reset above): documentStarted()
+                // begins a new load, so it must not run once the app is ready.
+                if (!pageReady && earlySplash.documentStarted()
+                        && errorPanel.getVisibility() != View.VISIBLE) {
+                    showSplash(true);
+                }
+            }
+
+            /** The WebView shows the new document: from here only its own start screen signal counts. */
+            @Override
+            public void onPageCommitVisible(WebView view, String url) {
+                if (view == webView && !pageReady) confirmStartScreen(earlySplash.documentVisible());
             }
 
             @Override
@@ -444,7 +466,8 @@ public class MainActivity extends ComponentActivity {
             return;
         }
         errorPanel.setVisibility(View.GONE);
-        splash.setVisibility(View.VISIBLE);
+        showSplash(true);
+        earlySplash.begin();
         pageReady = false;
         nativePlaybackDocumentCurrent = false;
         pageFinished = false;
@@ -590,6 +613,14 @@ public class MainActivity extends ComponentActivity {
             }
             String tvScript = bytes.toString("UTF-8");
             bytes.reset();
+            // The start screen signal waits for the parsed page itself (EarlySplash).
+            try (InputStream in = getAssets().open("tvshell/splash-signal.js")) {
+                byte[] buffer = new byte[4096];
+                int count;
+                while ((count = in.read(buffer)) != -1) bytes.write(buffer, 0, count);
+            }
+            String signalScript = bytes.toString("UTF-8");
+            bytes.reset();
             try (InputStream in = getAssets().open("tvshell/hosted-layout.js")) {
                 byte[] buffer = new byte[4096];
                 int count;
@@ -599,7 +630,7 @@ public class MainActivity extends ComponentActivity {
                 + "window.__tvShellTouchLayout=" + (loadedLayoutWidth == ShellSite.DEVICE_VIEWPORT)
                 + ";window.__tvShellViewport=\"" + ShellSite.viewport(loadedLayoutWidth, loadedScreenWidth) + "\";\n";
             shellScript = WebViewCompat.addDocumentStartJavaScript(webView,
-                "if (window === window.top) {\n" + bootstrap + bytes.toString("UTF-8") + "\n" + tvScript + "\n}", Collections.singleton(origin));
+                "if (window === window.top) {\n" + bootstrap + bytes.toString("UTF-8") + "\n" + signalScript + "\n" + tvScript + "\n}", Collections.singleton(origin));
         } else if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
             shellScript = WebViewCompat.addDocumentStartJavaScript(webView,
                 "if (window === window.top) {\n" + libraryConnectionScript(false) + "}", Collections.singleton(origin));
@@ -742,7 +773,8 @@ public class MainActivity extends ComponentActivity {
 
     private void showError(String message) {
         setKeepScreenOn(false);
-        splash.setVisibility(View.GONE);
+        earlySplash.finished();
+        showSplash(false);
         errorText.setText(message + "\n\n" + diagnostics());
         errorPanel.setVisibility(View.VISIBLE);
         updatePresentation();
@@ -936,7 +968,83 @@ public class MainActivity extends ComponentActivity {
     }
 
     // --------------------------------------------------------- callbacks
+    /**
+     * The page's start screen can be seen (splash-signal.js). «Cargando» goes once the WebView
+     * confirms a drawn frame; without that confirmation within EarlySplash.CONFIRM_TIMEOUT_MS it
+     * stays until onWebAppReady(), as before. Nothing else changes: the page is not ready yet,
+     * so Back still leaves and the ready watchdog keeps running.
+     */
+    void onSplashShown() {
+        confirmStartScreen(earlySplash.startScreenShown());
+    }
+
+    /** Asks the WebView to confirm a drawn frame for {@code load} (-1: nothing to ask yet). */
+    private void confirmStartScreen(final int load) {
+        if (load < 0 || webView == null || pageReady || errorPanel.getVisibility() == View.VISIBLE) return;
+        final WebView view = webView;
+        final Runnable giveUp = () -> earlySplash.timedOut(load);
+        handler.postDelayed(giveUp, EarlySplash.CONFIRM_TIMEOUT_MS);
+        view.postVisualStateCallback(load, new WebView.VisualStateCallback() {
+            @Override
+            public void onComplete(long requestId) {
+                handler.removeCallbacks(giveUp);
+                if (view != webView || pageReady || errorPanel.getVisibility() == View.VISIBLE) return;
+                if (earlySplash.confirmed(load)) showSplash(false);
+            }
+        });
+    }
+
+    /** The page's Day/Night choice (splash-signal.js): kept for the next start, shown now. */
+    void onStartScreenScene(String scene) {
+        if (scene.equals(prefs.startScreenScene())) return;
+        prefs.setStartScreenScene(scene);
+        applyStartScreenScene();
+    }
+
+    /**
+     * Day or Night, as the page last reported it, on the native start screen and the window
+     * behind it; from Android 13 also on the system splash screen of the next start (the system
+     * keeps that choice). Before the first report it is Night, as in the page.
+     */
+    private void applyStartScreenScene() {
+        boolean day = StartScreenScene.isDay(prefs.startScreenScene());
+        int colour = startScreenColour();
+        getWindow().setBackgroundDrawableResource(colour);
+        splash.setBackgroundResource(colour);
+        if (webView != null) webView.setBackgroundColor(getColor(colour));
+        if (splash.getVisibility() == View.VISIBLE) showSplash(true);
+        // The theme's light blue barely shows on the cream: the scene's ink there.
+        ((ProgressBar) findViewById(R.id.splash_spinner)).setIndeterminateTintList(
+            day ? ColorStateList.valueOf(getColor(R.color.dialioplayer_start_day_ink)) : null);
+        if (Build.VERSION.SDK_INT >= 33) {
+            getSplashScreen().setSplashScreenTheme(
+                day ? R.style.Theme_TvShell_Start_Day : R.style.Theme_TvShell_Start);
+        }
+    }
+
+    /**
+     * Shows or hides the native start screen. Hidden, it lets go of its still (about 8 MB at
+     * 1080p); shown again (a new document before the app is ready), it draws the chosen scene.
+     */
+    private void showSplash(boolean shown) {
+        ImageView scene = findViewById(R.id.splash_scene);
+        if (shown) {
+            scene.setImageResource(StartScreenScene.isDay(prefs.startScreenScene())
+                ? R.drawable.dialioplayer_start_day : R.drawable.dialioplayer_start_night);
+        } else {
+            scene.setImageDrawable(null);
+        }
+        splash.setVisibility(shown ? View.VISIBLE : View.GONE);
+    }
+
+    /** The window colour of the chosen start screen scene (cream for Day, deep blue for Night). */
+    private int startScreenColour() {
+        return StartScreenScene.isDay(prefs.startScreenScene())
+            ? R.color.dialioplayer_start_day : R.color.dialioplayer_start_night;
+    }
+
     void onWebAppReady() {
+        earlySplash.finished();
         pageReady = true;
         updateNativePlaybackAvailability();
         deliverNativePlaybackCheckpoint();
@@ -944,7 +1052,7 @@ public class MainActivity extends ComponentActivity {
         setKeepScreenOn(false); // from here the page says when something plays
         handler.removeCallbacks(readyWatchdog);
         handler.removeCallbacks(loadRetry);
-        splash.setVisibility(View.GONE);
+        showSplash(false);
         errorPanel.setVisibility(View.GONE);
         updatePresentation();
         if (webView != null && loadedLayoutWidth != ShellSite.DEVICE_VIEWPORT) webView.requestFocus(View.FOCUS_DOWN);

@@ -585,7 +585,7 @@ async function refreshFromWorkspaceHeader(page: Page): Promise<void> {
     ).toBeVisible();
     await expect(refreshOverlay).toContainText(/Local library/);
     await expect(refreshOverlay).toContainText(
-        /Preserving your library data|Removing cached streams|Removing cached categories/
+        /Setting your favorites and progress aside|Clearing out the old channels and titles|Clearing out the old categories/
     );
 
     await page.waitForSelector('mat-dialog-container', { state: 'detached' });

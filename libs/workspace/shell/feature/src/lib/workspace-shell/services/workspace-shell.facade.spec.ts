@@ -449,20 +449,15 @@ describe('WorkspaceShellFacade', () => {
         );
     });
 
-    it('uses a loading label for remote Xtream fetch phases', () => {
+    it('uses a scene line and the provider badge for remote Xtream fetch phases', () => {
         const xtreamStore = TestBed.inject(
             XtreamStore
         ) as unknown as MockXtreamStore;
         const xtreamImport = TestBed.inject(WorkspaceShellXtreamImportService);
 
-        xtreamStore.currentImportPhase.set('loading-categories');
-        expect(xtreamImport.xtreamImportPhaseLabel()).toBe(
-            'WORKSPACE.SHELL.XTREAM_IMPORT_LOADING'
-        );
-
         xtreamStore.currentImportPhase.set('loading-live');
         expect(xtreamImport.xtreamImportPhaseLabel()).toBe(
-            'WORKSPACE.SHELL.XTREAM_IMPORT_LOADING'
+            'WORKSPACE.SHELL.SYNC_SCENE_LIVE'
         );
         expect(xtreamImport.xtreamImportSourceLabel()).toBe(
             'WORKSPACE.SHELL.XTREAM_IMPORT_REMOTE_BADGE'
@@ -471,14 +466,9 @@ describe('WorkspaceShellFacade', () => {
             'WORKSPACE.SHELL.XTREAM_IMPORT_DETAIL_REMOTE'
         );
 
-        xtreamStore.currentImportPhase.set('saving-categories');
-        expect(xtreamImport.xtreamImportPhaseLabel()).toBe(
-            'WORKSPACE.SHELL.XTREAM_IMPORT_SAVING'
-        );
-
         xtreamStore.currentImportPhase.set('saving-content');
         expect(xtreamImport.xtreamImportPhaseLabel()).toBe(
-            'WORKSPACE.SHELL.XTREAM_IMPORT_SAVING'
+            'WORKSPACE.SHELL.SYNC_SCENE_SAVING'
         );
         expect(xtreamImport.xtreamImportSourceLabel()).toBe(
             'WORKSPACE.SHELL.XTREAM_IMPORT_LOCAL_BADGE'
@@ -497,7 +487,7 @@ describe('WorkspaceShellFacade', () => {
         xtreamStore.currentImportPhase.set('loading-cached');
 
         expect(xtreamImport.xtreamImportPhaseLabel()).toBe(
-            'WORKSPACE.SHELL.XTREAM_IMPORT_LOADING_CACHED'
+            'WORKSPACE.SHELL.SYNC_SCENE_CACHED'
         );
         expect(xtreamImport.xtreamImportSourceLabel()).toBe(
             'WORKSPACE.SHELL.XTREAM_IMPORT_LOCAL_BADGE'
@@ -591,7 +581,7 @@ describe('WorkspaceShellFacade', () => {
             'WORKSPACE.SHELL.XTREAM_IMPORT_LOCAL_BADGE'
         );
         expect(xtreamImport.xtreamImportPhaseLabel()).toBe(
-            'WORKSPACE.SHELL.XTREAM_REFRESH_DELETING_CONTENT'
+            'WORKSPACE.SHELL.SYNC_SCENE_CLEARING_CONTENT'
         );
         expect(xtreamImport.xtreamImportDetailLabel()).toBe(
             'WORKSPACE.SHELL.XTREAM_REFRESH_DETAIL_LOCAL'

@@ -1,1 +1,68 @@
-<app-import-progress [view]="progressView()" (cancelRequested)="onCancel()" />
+<div
+    class="workspace-loading-overlay dialioplayer-sync"
+    [attr.data-scene]="scene()"
+    [style.--dialioplayer-sync-scene]="sceneUrl()"
+    [style.--dialioplayer-sync-still]="stillUrl()"
+    role="status"
+    aria-live="polite"
+    aria-atomic="true"
+>
+    <div class="workspace-loading-overlay__card dialioplayer-sync__box">
+        <div class="workspace-loading-overlay__header">
+            @if (xtreamImport.xtreamImportSourceLabel(); as source) {
+                <span
+                    class="workspace-loading-overlay__badge"
+                    [class.workspace-loading-overlay__badge--remote]="
+                        xtreamImport.xtreamImportPhaseTone() === 'remote'
+                    "
+                    >{{ source }}</span
+                >
+            }
+            <h3>{{ xtreamImport.xtreamImportTitleLabel() }}</h3>
+        </div>
+        <!-- A new element for every phase, so its line types in again. -->
+        @for (phase of [xtreamImport.xtreamImportPhaseLabel()]; track phase) {
+            <p class="workspace-loading-overlay__phase" dir="auto">
+                {{ phase }}<i class="dialioplayer-sync__next"></i>
+            </p>
+        }
+        @if (xtreamImport.xtreamImportDetailLabel(); as detail) {
+            <p class="workspace-loading-overlay__detail" dir="auto">
+                {{ detail }}
+            </p>
+        }
+        @let done = percent();
+        <div
+            class="dialioplayer-sync__bar"
+            role="progressbar"
+            [attr.aria-label]="xtreamImport.xtreamImportTitleLabel()"
+            [attr.aria-valuemin]="done === null ? null : 0"
+            [attr.aria-valuemax]="done === null ? null : 100"
+            [attr.aria-valuenow]="done"
+            [attr.data-mode]="done === null ? 'indeterminate' : 'determinate'"
+        >
+            <i [style.width.%]="done"></i>
+        </div>
+        @if (xtreamImport.xtreamImportProgressLabel(); as progress) {
+            <p class="workspace-loading-overlay__progress-copy">
+                {{ progress }}
+            </p>
+        }
+        @if (xtreamImport.canCancelXtreamImport()) {
+            <button
+                mat-flat-button
+                class="workspace-loading-overlay__action"
+                type="button"
+                [disabled]="xtreamImport.isCancellingXtreamImport()"
+                (click)="onCancel()"
+            >
+                {{
+                    (xtreamImport.isCancellingXtreamImport()
+                        ? 'WORKSPACE.SHELL.XTREAM_IMPORT_CANCELLING'
+                        : 'WORKSPACE.SHELL.XTREAM_IMPORT_CANCEL'
+                    ) | translate
+                }}
+            </button>
+        }
+    </div>
+</div>

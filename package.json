@@ -168,6 +168,8 @@
         "@angular/platform-browser": "22.2.2",
         "@angular/platform-browser-dynamic": "22.2.2",
         "@angular/router": "22.2.2",
+        "@fontsource/press-start-2p": "5.3.1",
+        "@fontsource/vt323": "5.3.1",
         "@ngrx/effects": "22.0.1",
         "@ngrx/entity": "22.0.1",
         "@ngrx/router-store": "22.0.1",

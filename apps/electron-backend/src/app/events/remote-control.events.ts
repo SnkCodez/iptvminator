@@ -87,7 +87,17 @@ export class RemoteControlEvents {
 
         ipcMain.on(
             'REMOTE_CONTROL_STATUS_UPDATE',
-            (_event, status: Partial<RemoteControlStatus>) => {
+            (
+                _event,
+                incoming: Partial<RemoteControlStatus> & {
+                    channelLogo?: unknown;
+                }
+            ) => {
+                // The channel logo is only for the Android TV channel card: its
+                // address comes from the playlist, so it never reaches the
+                // local network API (GET /status).
+                const status = { ...incoming };
+                delete status.channelLogo;
                 // A non-live update is an authoritative reset, not a patch:
                 // merging it into the previous live state would keep stale
                 // now-playing fields (channel name, EPG, volume) on the

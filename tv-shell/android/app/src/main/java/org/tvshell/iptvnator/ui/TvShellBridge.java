@@ -32,6 +32,16 @@ final class TvShellBridge {
                 Log.i(ShellApp.TAG, "web app ready");
                 activity.onWebAppReady();
                 break;
+            case "splashShown":
+                // splash-signal.js: the page's start screen can be seen (EarlySplash).
+                activity.onSplashShown();
+                break;
+            case "splashScene": {
+                // splash-signal.js: Day or Night, for the native start screen of the next start.
+                String scene = args.size() == 2 ? StartScreenScene.fromPage(args.get(1)) : null;
+                if (scene != null) activity.onStartScreenScene(scene);
+                break;
+            }
             case "channelLog": {
                 // Channel up/down diagnostics from tv.js: short fixed words only, never page data.
                 String text = stringAt(args, 1);
@@ -53,14 +63,10 @@ final class TvShellBridge {
                 }
                 break;
             case "nativeChannelInfo":
+                // The channel card (tv-shell-channel-card.ts), checked again by ChannelCard.
                 if (args.size() == 2 && args.get(1) instanceof java.util.Map<?, ?>) {
-                    java.util.Map<?, ?> info = (java.util.Map<?, ?>) args.get(1);
-                    Object title = info.get("title");
-                    Object programme = info.get("programme");
-                    if (title instanceof String) {
-                        NativeChannelBus.info(limit((String) title),
-                            programme instanceof String ? limit((String) programme) : "");
-                    }
+                    ChannelCard card = ChannelCard.fromPage((java.util.Map<?, ?>) args.get(1));
+                    if (card != null) NativeChannelBus.info(card);
                 }
                 break;
             case "acknowledgeNativePlaybackCheckpoint":
@@ -140,9 +146,5 @@ final class TvShellBridge {
 
     private static String stringAt(List<?> args, int index) {
         return index < args.size() && args.get(index) instanceof String ? (String) args.get(index) : null;
-    }
-
-    private static String limit(String value) {
-        return value.length() <= 200 ? value : value.substring(0, 200);
     }
 }

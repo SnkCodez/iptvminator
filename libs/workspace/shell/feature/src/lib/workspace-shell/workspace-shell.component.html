@@ -8,7 +8,10 @@
 >
     <app-playlist-drop-overlay [state]="dropZone.overlayState()" />
     @if (facade.showXtreamImportOverlay()) {
-        <app-workspace-shell-import-overlay />
+        <!-- The sync scene loads the first time a sync shows it. -->
+        @defer (on immediate) {
+            <app-workspace-shell-import-overlay />
+        }
     }
 
     <!-- While the drawer is open it is modal: `inert` removes the rail,

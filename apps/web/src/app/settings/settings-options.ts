@@ -17,6 +17,7 @@ import {
     EpgViewModeOption,
     SettingsPlayerOption,
     SettingsSection,
+    SplashSceneOption,
     StartupBehaviorOption,
     StartupWindowModeOption,
     ThemeAccentOption,
@@ -60,6 +61,11 @@ export const SETTINGS_COVER_SIZE_OPTIONS: CoverSizeOption[] = [
         icon: 'view_quilt',
         labelKey: 'SETTINGS.COVER_SIZE_LARGE',
     },
+];
+
+export const SETTINGS_SPLASH_SCENE_OPTIONS: SplashSceneOption[] = [
+    { value: 'day', labelKey: 'SETTINGS.SPLASH_SCENE_DAY' },
+    { value: 'night', labelKey: 'SETTINGS.SPLASH_SCENE_NIGHT' },
 ];
 
 export const SETTINGS_EPG_VIEW_MODE_OPTIONS: EpgViewModeOption[] = [
