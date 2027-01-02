@@ -199,10 +199,13 @@
             }
         ],
         "artifactName": "${name}-windows-${arch}-setup.${ext}",
-        "icon": "apps/web/src/assets/icons/icon.png"
+        "icon": "apps/web/src/assets/icons/icon.ico"
     },
     "nsis": {
         "artifactName": "${name}-windows-${arch}-setup.${ext}",
-        "shortcutName": "Dialio Player"
+        "shortcutName": "Dialio Player",
+        "installerIcon": "apps/web/src/assets/icons/icon.ico",
+        "uninstallerIcon": "apps/web/src/assets/icons/icon.ico",
+        "installerHeaderIcon": "apps/web/src/assets/icons/icon.ico"
     }
 }

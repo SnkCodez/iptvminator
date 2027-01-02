@@ -158,6 +158,32 @@ test('Linux package identity does not expose the internal Electron backend proje
     assert.equal(electronBuilderConfig.linux?.executableName, 'iptvnator');
     assert.equal(electronBuilderConfig.extraMetadata?.desktopName, 'iptvnator');
     assert.equal(electronBuilderConfig.nsis?.shortcutName, 'Dialio Player');
+    assert.equal(
+        electronBuilderConfig.win?.icon,
+        'apps/web/src/assets/icons/icon.ico'
+    );
+    assert.equal(
+        electronBuilderConfig.nsis?.installerIcon,
+        'apps/web/src/assets/icons/icon.ico'
+    );
+    assert.equal(
+        electronBuilderConfig.nsis?.uninstallerIcon,
+        'apps/web/src/assets/icons/icon.ico'
+    );
+    assert.equal(
+        electronBuilderConfig.nsis?.installerHeaderIcon,
+        'apps/web/src/assets/icons/icon.ico'
+    );
+    const winIconPath = join(
+        currentDir,
+        '..',
+        '..',
+        electronBuilderConfig.win.icon
+    );
+    const icoHeader = fs.readFileSync(winIconPath);
+    assert.equal(icoHeader.readUInt16LE(0), 0);
+    assert.equal(icoHeader.readUInt16LE(2), 1);
+    assert.ok(icoHeader.readUInt16LE(4) >= 6, 'Windows ICO must include multiple sizes');
     assert.deepEqual(electronBuilderConfig.win?.target, [
         {
             target: 'nsis',
