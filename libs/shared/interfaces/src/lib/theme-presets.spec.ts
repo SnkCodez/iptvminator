@@ -2,6 +2,7 @@ import { Theme } from './theme.enum';
 import {
     normalizeSystemTheme,
     normalizeTheme,
+    resolveThemeLayout,
     resolveThemePreset,
     THEME_PRESETS,
     themePresetAllowsAccent,
@@ -26,25 +27,99 @@ describe('theme presets', () => {
         });
     });
 
-    it('lists each concrete preset with its compatibility mode', () => {
+    it('lists each concrete preset with its compatibility mode and layout', () => {
         expect(THEME_PRESETS).toEqual([
-            { value: Theme.LightTheme, id: 'light', mode: 'light' },
-            { value: Theme.DarkTheme, id: 'dark', mode: 'dark' },
-            { value: Theme.CreamTheme, id: 'cream', mode: 'light' },
-            { value: Theme.MochaTheme, id: 'mocha', mode: 'dark' },
-            { value: 'NIGHT_OWL_THEME', id: 'night-owl', mode: 'dark' },
-            { value: 'BLACK_OLED_THEME', id: 'black-oled', mode: 'dark' },
+            {
+                value: Theme.LightTheme,
+                id: 'light',
+                mode: 'light',
+                layout: 'default',
+            },
+            {
+                value: Theme.DarkTheme,
+                id: 'dark',
+                mode: 'dark',
+                layout: 'default',
+            },
+            {
+                value: Theme.CreamTheme,
+                id: 'cream',
+                mode: 'light',
+                layout: 'default',
+            },
+            {
+                value: Theme.MochaTheme,
+                id: 'mocha',
+                mode: 'dark',
+                layout: 'default',
+            },
+            {
+                value: 'NIGHT_OWL_THEME',
+                id: 'night-owl',
+                mode: 'dark',
+                layout: 'default',
+            },
+            {
+                value: 'BLACK_OLED_THEME',
+                id: 'black-oled',
+                mode: 'dark',
+                layout: 'default',
+            },
             {
                 value: 'HIGH_CONTRAST_THEME',
                 id: 'high-contrast',
                 mode: 'dark',
+                layout: 'default',
             },
-            { value: 'POCKET_THEME', id: 'pocket', mode: 'light' },
-            { value: 'NEON_THEME', id: 'neon', mode: 'dark' },
-            { value: 'DUNGEON_THEME', id: 'dungeon', mode: 'dark' },
-            { value: 'BLAUGRANA_THEME', id: 'blaugrana', mode: 'dark' },
-            { value: 'PURPLE_GOLD_THEME', id: 'purple-gold', mode: 'dark' },
+            {
+                value: 'POCKET_THEME',
+                id: 'pocket',
+                mode: 'light',
+                layout: 'pixel',
+            },
+            {
+                value: 'NEON_THEME',
+                id: 'neon',
+                mode: 'dark',
+                layout: 'modern',
+            },
+            {
+                value: 'DUNGEON_THEME',
+                id: 'dungeon',
+                mode: 'dark',
+                layout: 'pixel',
+            },
+            {
+                value: 'BLAUGRANA_THEME',
+                id: 'blaugrana',
+                mode: 'dark',
+                layout: 'modern',
+            },
+            {
+                value: 'PURPLE_GOLD_THEME',
+                id: 'purple-gold',
+                mode: 'dark',
+                layout: 'modern',
+            },
         ]);
+    });
+
+    it.each([
+        ['light', 'default'],
+        ['dark', 'default'],
+        ['cream', 'default'],
+        ['mocha', 'default'],
+        ['night-owl', 'default'],
+        ['black-oled', 'default'],
+        ['high-contrast', 'default'],
+        ['pocket', 'pixel'],
+        ['dungeon', 'pixel'],
+        ['neon', 'modern'],
+        ['blaugrana', 'modern'],
+        ['purple-gold', 'modern'],
+        ['unknown', 'default'],
+    ] as const)('resolves %s to layout %s', (id, layout) => {
+        expect(resolveThemeLayout(id)).toBe(layout);
     });
 
     it.each([

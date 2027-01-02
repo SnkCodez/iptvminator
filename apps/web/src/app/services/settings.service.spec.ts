@@ -81,6 +81,7 @@ describe('Service: Settings', () => {
         beforeEach(() => {
             document.body.classList.remove('dark-theme', 'light-theme');
             delete document.body.dataset['appTheme'];
+            delete document.body.dataset['appLayout'];
             spyOnAdd = jest.spyOn(document.body.classList, 'add');
             spyOnRemove = jest.spyOn(document.body.classList, 'remove');
         });
@@ -89,7 +90,26 @@ describe('Service: Settings', () => {
             jest.clearAllMocks();
             document.body.classList.remove('dark-theme', 'light-theme');
             delete document.body.dataset['appTheme'];
+            delete document.body.dataset['appLayout'];
         });
+
+        it.each([
+            [Theme.LightTheme, 'default'],
+            [Theme.DarkTheme, 'default'],
+            [Theme.PocketTheme, 'pixel'],
+            [Theme.DungeonTheme, 'pixel'],
+            [Theme.NeonTheme, 'modern'],
+            [Theme.BlaugranaTheme, 'modern'],
+            [Theme.PurpleGoldTheme, 'modern'],
+        ])(
+            'sets body data-app-layout and layout signal for %s',
+            (theme, layout) => {
+                const service = TestBed.inject(SettingsService);
+                service.changeTheme(theme);
+                expect(document.body.dataset['appLayout']).toBe(layout);
+                expect(service.appliedThemeLayoutId()).toBe(layout);
+            }
+        );
 
         it.each([
             ['CREAM_THEME', 'cream', 'light-theme', 'dark-theme'],
@@ -185,6 +205,20 @@ describe('Service: Settings', () => {
         afterEach(() => {
             document.body.classList.remove('dark-theme', 'light-theme');
             delete document.body.dataset['appTheme'];
+            delete document.body.dataset['appLayout'];
+        });
+
+        it('updates data-app-layout when System switches between light and dark presets', () => {
+            const service = TestBed.inject(SettingsService);
+            service.changeSystemThemes(Theme.PocketTheme, Theme.BlaugranaTheme);
+            service.changeTheme(Theme.SystemTheme);
+
+            expect(document.body.dataset['appLayout']).toBe('modern');
+            expect(service.appliedThemeLayoutId()).toBe('modern');
+
+            systemThemeListeners[0]?.({ matches: false } as MediaQueryListEvent);
+            expect(document.body.dataset['appLayout']).toBe('pixel');
+            expect(service.appliedThemeLayoutId()).toBe('pixel');
         });
 
         it('shows the saved dark preset while the device is dark', () => {
@@ -261,6 +295,7 @@ describe('Service: Settings', () => {
             document.body.removeAttribute('style');
             document.body.classList.remove('dark-theme', 'light-theme');
             delete document.body.dataset['appTheme'];
+            delete document.body.dataset['appLayout'];
             delete document.body.dataset['themeAccent'];
         });
 

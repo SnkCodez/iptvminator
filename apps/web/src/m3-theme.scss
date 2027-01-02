@@ -6,6 +6,7 @@
 @use 'warm-theme' as warm;
 @use 'dark-variant-themes' as dark-variants;
 @use 'more-preset-themes' as more-presets;
+@use 'theme-layouts' as layouts;
 
 // No `mat.elevation-classes()`: nothing in the app uses the `.mat-elevation-z*`
 // utilities, and the 25 rules cost 4.4 KB of the initial stylesheet.
@@ -144,6 +145,14 @@ html {
 // Before the light palette, so a theme that overrides one of them on html wins.
 html {
     @include palettes.shared-roles;
+}
+
+// Layout defaults live on both html and body so custom properties derived from
+// theme palette roles (such as `--app-layout-card-shadow`) resolve against the
+// active theme on body instead of freezing at html's light palette.
+html,
+body {
+    @include layouts.defaults;
 }
 
 // Light presets share aliases on the same element as their color overrides.

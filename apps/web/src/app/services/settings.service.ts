@@ -10,6 +10,7 @@ import {
     STORE_KEY,
     Theme,
     ThemeAccent,
+    ThemeLayoutId,
     ThemePreset,
     themePresetAllowsAccent,
 } from '@iptvnator/shared/interfaces';
@@ -44,6 +45,8 @@ export class SettingsService {
 
     /** The preset on screen; "System" resolves to light or dark. */
     readonly appliedThemePresetId = signal<ThemePreset['id']>('light');
+    /** The layout profile active on body (`data-app-layout`). */
+    readonly appliedThemeLayoutId = signal<ThemeLayoutId>('default');
 
     /**
      * Changes the visual theme of the application
@@ -98,6 +101,7 @@ export class SettingsService {
         const preset = resolveThemePreset(selectedTheme);
         const body = document.body;
         body.dataset['appTheme'] = preset.id;
+        body.dataset['appLayout'] = preset.layout;
         // Shared component styles, including the resize handles, use an
         // explicit .light-theme selector for their light-mode overrides.
         if (preset.mode === 'dark') {
@@ -108,6 +112,7 @@ export class SettingsService {
             body.classList.add('light-theme');
         }
         this.appliedThemePresetId.set(preset.id);
+        this.appliedThemeLayoutId.set(preset.layout);
         // The accent's lightness depends on the new theme's surfaces.
         void this.applyThemeAccent();
     }

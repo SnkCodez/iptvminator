@@ -1,0 +1,27 @@
+// Theme layout tokens (`--app-layout-*`).
+//
+// Declared once on `html` with today's exact geometry so existing themes
+// keep their pixel-identical appearance. Layout profiles (`[data-app-layout]`)
+// override only geometry, typography and shape tokens — never fixed colours,
+// which stay on `--app-*` palette roles in `_theme-palettes.scss`.
+//
+// Each token is written literally so `styles:theme-references` sees its
+// declaration.
+
+@mixin defaults {
+    // Workspace shell frame
+    --app-layout-rail-width: 60px;
+    --app-layout-rail-width-compact: 56px;
+    --app-layout-header-height: 56px;
+    --app-layout-content-radius: 16px;
+    --app-layout-context-width: 300px;
+
+    // Surface, control & heading geometry
+    --app-layout-radius-card: var(--app-radius-lg);
+    --app-layout-radius-control: var(--app-radius-lg);
+    --app-layout-radius-control-sm: var(--app-radius-md);
+    --app-layout-radius-rail-item: var(--app-radius-2xl);
+    --app-layout-border-width: 1px;
+    --app-layout-card-shadow: var(--app-widget-shadow);
+    --app-layout-heading-font: var(--app-font-family);
+}

@@ -1,18 +1,45 @@
 import { Theme } from './theme.enum';
 
+export type ThemeLayoutId = 'default' | 'pixel' | 'modern';
+
 export const THEME_PRESETS = [
-    { value: Theme.LightTheme, id: 'light', mode: 'light' },
-    { value: Theme.DarkTheme, id: 'dark', mode: 'dark' },
-    { value: Theme.CreamTheme, id: 'cream', mode: 'light' },
-    { value: Theme.MochaTheme, id: 'mocha', mode: 'dark' },
-    { value: Theme.NightOwlTheme, id: 'night-owl', mode: 'dark' },
-    { value: Theme.BlackOledTheme, id: 'black-oled', mode: 'dark' },
-    { value: Theme.HighContrastTheme, id: 'high-contrast', mode: 'dark' },
-    { value: Theme.PocketTheme, id: 'pocket', mode: 'light' },
-    { value: Theme.NeonTheme, id: 'neon', mode: 'dark' },
-    { value: Theme.DungeonTheme, id: 'dungeon', mode: 'dark' },
-    { value: Theme.BlaugranaTheme, id: 'blaugrana', mode: 'dark' },
-    { value: Theme.PurpleGoldTheme, id: 'purple-gold', mode: 'dark' },
+    { value: Theme.LightTheme, id: 'light', mode: 'light', layout: 'default' },
+    { value: Theme.DarkTheme, id: 'dark', mode: 'dark', layout: 'default' },
+    { value: Theme.CreamTheme, id: 'cream', mode: 'light', layout: 'default' },
+    { value: Theme.MochaTheme, id: 'mocha', mode: 'dark', layout: 'default' },
+    {
+        value: Theme.NightOwlTheme,
+        id: 'night-owl',
+        mode: 'dark',
+        layout: 'default',
+    },
+    {
+        value: Theme.BlackOledTheme,
+        id: 'black-oled',
+        mode: 'dark',
+        layout: 'default',
+    },
+    {
+        value: Theme.HighContrastTheme,
+        id: 'high-contrast',
+        mode: 'dark',
+        layout: 'default',
+    },
+    { value: Theme.PocketTheme, id: 'pocket', mode: 'light', layout: 'pixel' },
+    { value: Theme.NeonTheme, id: 'neon', mode: 'dark', layout: 'modern' },
+    { value: Theme.DungeonTheme, id: 'dungeon', mode: 'dark', layout: 'pixel' },
+    {
+        value: Theme.BlaugranaTheme,
+        id: 'blaugrana',
+        mode: 'dark',
+        layout: 'modern',
+    },
+    {
+        value: Theme.PurpleGoldTheme,
+        id: 'purple-gold',
+        mode: 'dark',
+        layout: 'modern',
+    },
 ] as const;
 
 /**
@@ -35,6 +62,12 @@ export interface ThemePreset {
     readonly value: (typeof THEME_PRESETS)[number]['value'];
     readonly id: (typeof THEME_PRESETS)[number]['id'];
     readonly mode: (typeof THEME_PRESETS)[number]['mode'];
+    readonly layout: ThemeLayoutId;
+}
+
+export function resolveThemeLayout(presetId: string): ThemeLayoutId {
+    const preset = THEME_PRESETS.find((candidate) => candidate.id === presetId);
+    return preset?.layout ?? 'default';
 }
 
 export function normalizeTheme(value: unknown): Theme {

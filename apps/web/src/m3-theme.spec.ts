@@ -780,3 +780,38 @@ describe('m3-theme accent boundary', () => {
         expect(accentRule).toBeDefined();
     });
 });
+
+describe('m3-theme layout tokens', () => {
+    it('declares the default --app-layout-* geometry tokens on html and body', () => {
+        const context = themeContexts()['light'];
+        for (const [token, value] of [
+            ['--app-layout-rail-width', '60px'],
+            ['--app-layout-rail-width-compact', '56px'],
+            ['--app-layout-header-height', '56px'],
+            ['--app-layout-content-radius', '16px'],
+            ['--app-layout-context-width', '300px'],
+            ['--app-layout-radius-card', 'var(--app-radius-lg)'],
+            ['--app-layout-radius-control', 'var(--app-radius-lg)'],
+            ['--app-layout-radius-control-sm', 'var(--app-radius-md)'],
+            ['--app-layout-radius-rail-item', 'var(--app-radius-2xl)'],
+            ['--app-layout-border-width', '1px'],
+            ['--app-layout-card-shadow', 'var(--app-widget-shadow)'],
+            ['--app-layout-heading-font', 'var(--app-font-family)'],
+        ] as const) {
+            expect({ token, value: lastToken(context, token) }).toEqual({
+                token,
+                value,
+            });
+        }
+
+        // Re-declared on body so theme-dependent tokens resolve against the
+        // active preset on body rather than inheriting html's light palette.
+        const css = compiledThemes.get(THEME) ?? '';
+        const bodyRule = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(
+            ([, selectors, body]) =>
+                selectors.split(',').some((value) => value.trim() === 'body') &&
+                body.includes('--app-layout-card-shadow:')
+        );
+        expect(bodyRule).toBeDefined();
+    });
+});

@@ -25,11 +25,12 @@ import { fileURLToPath } from 'node:url';
 
 export const BASELINE_FILE = 'tools/nx/style-scales-baseline.json';
 
-/** The token files: they define the scales and the theme palettes. */
+/** The token files: they define the scales, theme palettes and theme layouts. */
 export const TOKEN_FILES = new Set([
     'libs/ui/styles/_scales.scss',
     'libs/ui/styles/_breakpoints.scss',
     'apps/web/src/_theme-palettes.scss',
+    'apps/web/src/_theme-layouts.scss',
 ]);
 
 const SCANNED_PATHSPECS = [

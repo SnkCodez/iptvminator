@@ -182,6 +182,7 @@ test('scans the web stylesheets and skips the token files', () => {
     assert.ok(files.length > 100, `only ${files.length} stylesheets`);
     assert.ok(files.includes('libs/ui/styles/_panel-header.scss'));
     assert.ok(!files.includes('libs/ui/styles/_breakpoints.scss'));
+    assert.ok(!files.includes('apps/web/src/_theme-layouts.scss'));
     assert.ok(files.every((file) => !TOKEN_FILES.has(file)));
     assert.ok(files.every((file) => !file.startsWith('apps/tv/')));
 });
